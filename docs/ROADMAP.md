@@ -1,11 +1,52 @@
 # Roadmap — lab-eink-reader
 
-| # | Item | Status |
+Personal Vietnamese firmware for Metalio E-Ink 4 Plus V1.5 (ESP32-S31), built on KiikoRead. Everything new is behind the `vi` profile (`--vi-profile`, on in `hq/build.sh`); the default build stays upstream-equivalent.
+Feature reference: TSM Reader 1.0.18, see `docs/TSM-FEATURES.md` (full inventory with what we have). Research: holdings `docs/rnd/2026-12-06-eink-custom-firmware.md` (decision `rnd:eink-firmware:vi-profile` = a).
+
+App slot budget: 5 MB OTA slot. vi app 4,002,560 B at wave 5a, 1,240,320 B free. Keep ≥ 600 KB free; TTS is the only planned item that could break this.
+
+## Done (built and tested on the Mac, not yet on the device)
+
+| Wave | Content | Commit |
 |---|---|---|
-| 0 | Fork KiikoRead, ESP-IDF v6.1, holdings wrappers, original flash backup (2026-12-06, stock v2.0.81) | done |
-| 1 | First local S31 build (`sh hq/build.sh`): 0.3.3-rc118, 5.0 MB app, only 9 KB free in the 5 MB OTA slot. Wave 1 `vi` profile (`--vi-profile`, on in `hq/build.sh`): drops the Hanzi UI font, pinyin dictionary and display-test image, app 4,189,184 bytes, 1,053,696 B (about 1.0 MB) free; without the flag the build is unchanged (5,233,696 B) | done |
-| 2 | Owner flashes our build ("Cài mới toàn phần" first time), check reader/TF/Wi-Fi; on the `vi` build also check CJK text shows missing-glyph boxes without crashing, shelf search is plain substring, image list has no built-in test picture. Wave 2 is in the same `vi` build (app 3,932,096 B, 1,310,784 B free): Vietnamese UI by default (`vi.json`), Noto Sans Latin+Vietnamese UI/reading font (93 KB, replaces the 398 KB Noto SC subset), NFD to NFC composition in EPUB/TXT text. Also check: UI reads Vietnamese, Settings > Language shows "Tiếng Việt"/"Nguyên bản", an NFD Vietnamese EPUB/TXT shows correct tone marks, calendar weekday letters (CN, T2..T7) fit, and the 173 UI strings missing from en.json still show as boxes | todo |
-| 3 | Wave 3 (vi profile, same build; app 3,943,776 B, 1,299,104 B free; default build unchanged at 5,233,696 B): the 173 UI strings missing from en.json are translated in `vi.json` only (`gen_ui_locale.py --vi` also emits vi-only keys, en.json untouched so the default build stays byte-identical); splash, onboarding and file-sort arrows have a profile branch (no English/arrow glyphs); Telex on the on-screen keyboard (`main/ui/vi_telex.c`, key at the bottom right toggles "Telex"/"Abc", default on, off for passwords; modern tone placement hòa/thủy); accent-insensitive shelf/file search (`vi_fold_table.inc`, NFC + NFD); NFC composer handles a second mark in either order (ế). Host tests `vi_telex|vi_fold|vi_catalog_host_test.py`. Owner checks on device: type "Tieengs Vieetj" with Telex, search "tieng viet" finds "Tiếng Việt", no Hanzi boxes in Settings/Files/Shelf, splash and onboarding in Vietnamese | todo |
-| 4 | OPDS catalog browser + preset "Kho Sách tiếng Việt" + Calibre, download books to TF over Wi-Fi (owner chose 2026-12-06, TSM parity, own code). Done so far (vi profile only, compiled, not yet reachable): `main/opds/` streaming Atom 1.2 parser (navigation, acquisition EPUB>TXT, next/previous, OpenSearch, entities/CDATA, bounded memory), URL resolution, search template fill, safe file names, https-only Basic auth, catalog list in NVS with 4 presets, background worker (manual redirects, 401 prompt, 4 MB feed / 50 MB download caps, temp file + unique rename on TF), esp_http_client transport. Host test `tools/opds_host_test.py` on real fixtures in `tools/fixtures/opds/`. Wave 4b (2026-12-07, vi app 3,974,992 B, 1,267,888 B free): page `main/apps/app_opds.c` "Thư viện trực tuyến" (Files > Chuyển tệp row 4 in the vi profile; upstream cloud import stays in the menu): catalog list + add/edit/delete form (password masked, Telex off for URL/user/password), feed list (title, author, format, size; local pages of 6, feed prev/next, back stack of 8), search (Telex on), entry detail with summary, download progress + cancel, "Đọc ngay"; 401 opens a login form that saves the credentials to the catalog and retries; downloaded books are enrolled with `book_library_include` + `book_store_notify_changed`. Helpers `main/opds/opds_ui.c` (host test `tools/opds_ui_host_test.py`). Simulator: libcurl transport `tools/simulator/src/opds_http_host.c`, screenshots `docs/mockups/simulator/opds-*.png` (Kho Sách feed + search "truyện", Gutenberg download onto the shelf, Mê Truyện login prompt). Gutenberg search is broken upstream (its OpenSearch URL returns 404, shown as "Máy chủ báo lỗi 404"). Owner checks on device: Wi-Fi saved, open Kho Sách, search, download one book, "Đọc ngay", book on the shelf; Mê Truyện login | in progress (needs device check) |
-| 5 | Widgets + games (owner chose 2026-12-06, own code inspired by TSM Reader's list). **Wave 5a (2026-12-07, vi profile only; vi app 4,002,560 B, 1,240,320 B free, +27.6 KB):** home page row "Tiện ích & Trò chơi" (above the tab bar) opens `main/apps/app_fun.c` (hub + keyboard editor) with tools in `app_fun_tools.c` (Pomodoro 25/5/15, 4 cycles then the set ends, minutes repainted once per minute, full-screen end-of-phase notice, runs on the RTC wall clock so auto-lock/light sleep are unchanged and it catches up on wake or after reboot; habits: 8 max, 7-day grid, tap any of the last 7 days, streaks, 64-day history; to-do: 30 max, add with Telex keyboard, toggle, delete with confirm, clear done) and games in `app_fun_games.c` (Sudoku: unique-solution generator, Dễ/Vừa/Khó 38/30/25 clues, notes, conflict highlight, save/resume; Dò mìn: 9x9/10 and 16x16/40, first tap safe, flag mode + long press; Cờ caro 15x15 vs heuristic AI, five or more wins). Logic in `main/fun/` (host test `tools/fun_host_test.py`, ASan/UBSan), saves on TF `/.readpico/fun/*.bin` (framed + checksum, `.bak` fallback; NVS left alone: 16 KB shared with Wi-Fi/settings). Screenshots `docs/mockups/simulator/fun-home.png`, `fun-menu.png`, `pomodoro.png`, `habit.png`, `todo.png`, `sudoku.png`, `minesweeper.png`, `caro.png`. Owner checks on device: open the row, play each game, lock with a Pomodoro running and wake later, reboot and see habits/to-do/games kept. **Remaining (5b):** Nonogram, Sea Battle, Tic Tac Toe | in progress (5a needs device check) |
-| — | Not planned now: TTS (vtts), XTC/XTCH comics, weather, virtual pet | parked |
+| 0 | Fork KiikoRead S31 RC118, ESP-IDF v6.1, holdings wrappers, original flash backup (stock v2.0.81, 2026-12-06) | b734952 |
+| 1 | `vi` profile: drop Hanzi UI font, pinyin dictionary, display-test image (−1,044,512 B) | 18a1479 |
+| 2 | Noto Sans Latin+Vietnamese UI/reading font (93 KB), Vietnamese UI (`vi.json`), NFD→NFC in EPUB/TXT | ab12f5f |
+| 3 | Full catalog (+173 strings), Telex keyboard, accent-insensitive search, NFC second-mark order | cff16c4 |
+| sim | macOS simulator for metalio47 + vi (`sh hq/sim.sh`) | bfe7d63 |
+| fix | Composite glyph packing (à rendered as lone grave); upstream PR wegooo-cell/read-pico-reader#146 | 0dfadf1 |
+| 4 | OPDS "Thư viện trực tuyến": 4 presets (Mê Truyện cloud with Basic auth, Mê Truyện Mac LAN, Kho Sách tiếng Việt, Gutenberg), browse, search, download to shelf | f3f96e9, bbe5114 |
+| 5a | "Tiện ích & Trò chơi": Pomodoro, habits, to-do, Sudoku, Minesweeper, Caro vs AI; saves on TF `/.readpico/fun/` | f8171a2 |
+
+## Next
+
+Estimates: app size added / effort in agent sessions. Order is the recommended order; owner picks.
+
+| Wave | Content | Size | Effort | Status |
+|---|---|---|---|---|
+| D | **First device flash** ("Cài mới toàn phần"), owner checks waves 1–5a on the device (checklist below) | — | owner | todo |
+| 5b | Games: Nonogram (5×5/8×8/10×10), Sea Battle, Tic Tac Toe, 2048, dice. Fixes: Caro 2 players + undo, Minesweeper hold-to-flag, Pomodoro 50/10 preset + chime + bigger digits, habits month view, date in Tokyo time (UTC+9, currently UTC+8), simulator habit/todo screenshots | ~100 KB | 1–2 | todo |
+| 6 | KOSync (KOReader progress sync): Settings → Kết nối; in book Thêm → Đồng bộ tiến độ; auto on open/close; pull/push/conflict; match by content hash or filename. Port CrossPoint's MIT protocol code | 20–40 KB | 2 | todo |
+| 7 | Notes + quotes: highlight text in a book to save a quote, notes app with Telex, pin a note to the lock screen | 20–30 KB | 1 | todo |
+| 8 | Reading habits: reading streak screen (week, record, month calendar, minute threshold), daily goal, 24-week calendar | 15–25 KB | 1 | todo |
+| 9 | Small UI items: lunar date on the status bar (toggle), show/hide battery %, Telex auto-capitalise after sentence end, paper-edge page frame option | 10–20 KB | 1 | todo |
+| 10 | Own OTA channel: manifest + signed/SHA-checked images hosted by us, Settings → Cập nhật hệ thống points to it, retries when Wi-Fi just came up. **Needs owner approval** (hosting) | ~0 | 1–2 + infra | todo |
+
+## Parked (owner decision 2026-12-06/07)
+
+| Item | Why parked |
+|---|---|
+| TTS read-aloud (vtts, 3 voices, 0.8–1.6×) | Heaviest item: engine + PSRAM, audio path, may need a bigger app partition (owner approval). Voices CC BY-NC (personal use only) |
+| XTC/XTCH comics | No official spec; low priority |
+| Weather (Open-Meteo) | Low value |
+| Virtual rabbit | Low value |
+| exFAT cards | Touches upstream's tuned TF mount path; risk over value |
+| App store (install/remove apps) | Needs a dynamic app format; out of scope for now |
+
+## Device checklist (wave D)
+
+- Flash: "Cài mới toàn phần" first time (partition table differs from stock); bootloader is updated (`--s31-early-power-key`). Rollback: stock image in `~/Project/metalio-backup/2026-12-06/`.
+- Waves 1–3: UI in Vietnamese, tone marks correct in an NFD/NFC EPUB (incl. "à"), calendar CN/T2–T7 fit, Telex "Tieengs Vieetj", search "tieng viet" finds "Tiếng Việt", no Hanzi boxes in Settings/Files/Shelf, CJK text shows boxes without crashing.
+- Wave 4: saved Wi-Fi, Kho Sách browse + search + download + "Đọc ngay", book on the shelf, Mê Truyện login, cancel during download, lock during download.
+- Wave 5a: each game, Pomodoro across auto-lock and wake, reboot keeps habits/to-do/saved games, partial refresh leaves no ghosting, 16×16 Minesweeper cells tappable.
+- Known wording to review: "Chế độ ít bóng ma", "Ghép đôi", "Máy gửi/Máy nhận", "Lấy bìa sách", "Đầu sách", "Kệ sách", "Đèn nền", "Nhiệt màu", "Dòng dẫn đọc", "Cân bằng DC", "Nạp BOOT".
