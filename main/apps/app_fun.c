@@ -8,6 +8,7 @@
  * E-ink: entering the page and starting a new game use a full refresh; cell updates repaint only their rectangle.
  */
 #include <limits.h>
+#include "local_time.h"
 #include <stdio.h>
 #include <string.h>
 #include <sys/time.h>
@@ -74,7 +75,7 @@ int64_t fun_now(void) {
 }
 int32_t fun_today(void) {
     int64_t now = fun_now();
-    return now < 1704067200 ? INT32_MIN : fun_local_day(now, 8 * 3600);   /* same UTC+8 rule as the home calendar */
+    return now < 1704067200 ? INT32_MIN : fun_local_day(now, KIIKO_LOCAL_UTC_OFFSET);   /* same offset as the status bar and home calendar */
 }
 uint32_t fun_seed(void) { return (uint32_t)fun_now() * 2654435761u ^ (uint32_t)esp_timer_get_time(); }
 void fun_note_save(bool ok) { s_save_failed = !ok; }

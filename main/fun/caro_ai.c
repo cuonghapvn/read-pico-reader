@@ -12,6 +12,10 @@ bool caro_valid(caro_t *g) {
     if (g->turn != CARO_X && g->turn != CARO_O) return false;
     if (g->winner > 3) return false;
     if (g->last < -1 || g->last >= CARO_CELLS) g->last = -1;
+    if (g->mode > CARO_TWO_PLAYERS) g->mode = CARO_VS_AI;
+    bool hist_ok = g->hist_n <= CARO_HISTORY;
+    for (int k = 0; hist_ok && k < g->hist_n; ++k) hist_ok = g->hist[k] >= 0 && g->hist[k] < CARO_CELLS && g->b[g->hist[k]];
+    if (!hist_ok) g->hist_n = 0;              /* keep the board, drop a broken history */
     g->moves = (uint16_t)n;
     return true;
 }
@@ -38,6 +42,9 @@ bool caro_five_at(const uint8_t b[CARO_CELLS], int index, int16_t *from, int16_t
 bool caro_play(caro_t *g, int index) {
     if (g->winner || index < 0 || index >= CARO_CELLS || g->b[index]) return false;
     g->b[index] = g->turn; g->last = (int16_t)index; g->moves++;
+    if (g->hist_n == CARO_HISTORY) memmove(g->hist, g->hist + 1, sizeof(g->hist) - sizeof(g->hist[0]));
+    else g->hist_n++;
+    g->hist[g->hist_n - 1] = (int16_t)index;
     if (caro_five_at(g->b, index, &g->win_from, &g->win_to)) g->winner = g->turn;
     else if (g->moves >= CARO_CELLS) g->winner = 3;
     g->turn = g->turn == CARO_X ? CARO_O : CARO_X;
@@ -96,4 +103,23 @@ int caro_ai_move(const caro_t *g, uint8_t me) {
     }
     if (best < 0) for (int i = 0; i < CARO_CELLS; ++i) if (!b[i]) return i;
     return best;
+}
+
+bool caro_undo(caro_t *g) {
+    if (!g->hist_n) return false;
+    int i = g->hist[--g->hist_n];
+    g->turn = g->b[i];                    /* the side that played it moves again */
+    g->b[i] = CARO_EMPTY;
+    g->moves--;
+    g->winner = 0; g->win_from = g->win_to = -1;
+    g->last = g->hist_n ? g->hist[g->hist_n - 1] : -1;
+    return true;
+}
+int caro_undo_turn(caro_t *g) {
+    if (!g->hist_n) return 0;
+    if (g->mode == CARO_TWO_PLAYERS) return caro_undo(g);
+    int need = g->b[g->hist[g->hist_n - 1]] == CARO_O ? 2 : 1;
+    if (g->hist_n < need) return 0;       /* the player's move fell out of the history */
+    for (int k = 0; k < need; ++k) caro_undo(g);
+    return need;
 }

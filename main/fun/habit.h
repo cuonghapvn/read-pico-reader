@@ -36,3 +36,18 @@ bool habit_toggle(habit_list_t *l, int index, int32_t day, int32_t today);
 bool habit_done(const habit_list_t *l, int index, int32_t day, int32_t today);
 /// Consecutive done days ending today, or ending yesterday while today is still open. Capped at HABIT_HISTORY.
 int habit_streak(const habit_list_t *l, int index, int32_t today);
+
+/* wave 5b-2: month view */
+#define HABIT_EDIT_DAYS 7   /* today and the 6 days before can be toggled from the month view */
+typedef struct {
+    int year, month;        /* month 1..12 */
+    int32_t first;          /* day number of the 1st */
+    int days;               /* days in the month */
+    int lead;               /* blank cells before the 1st in a Monday-first week (0..6) */
+} habit_month_t;
+/// Layout of the month `delta` months from the month containing `today` (delta <= 0 for the past).
+habit_month_t habit_month(int32_t today, int delta);
+/// Most negative delta whose month still holds a day of the stored history (today - HABIT_HISTORY + 1).
+int habit_month_min_delta(int32_t today);
+/// True for today and the HABIT_EDIT_DAYS - 1 days before it.
+bool habit_editable(int32_t day, int32_t today);

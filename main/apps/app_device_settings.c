@@ -44,6 +44,7 @@
 #include "app_content_open.h"
 #endif
 #include <stdio.h>
+#include "local_time.h"
 #include <stdlib.h>
 #include "esp_heap_caps.h"
 #include <dirent.h>
@@ -670,7 +671,7 @@ static void time_open(void) {
         s_year = year; s_month = m; s_day = day; s_hour = s_minute = 0;
     } else {
         struct tm date;
-        time_t local = now + 8 * 3600;
+        time_t local = now + KIIKO_LOCAL_UTC_OFFSET;
         gmtime_r(&local, &date);
         s_year = date.tm_year + 1900; s_month = date.tm_mon + 1; s_day = date.tm_mday;
         s_hour = date.tm_hour; s_minute = date.tm_min;
@@ -691,7 +692,7 @@ static void time_adjust(int field, int step) {
 
 static bool time_save(void) {
     int64_t epoch = civil_days(s_year, s_month, s_day) * 86400 +
-                    s_hour * 3600 + s_minute * 60 - 8 * 3600;
+                    s_hour * 3600 + s_minute * 60 - KIIKO_LOCAL_UTC_OFFSET;
     if (epoch < 1704067200 || epoch > 4102444799LL) return false;
     struct timeval tv = {.tv_sec = (time_t)epoch, .tv_usec = 0};
     if (settimeofday(&tv, NULL)) return false;
@@ -1397,7 +1398,7 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
     if (s_page == SETTINGS_TIME_EDIT) {
         ui_nav_back(fb, 36, 79);
         ui_text(fb, 36, 151, 47, "日期与时间", EPD_DRAW_ALIGN_LEFT, false);
-        ui_text(fb, 36, 216, 23, "北京时间 · UTC+8", EPD_DRAW_ALIGN_LEFT, false);
+        ui_text(fb, 36, 216, 23, KIIKO_LOCAL_ZONE_LABEL, EPD_DRAW_ALIGN_LEFT, false);
         ui_hairline(fb, 259, 36, 612, UI_GRAY_LIGHT);
         static const char *const labels[] = {"年", "月", "日期", "时", "分"};
         int values[] = {s_year, s_month, s_day, s_hour, s_minute};
@@ -1638,7 +1639,7 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
         time_t now = time(NULL);
         char shown[64] = "未设置";
         if (now >= 1704067200) {
-            struct tm tm; time_t local = now + 8 * 3600;
+            struct tm tm; time_t local = now + KIIKO_LOCAL_UTC_OFFSET;
             if (gmtime_r(&local, &tm)) {
                 if (app_settings_clock_12h()) {
                     const int hour = tm.tm_hour % 12 ? tm.tm_hour % 12 : 12;

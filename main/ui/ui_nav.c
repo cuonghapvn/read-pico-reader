@@ -15,6 +15,7 @@
 #include "ui_locale_format.h"
 #endif
 #include "ui_nav.h"
+#include "local_time.h"
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -206,7 +207,7 @@ static void clock_text(char *clock, size_t capacity) {
     time_t now = status_time();
     snprintf(clock,capacity,"--:--");
     if (now > 1704067200) {
-        time_t china = now + 8 * 3600;
+        time_t china = now + KIIKO_LOCAL_UTC_OFFSET;
         struct tm date;
         if (gmtime_r(&china, &date)) {
             if (app_settings_clock_12h()) {

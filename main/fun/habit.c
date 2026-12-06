@@ -55,3 +55,23 @@ int habit_streak(const habit_list_t *l, int index, int32_t today) {
     while (n < HABIT_HISTORY && habit_done(l, index, day - n, today)) n++;
     return n;
 }
+
+habit_month_t habit_month(int32_t today, int delta) {
+    int y, m, d;
+    fun_civil_from_days(today, &y, &m, &d);
+    int idx = y * 12 + (m - 1) + delta;
+    habit_month_t r;
+    r.year = idx / 12; r.month = idx % 12 + 1;
+    r.first = fun_days_from_civil(r.year, r.month, 1);
+    int ny = r.month == 12 ? r.year + 1 : r.year, nm = r.month == 12 ? 1 : r.month + 1;
+    r.days = (int)(fun_days_from_civil(ny, nm, 1) - r.first);
+    r.lead = (fun_weekday(r.first) + 6) % 7;      /* Monday = 0 */
+    return r;
+}
+int habit_month_min_delta(int32_t today) {
+    int y0, m0, y1, m1, d;
+    fun_civil_from_days(today, &y0, &m0, &d);
+    fun_civil_from_days(today - (HABIT_HISTORY - 1), &y1, &m1, &d);
+    return (y1 * 12 + m1) - (y0 * 12 + m0);
+}
+bool habit_editable(int32_t day, int32_t today) { return day <= today && day > today - HABIT_EDIT_DAYS; }

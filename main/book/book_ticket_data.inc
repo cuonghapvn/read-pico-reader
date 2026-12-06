@@ -39,7 +39,7 @@ uint64_t book_ticket_local_time_ms(void) {
         now.tv_sec = pmu->unix_sec;
         now.tv_usec = 0;
     }
-    return ((uint64_t)now.tv_sec + 8 * 3600) * 1000 + now.tv_usec / 1000;
+    return ((uint64_t)now.tv_sec + KIIKO_LOCAL_UTC_OFFSET) * 1000 + now.tv_usec / 1000;
 }
 
 static uint32_t local_day(void) {

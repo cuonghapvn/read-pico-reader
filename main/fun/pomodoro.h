@@ -17,8 +17,13 @@ typedef struct {
     uint16_t cycles;                                    /* work phases completed in this set */
     int64_t phase_end;                                  /* epoch seconds; meaningless when idle or paused */
     int32_t paused_left;                                /* seconds left while paused */
-    uint32_t reserved;
+    int32_t done_day;                                   /* 5b-2 (was reserved, 0): local day of done_today */
+    uint16_t done_today;                                /* 5b-2: work phases completed on done_day */
+    uint16_t reserved2[3];
 } pomo_t;
+
+/// Size of the wave 5a save (version 1): the fields through done_day, which old saves hold as 0.
+#define POMO_V1_SIZE 24
 
 #define POMO_MIN_MINUTES 1
 #define POMO_MAX_MINUTES 90
@@ -42,3 +47,9 @@ int pomo_display_minutes(const pomo_t *p, int64_t now);
 int32_t pomo_phase_seconds(const pomo_t *p, pomo_phase_t phase);
 /// Adjust a setting by `delta` minutes (0 work, 1 short break, 2 long break), clamped; false when unchanged.
 bool pomo_adjust(pomo_t *p, int which, int delta);
+/// 5b-2 presets: 0 = 25/5 (long 15), 1 = 50/10 (long 30). False for an unknown index.
+bool pomo_preset(pomo_t *p, int which);
+/// Preset matching the current work/break/long minutes, or -1 for custom values.
+int pomo_preset_index(const pomo_t *p);
+/// Work phases completed on the local day of `now` (day boundary at local midnight, KIIKO_LOCAL_UTC_OFFSET).
+int pomo_today(const pomo_t *p, int64_t now);

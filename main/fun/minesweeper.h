@@ -30,3 +30,6 @@ bool ms_valid(ms_t *m);
 int ms_open(ms_t *m, int x, int y);
 /// Toggle a flag on a closed cell while playing (or before the first open). False when not allowed.
 bool ms_flag(ms_t *m, int x, int y);
+/// 5b-2: one touch on a cell. A long press (or a tap in flag mode) only toggles the flag and never opens; a plain tap
+/// opens. The gesture layer never sends a tap after a long press. Returns true when the board changed.
+bool ms_press(ms_t *m, int x, int y, bool long_press);

@@ -10,6 +10,7 @@
  * User revision: lock entry selects the system face; truncation must measure the actual UI face and size.
  */
 #include "book_ticket.h"
+#include "local_time.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -4,7 +4,10 @@ version, length), Sudoku generator (seeded, valid and exactly one solution for e
 Minesweeper (first tap safe with no mine in its 3x3, flood fill, win/lose, flags), Caro (five-in-a-row in all four
 directions, AI takes a win, blocks a four and an open three), Pomodoro (phase chain, long break, pause, catch-up after
 a simulated sleep, end of set), habits (streaks across month/year boundaries, 64-day history, clock moved back) and
-to-do (limits, UTF-8 cut, round trip through a record)."""
+to-do (limits, UTF-8 cut, round trip through a record). Wave 5b-2: local day at UTC+9 around midnight, civil date
+round trip, Caro undo (two players: one move; vs computer: the pair) and 16-move history in the save, 5a saves as a
+prefix, Minesweeper long press only flags, Pomodoro presets and sessions today reset at local midnight, habit month
+grid (lead days, month/year boundaries, leap February, history reach, 7 editable days)."""
 import subprocess, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,6 +24,7 @@ C = r'''
 #include "pomodoro.h"
 #include "habit.h"
 #include "todo.h"
+#include "local_time.h"
 
 static int64_t epoch(int y, int mo, int d) {          /* civil date to days (Howard Hinnant) * 86400, UTC midnight */
     y -= mo <= 2; int era = (y >= 0 ? y : y - 399) / 400; unsigned yoe = (unsigned)(y - era * 400);
@@ -258,8 +262,137 @@ static void test_todo(void) {
     back.count = 99; back.items[0].done = 7; assert(!todo_sanitize(&back) && back.count == TODO_MAX && back.items[0].done == 1);
 }
 
+/* ---------- wave 5b-2 ---------- */
+static void test_tz(void) {
+    assert(KIIKO_LOCAL_UTC_OFFSET == 9 * 3600);                        /* vi profile: Japan time */
+    int64_t mid = epoch(2026, 12, 7) - 9 * 3600;                      /* 2026-12-07 00:00 JST = 12-06 15:00 UTC */
+    int32_t dec7 = (int32_t)(epoch(2026, 12, 7) / 86400);
+    assert(fun_local_day(mid - 1, KIIKO_LOCAL_UTC_OFFSET) == dec7 - 1 && fun_local_day(mid, KIIKO_LOCAL_UTC_OFFSET) == dec7);
+    assert(fun_local_day(mid + 86399, KIIKO_LOCAL_UTC_OFFSET) == dec7 && fun_local_day(mid + 86400, KIIKO_LOCAL_UTC_OFFSET) == dec7 + 1);
+    /* the old UTC+8 rule would still call 15:30 UTC the previous day */
+    assert(fun_local_day(mid + 1800, 8 * 3600) == dec7 - 1);
+    int y, m, d;
+    fun_civil_from_days(dec7, &y, &m, &d); assert(y == 2026 && m == 12 && d == 7);
+    for (int32_t z = -800; z < 30000; z += 37) { fun_civil_from_days(z, &y, &m, &d); assert(fun_days_from_civil(y, m, d) == z); }
+    assert(fun_days_from_civil(2028, 3, 1) - fun_days_from_civil(2028, 2, 1) == 29);
+}
+
+static void test_caro_undo(void) {
+    caro_t g; caro_new(&g);
+    assert(!caro_undo(&g) && !caro_undo_turn(&g));
+    /* two players: X and O alternate, undo takes back exactly one move and gives that side the turn again */
+    g.mode = CARO_TWO_PLAYERS;
+    assert(caro_play(&g, 112) && g.turn == CARO_O && caro_play(&g, 113) && g.turn == CARO_X && caro_play(&g, 127));
+    assert(g.b[112] == CARO_X && g.b[113] == CARO_O && g.b[127] == CARO_X && g.turn == CARO_O);
+    assert(caro_undo_turn(&g) == 1 && g.b[127] == CARO_EMPTY && g.turn == CARO_X && g.last == 113 && g.moves == 2);
+    assert(caro_undo_turn(&g) == 1 && g.turn == CARO_O && g.last == 112 && caro_play(&g, 98) && g.b[98] == CARO_O);
+    /* undo a win: X five on row 0 */
+    caro_new(&g); g.mode = CARO_TWO_PLAYERS;
+    for (int k = 0; k < 5; ++k) { assert(caro_play(&g, k)); if (k < 4) assert(caro_play(&g, CARO_N + k)); }
+    assert(g.winner == CARO_X && !caro_play(&g, 200));
+    assert(caro_undo_turn(&g) == 1 && !g.winner && g.win_from == -1 && g.turn == CARO_X && caro_play(&g, 200));
+    /* history keeps the last CARO_HISTORY moves (>= 10), older ones cannot be taken back */
+    assert(CARO_HISTORY >= 10);
+    caro_new(&g); g.mode = CARO_TWO_PLAYERS;
+    static const int cells[20] = {0, 2, 4, 6, 8, 10, 12, 14, 30, 32, 34, 36, 38, 40, 42, 44, 60, 62, 64, 66};
+    for (int k = 0; k < 20; ++k) assert(caro_play(&g, cells[k]));
+    assert(g.hist_n == CARO_HISTORY);
+    int undone = 0; while (caro_undo_turn(&g)) undone++;
+    assert(undone == CARO_HISTORY && g.moves == 20 - CARO_HISTORY && g.b[cells[3]] && !g.b[cells[4]] && g.last == -1);
+    /* vs computer: one "Đi lại" removes the computer's reply and the player's move */
+    caro_new(&g);
+    assert(caro_play(&g, 112) && caro_play(&g, caro_ai_move(&g, CARO_O)) && caro_play(&g, 100) && caro_play(&g, caro_ai_move(&g, CARO_O)));
+    assert(g.moves == 4 && caro_undo_turn(&g) == 2 && g.moves == 2 && g.turn == CARO_X && g.b[100] == CARO_EMPTY);
+    /* vs computer, the player's winning move: only that move is taken back */
+    caro_new(&g);
+    for (int k = 0; k < 5; ++k) { assert(caro_play(&g, k)); if (k < 4) assert(caro_play(&g, 3 * CARO_N + 2 * k)); }
+    assert(g.winner == CARO_X && caro_undo_turn(&g) == 1 && g.turn == CARO_X && !g.winner && g.moves == 8);
+    /* save round trip and a 5a save (prefix, no history) still loads */
+    uint8_t rec[sizeof(caro_t) + FUN_BLOB_HEADER]; caro_t back;
+    size_t n = fun_blob_pack(1, 2, &g, sizeof g, rec, sizeof rec);
+    assert(n && fun_blob_unpack(1, 2, rec, n, &back, sizeof back) && caro_valid(&back) && back.hist_n == g.hist_n);
+    n = fun_blob_pack(1, 1, &g, CARO_V1_SIZE, rec, sizeof rec);
+    caro_new(&back);
+    assert(n && fun_blob_unpack(1, 1, rec, n, &back, CARO_V1_SIZE) && caro_valid(&back) && back.hist_n == 0 && back.mode == CARO_VS_AI);
+    assert(back.moves == g.moves && !caro_undo_turn(&back));
+    g.hist_n = 99; g.mode = 7; assert(caro_valid(&g) && g.hist_n == 0 && g.mode == CARO_VS_AI);
+}
+
+static void test_mines_press(void) {
+    static ms_t m;
+    ms_new(&m, 9, 9, 10, 5);
+    /* long press before the first open: flag only, no mines placed, nothing opened */
+    assert(ms_press(&m, 4, 4, true) && (m.cell[40] & MS_FLAG) && m.opened == 0 && m.state == MS_READY);
+    assert(!ms_press(&m, 4, 4, false) && m.opened == 0);              /* a tap on a flag does not open it */
+    assert(ms_press(&m, 4, 4, true) && !(m.cell[40] & MS_FLAG) && m.flags == 0);
+    assert(ms_press(&m, 4, 4, false) && m.state == MS_PLAYING && m.opened > 0);
+    int closed = -1;
+    for (int i = 0; i < 81; ++i) if (!(m.cell[i] & MS_OPEN)) { closed = i; break; }
+    assert(closed >= 0);
+    uint16_t opened = m.opened;
+    assert(ms_press(&m, closed % 9, closed / 9, true) && (m.cell[closed] & MS_FLAG) && !(m.cell[closed] & MS_OPEN) && m.opened == opened);
+    assert(!ms_press(&m, 4, 4, true));                                 /* long press on an open cell: nothing */
+    m.flag_mode = 1;                                                   /* the flag-mode button still works */
+    assert(ms_press(&m, closed % 9, closed / 9, false) && !(m.cell[closed] & MS_FLAG) && m.opened == opened);
+}
+
+static void test_pomo_5b2(void) {
+    pomo_t p; pomo_init(&p);
+    assert(pomo_preset_index(&p) == 0);
+    assert(pomo_preset(&p, 1) && p.work_min == 50 && p.break_min == 10 && p.long_min == 30 && pomo_preset_index(&p) == 1);
+    assert(!pomo_preset(&p, 2) && pomo_adjust(&p, 1, 1) && pomo_preset_index(&p) == -1);
+    assert(pomo_preset(&p, 0) && p.work_min == 25 && p.break_min == 5 && pomo_preset_index(&p) == 0);
+    /* sessions today: start 23:00 JST, the first work ends 23:25, the second 23:55, the third at 00:25 next day */
+    int64_t t0 = epoch(2026, 12, 7) - 9 * 3600 + 23 * 3600;
+    assert(pomo_today(&p, t0) == 0);
+    pomo_start(&p, t0);
+    assert(pomo_advance(&p, t0 + 1500) == 1 && pomo_today(&p, t0 + 1500) == 1);
+    assert(pomo_advance(&p, t0 + 1800 + 1500) == 2 && pomo_today(&p, t0 + 3300) == 2);
+    int64_t midnight = epoch(2026, 12, 8) - 9 * 3600;
+    assert(pomo_today(&p, midnight - 1) == 2 && pomo_today(&p, midnight) == 0);     /* reset at local midnight */
+    assert(pomo_advance(&p, t0 + 3600 + 1500) == 2 && pomo_today(&p, t0 + 5100) == 1);
+    /* a skipped work phase does not count */
+    pomo_skip(&p, t0 + 5200); assert(p.phase == POMO_WORK);
+    pomo_skip(&p, t0 + 5300); assert(p.phase == POMO_BREAK && pomo_today(&p, t0 + 5400) == 1);
+    /* a wave 5a save (24 bytes, reserved = 0) loads with no sessions today */
+    assert(POMO_V1_SIZE == 24 && sizeof(pomo_t) > POMO_V1_SIZE);
+    uint8_t rec[sizeof(pomo_t) + FUN_BLOB_HEADER]; pomo_t old, back;
+    pomo_init(&old); pomo_start(&old, t0);
+    size_t n = fun_blob_pack(2, 1, &old, POMO_V1_SIZE, rec, sizeof rec);
+    pomo_init(&back);
+    assert(n && fun_blob_unpack(2, 1, rec, n, &back, POMO_V1_SIZE) && back.phase == POMO_WORK && pomo_today(&back, t0) == 0);
+}
+
+static void test_habit_month(void) {
+    int32_t dec7 = (int32_t)(epoch(2026, 12, 7) / 86400);
+    habit_month_t m = habit_month(dec7, 0);
+    assert(m.year == 2026 && m.month == 12 && m.days == 31 && m.first == dec7 - 6 && m.lead == 1);   /* Dec 1 2026: Tuesday */
+    m = habit_month(dec7, -1);
+    assert(m.year == 2026 && m.month == 11 && m.days == 30 && m.lead == 6);                           /* Nov 1: Sunday */
+    m = habit_month(dec7, -11);
+    assert(m.year == 2026 && m.month == 1 && m.days == 31 && m.lead == 3);                            /* Jan 1: Thursday */
+    m = habit_month(dec7, -12); assert(m.year == 2025 && m.month == 12);
+    int32_t jan5 = (int32_t)(epoch(2027, 1, 5) / 86400);
+    m = habit_month(jan5, -1); assert(m.year == 2026 && m.month == 12 && m.first == dec7 - 6);
+    m = habit_month(jan5, 0); assert(m.year == 2027 && m.month == 1 && m.lead == 4);                 /* Jan 1 2027: Friday */
+    int32_t feb10 = (int32_t)(epoch(2028, 2, 10) / 86400);
+    m = habit_month(feb10, 0); assert(m.days == 29 && m.lead == 1);                                   /* leap; Feb 1 2028: Tuesday */
+    /* history reach: 64 days back from Jan 5 2027 is Nov 3 2026 -> two months back; from Dec 31 -> Oct 29 -> -2 */
+    assert(habit_month_min_delta(jan5) == -2);
+    assert(habit_month_min_delta((int32_t)(epoch(2026, 12, 31) / 86400)) == -2);
+    assert(habit_month_min_delta((int32_t)(epoch(2026, 3, 4) / 86400)) == -3);   /* Mar 4 - 63 = Dec 31 2025 */
+    /* editable: today and 6 days back */
+    assert(habit_editable(dec7, dec7) && habit_editable(dec7 - 6, dec7) && !habit_editable(dec7 - 7, dec7) && !habit_editable(dec7 + 1, dec7));
+    /* the month grid reads the same bits the 7-day row toggles */
+    static habit_list_t l; habit_init(&l, dec7); assert(habit_add(&l, "x", dec7));
+    assert(habit_toggle(&l, 0, dec7 - 7, dec7) && habit_toggle(&l, 0, dec7 - 10, dec7));   /* Nov 30, Nov 27 */
+    m = habit_month(dec7, -1);
+    assert(habit_done(&l, 0, m.first + 29, dec7) && habit_done(&l, 0, m.first + 26, dec7) && !habit_done(&l, 0, m.first + 28, dec7));
+}
+
 int main(void) {
     test_blob(); test_sudoku(); test_mines(); test_caro(); test_pomodoro(); test_habit(); test_todo();
+    test_tz(); test_caro_undo(); test_mines_press(); test_pomo_5b2(); test_habit_month();
     puts("ok");
     return 0;
 }
@@ -270,10 +403,10 @@ def run():
         src = Path(d) / 't.c'; src.write_text(C)
         srcs = [str(FUN / n) for n in ('fun_blob.c', 'sudoku_gen.c', 'minesweeper.c', 'caro_ai.c', 'pomodoro.c', 'habit.c', 'todo.c')]
         subprocess.run(['cc', '-std=gnu11', '-O1', '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined',
-                        '-fno-sanitize-recover=undefined', '-g', '-I' + str(FUN), str(src), *srcs, '-o', str(Path(d) / 't')], check=True)
+                        '-fno-sanitize-recover=undefined', '-g', '-DKIIKO_VI_PROFILE=1', '-I' + str(FUN), '-I' + str(ROOT / 'main/app'), str(src), *srcs, '-o', str(Path(d) / 't')], check=True)
         res = subprocess.run([str(Path(d) / 't')], capture_output=True, text=True, timeout=120)
         assert res.returncode == 0 and res.stdout.strip() == 'ok', res.stderr[-3000:]
-    print('PASS: tools/games logic: records, Sudoku unique puzzles, Minesweeper first tap + flood fill, Caro wins + AI blocks, Pomodoro across sleep, habit streaks, to-do limits')
+    print('PASS: tools/games logic: records, Sudoku unique puzzles, Minesweeper first tap + flood fill, Caro wins + AI blocks, Pomodoro across sleep, habit streaks, to-do limits; 5b-2: UTC+9 local day, Caro undo + 2 players, Minesweeper hold-to-flag, Pomodoro presets + sessions today, habit month grid')
 
 if __name__ == '__main__':
     run()

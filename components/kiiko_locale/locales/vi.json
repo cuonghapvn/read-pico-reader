@@ -386,7 +386,7 @@
   "选择你喜欢的样式": "Chọn kiểu bạn thích",
   "时间": "Giờ",
   "%d年%d月%d日": "%d/%d/%d",
-  "北京时间 · 24小时制": "Giờ Bắc Kinh · đồng hồ 24 giờ",
+  "北京时间 · 24小时制": "Giờ Nhật Bản · đồng hồ 24 giờ",
   "切换时钟样式": "Kiểu đồng hồ",
   "首页 Home": "Trang chủ",
   "继续阅读与月阅读记录": "Đọc tiếp và hoạt động trong tháng",
@@ -548,7 +548,7 @@
   "以锁屏前当前页面为背景": "Dùng trang hiện tại làm nền",
   "确认后，短按电源键将显示此图片": "Sau khi xác nhận, nhấn ngắn nút nguồn sẽ hiện ảnh này",
   "未设置": "Chưa đặt",
-  "当前时间 · 北京时间": "Giờ hiện tại · Giờ Bắc Kinh",
+  "当前时间 · 北京时间": "Giờ hiện tại · Giờ Nhật Bản",
   "通过 WiFi 对时": "Đồng bộ qua Wi-Fi",
   "立即同步  ›": "Đồng bộ ngay  ›",
   "手动设置": "Đặt thủ công",
@@ -1398,5 +1398,6 @@
   "已上架": "Đã lên kệ",
   "未上架": "Chưa lên kệ",
   "正在加载书籍…": "Đang tải sách…",
-  "第%d页 / 共%d页": "Trang %d / %d"
+  "第%d页 / 共%d页": "Trang %d / %d",
+  "日本时间 · UTC+9": "Giờ Nhật Bản · UTC+9"
 }

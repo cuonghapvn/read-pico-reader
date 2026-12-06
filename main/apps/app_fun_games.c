@@ -2,7 +2,8 @@
  * vi profile wave 5a: game views of the "Tiện ích & Trò chơi" page: Sudoku, Minesweeper (Dò mìn), Caro (own code).
  * Logic in main/fun/sudoku_gen.c, minesweeper.c, caro_ai.c; the game in progress is saved on the TF card when the
  * view is left, before lock and on a new game, and resumed next time. Touch only: Minesweeper has a flag-mode toggle
- * (a long press also flags). Grayscale drawing: clues on light gray, selection inverted, conflicts mid gray with a bar.
+ * (a long press flags directly and never opens, ms_press). Caro (5b-2): vs computer or two players on one device,
+ * "Đi lại" takes back moves from a 16-move history kept in the save. Grayscale drawing: clues on light gray, selection inverted, conflicts mid gray with a bar.
  * E-ink: a move repaints only the board rectangle; a new game uses a full refresh.
  */
 #include <stdio.h>
@@ -19,6 +20,7 @@
 #define MINES_MAGIC 0x4D494E31u   /* "MIN1" */
 #define CARO_MAGIC 0x43415231u    /* "CAR1" */
 #define GAME_VERSION 1
+#define CARO_VERSION 2    /* 5b-2: mode + move history appended; a version 1 save loads as a prefix */
 
 static void thick_hline(uint8_t *fb, int x, int y, int w, int t, uint8_t c) { epd_fill_rect((EpdRect){x, y - t / 2, w, t}, c, fb); }
 static void thick_vline(uint8_t *fb, int x, int y, int h, int t, uint8_t c) { epd_fill_rect((EpdRect){x - t / 2, y, t, h}, c, fb); }
@@ -176,7 +178,7 @@ static app_redraw_t ms_tap(app_ctx_t *ctx, int x, int y, bool long_press) {
     int cs = ms_cell(), x0 = ms_x0();
     if (x < x0 || y < MS_Y || x >= x0 + cs * s_ms.w || y >= MS_Y + cs * s_ms.h) return APP_REDRAW_NONE;
     int cx = (x - x0) / cs, cy = (y - MS_Y) / cs;
-    bool changed = (long_press || s_ms.flag_mode) ? ms_flag(&s_ms, cx, cy) : ms_open(&s_ms, cx, cy) > 0;
+    bool changed = ms_press(&s_ms, cx, cy, long_press);
     if (!changed) return APP_REDRAW_NONE;
     if (s_ms.state == MS_WON || s_ms.state == MS_LOST) ms_save();
     return fun_repaint(ctx, ms_board());
@@ -187,16 +189,28 @@ const fun_view_t fun_mines_view = {"Dò mìn", ms_enter, ms_leave, ms_render, ms
 #define CA_X 42
 #define CA_Y 206
 #define CA_CELL 40
-#define CA_AREA ((EpdRect){36, 160, 612, 660})
+#define CA_AREA ((EpdRect){36, 160, 612, 900})   /* board, status line and the undo count on the button */
 static caro_t s_ca;
-static void ca_save(void) { fun_note_save(fun_store_save("caro", CARO_MAGIC, GAME_VERSION, &s_ca, sizeof(s_ca))); }
-static void ca_enter(void) { if (!fun_store_load("caro", CARO_MAGIC, GAME_VERSION, &s_ca, sizeof(s_ca)) || !caro_valid(&s_ca)) caro_new(&s_ca); }
+#define CA_UNDO_BTN FUN_BTN_LEFT
+#define CA_MODE_BTN FUN_BTN_RIGHT
+static void ca_save(void) { fun_note_save(fun_store_save("caro", CARO_MAGIC, CARO_VERSION, &s_ca, sizeof(s_ca))); }
+static void ca_enter(void) {
+    caro_new(&s_ca);
+    bool ok = fun_store_load("caro", CARO_MAGIC, CARO_VERSION, &s_ca, sizeof(s_ca)) ||
+              fun_store_load("caro", CARO_MAGIC, GAME_VERSION, &s_ca, CARO_V1_SIZE);   /* 5a save: no history */
+    if (!ok || !caro_valid(&s_ca)) caro_new(&s_ca);
+}
+static void ca_restart(uint8_t mode) { caro_new(&s_ca); s_ca.mode = mode; ca_save(); }
 static void ca_leave(void) { ca_save(); }
 static void ca_center(int i, int *x, int *y) { *x = CA_X + (i % CARO_N) * CA_CELL + CA_CELL / 2; *y = CA_Y + (i / CARO_N) * CA_CELL + CA_CELL / 2; }
 static void ca_render(uint8_t *fb) {
     fun_header(fb, "Cờ caro", "Ván mới");
-    const char *state = s_ca.winner == CARO_X ? "Bạn thắng!" : s_ca.winner == CARO_O ? "Máy thắng. Bấm «Ván mới» để chơi lại" :
-                        s_ca.winner == 3 ? "Hòa: bàn cờ đã kín" : s_ca.moves ? "Lượt bạn (X) · máy là O" : "Bạn đi trước (X)";
+    const char *state;
+    if (s_ca.mode == CARO_TWO_PLAYERS)
+        state = s_ca.winner == CARO_X ? "X thắng!" : s_ca.winner == CARO_O ? "O thắng!" : s_ca.winner == 3 ? "Hòa: bàn cờ đã kín" :
+                s_ca.turn == CARO_X ? "2 người · Lượt X" : "2 người · Lượt O";
+    else state = s_ca.winner == CARO_X ? "Bạn thắng!" : s_ca.winner == CARO_O ? "Máy thắng. Bấm «Ván mới» để chơi lại" :
+                 s_ca.winner == 3 ? "Hòa: bàn cờ đã kín" : s_ca.moves ? "Lượt bạn (X) · máy là O" : "Bạn đi trước (X)";
     ui_text_box(fb, (EpdRect){36, 164, 612, 36}, 20, state, EPD_DRAW_ALIGN_CENTER, false);
     for (int k = 0; k <= CARO_N; ++k) {
         int t = k % CARO_N ? 1 : 3; uint8_t c = k % CARO_N ? 0x90 : 0x20;
@@ -221,15 +235,25 @@ static void ca_render(uint8_t *fb) {
     }
     ui_text_box(fb, (EpdRect){36, 836, 612, 34}, 19, "Năm quân liền nhau theo hàng ngang, dọc hoặc chéo là thắng.", EPD_DRAW_ALIGN_CENTER, false);
     ui_text_box(fb, (EpdRect){36, 872, 612, 34}, 19, "Ô có khung là nước vừa đi. Ván được lưu khi thoát.", EPD_DRAW_ALIGN_CENTER, false);
-    ui_draw_button(fb, FUN_BTN_CENTER, "Ván mới", false);
+    char undo[32];
+    snprintf(undo, sizeof(undo), s_ca.hist_n ? "Đi lại (%u)" : "Đi lại", (unsigned)s_ca.hist_n);
+    ui_draw_button(fb, CA_UNDO_BTN, undo, false);
+    ui_draw_button(fb, CA_MODE_BTN, s_ca.mode == CARO_TWO_PLAYERS ? "Ván mới: đấu máy" : "Ván mới: 2 người", false);
 }
 static app_redraw_t ca_tap(app_ctx_t *ctx, int x, int y, bool long_press) {
     if (long_press) return APP_REDRAW_NONE;
-    if (fun_header_action_hit(x, y) || ui_rect_hit(FUN_BTN_CENTER, x, y)) { caro_new(&s_ca); ca_save(); return APP_REDRAW_FULL; }
+    if (fun_header_action_hit(x, y)) { ca_restart(s_ca.mode); return APP_REDRAW_FULL; }
+    if (ui_rect_hit(CA_MODE_BTN, x, y)) { ca_restart(s_ca.mode == CARO_TWO_PLAYERS ? CARO_VS_AI : CARO_TWO_PLAYERS); return APP_REDRAW_FULL; }
+    if (ui_rect_hit(CA_UNDO_BTN, x, y)) {
+        if (!caro_undo_turn(&s_ca)) return APP_REDRAW_NONE;
+        ca_save();
+        return fun_repaint(ctx, CA_AREA);
+    }
     if (x < CA_X || y < CA_Y || x >= CA_X + CARO_N * CA_CELL || y >= CA_Y + CARO_N * CA_CELL) return APP_REDRAW_NONE;
     int i = (y - CA_Y) / CA_CELL * CARO_N + (x - CA_X) / CA_CELL;
-    if (s_ca.turn != CARO_X || !caro_play(&s_ca, i)) return APP_REDRAW_NONE;
-    if (!s_ca.winner) caro_play(&s_ca, caro_ai_move(&s_ca, CARO_O));
+    bool two = s_ca.mode == CARO_TWO_PLAYERS;
+    if ((!two && s_ca.turn != CARO_X) || !caro_play(&s_ca, i)) return APP_REDRAW_NONE;
+    if (!two && !s_ca.winner) caro_play(&s_ca, caro_ai_move(&s_ca, CARO_O));
     if (s_ca.winner) ca_save();
     return fun_repaint(ctx, CA_AREA);
 }

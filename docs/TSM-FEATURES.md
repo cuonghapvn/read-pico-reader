@@ -114,8 +114,8 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 |---|---|
 | Đồng hồ để bàn số to + ngày + thời tiết; 7 mặt đồng hồ | ~ (upstream có 7 kiểu đồng hồ, chưa có thời tiết) |
 | Thời tiết theo giờ và 7 ngày, độ ẩm, gió, UV (Open-Meteo) | ✗ (gác) |
-| Pomodoro 25/5, 50/10, tự đặt; đếm phiên trong ngày; hẹn giờ đếm ngược có chuông; nút +/− | ~ (có 25/5 chỉnh được; thiếu preset 50/10, chuông, số to) |
-| Thói quen: tích ngày, chuỗi, xem tháng | ~ (có 7 ngày + chuỗi; thiếu xem tháng) |
+| Pomodoro 25/5, 50/10, tự đặt; đếm phiên trong ngày; hẹn giờ đếm ngược có chuông; nút +/− | ✓ (5b-2: 25/5, 50/10, tự đặt, số phút to, đếm phiên hôm nay; "chuông" = rung ngắn vì S31 không có loa) |
+| Thói quen: tích ngày, chuỗi, xem tháng | ✓ (5b-2: xem tháng trong 64 ngày lưu, sửa 7 ngày gần nhất) |
 | Thẻ ID: ảnh đại diện, mã vạch | ~ |
 | Ghi chú: Telex, trích dẫn từ sách, ghim lên màn khoá | ✗ |
 | Việc cần làm: chạm một lần để xong | ✓ |
@@ -126,11 +126,11 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 
 | Chức năng TSM | Mình |
 |---|---|
-| Caro 15×15, đấu máy hoặc 2 người, hoàn tác | ~ (đấu máy; thiếu 2 người, hoàn tác) |
+| Caro 15×15, đấu máy hoặc 2 người, hoàn tác | ✓ (5b-2: 2 người, đi lại tới 16 nước) |
 | Nonogram 5×5, 8×8, 10×10, giải bằng suy luận | ✓ (5b-1: đề sinh ngẫu nhiên, chỉ giữ đề giải được bằng suy luận hàng/cột, duy nhất một lời giải) |
 | Bắn tàu, xếp hạm đội tự do/ngẫu nhiên | ✓ (5b-1: 5/4/3/3/2, tàu không chạm nhau, máy săn theo ô chẵn lẻ rồi bám mục tiêu) |
 | Sudoku: ghi chú nháp, kiểm ô sai | ✓ |
-| Dò mìn: chạm mở, giữ cắm cờ | ~ (dùng nút chuyển cờ, chưa giữ để cắm) |
+| Dò mìn: chạm mở, giữ cắm cờ | ✓ (giữ ô cắm cờ, vẫn có nút chế độ cờ) |
 | 2048: vuốt 4 hướng, điểm cao | ✓ (5b-1: vuốt hoặc nút hướng, kỷ lục lưu thẻ, hoàn tác một nước) |
 | Tic Tac Toe với máy | ✓ (5b-1: "Cờ 3x3", Dễ/Khó, Khó không bao giờ thua, đổi người đi trước) |
 | Xúc xắc 1–6 viên | ✓ (5b-1) |

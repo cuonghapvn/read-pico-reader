@@ -70,3 +70,6 @@ bool ms_flag(ms_t *m, int x, int y) {
     m->flags = (uint16_t)(m->flags + ((*c & MS_FLAG) ? 1 : -1));
     return true;
 }
+bool ms_press(ms_t *m, int x, int y, bool long_press) {
+    return (long_press || m->flag_mode) ? ms_flag(m, x, y) : ms_open(m, x, y) > 0;
+}
