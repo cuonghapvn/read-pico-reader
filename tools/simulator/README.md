@@ -34,6 +34,18 @@ python3 package.py
 
 Run Pico Simulator.app. Data/ is created beside the app. prepare.py can create a non-overwriting snapshot from PICO_RELEASE_SOURCE.
 
+## Metalio E-Ink 4 Plus (metalio47) + vi profile — this fork
+
+One command from the repo root: `sh hq/sim.sh` (build, package, open the app).
+
+- Build env: `SIM_BOARD=metalio47` defines `KIIKO_BOARD_METALIO47=1` (panel 1216×684 landscape, shown portrait 684×1216 — same geometry as Pico, see `boards/metalio47/kiiko_board_config.h`), `SIM_VI=1` adds `KIIKO_VI_PROFILE=1`, embeds `main/assets/vi/builtin.ttf` as `builtin_ttf` and drops `ui-hanzi.bin` / `display-test.png`. Board sources follow `cmake/board.cmake` (`boards/<board>/src/<rel>` replaces `<rel>`).
+- UI language: `KIIKO_UI_LOCALIZATION` + `KIIKO_LOCALE_TEST`; `ui_locale_test_readonly()` in `src/metalio_stubs.c` treats pointers in the executable's `__TEXT` segment as firmware literals (device: `esp_ptr_in_drom`). Sources that include `ui_locale_format.h` only under `ESP_PLATFORM` get it force-included.
+- Hardware/network stubs: `src/metalio_stubs.c` (everything returns "unavailable"; panel refresh calls are no-ops).
+- Data: `tools/simulator/Data/` next to the app (git-ignored). Books in `Data/card/books/` (= `/sdcard/books`), fonts in `Data/card/fonts/`, settings in `Data/nvs/`. Delete `Data/nvs/` to start as a fresh device.
+- App args: `--open /sdcard/books/<file>`, `--snapshot` (writes `Data/mac-preview.png`). The engine alone runs headless: `printf 'refresh\nquit\n' | PICO_SIM_DATA=<dir> build/pico-engine` writes `<dir>/frame.png`.
+- Screenshots: `docs/mockups/simulator/`.
+- The default Pico path (`python3 build.py` without `SIM_BOARD`) does not build on the current tree (`ui_reader_area` / `KIIKO_BOARD_METALIO47` errors); it was already broken before this port.
+
 ## 问说明书演示 / Manual tours
 
 - web/guides.js 定义主题、步骤、手势和预期状态。每条流程只提交固件已有输入，不伪造完成。

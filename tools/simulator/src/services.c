@@ -91,7 +91,12 @@ void ble_pt_reset_failure(void){}int ble_pt_stop(uint32_t n){return 0;}bool ble_
 bool ble_pt_take_start_failure(char*out,size_t n){return false;}
 void ble_pt_scan_start(uint32_t n){}void ble_pt_scan_stop(void){}bool ble_pt_scanning(void){return false;}uint8_t ble_pt_device_count(void){return 0;}const ble_pt_device_t *ble_pt_device(uint8_t n){return NULL;}
 int ble_pt_connect(const char*p){return ESP_ERR_NOT_SUPPORTED;}void ble_pt_disconnect(void){}bool ble_pt_connected(void){return false;}bool ble_pt_connecting(void){return false;}const char *ble_pt_connected_name(void){return "";}
-uint8_t ble_pt_bond_count(void){return 0;}const ble_pt_bond_t*ble_pt_bond(uint8_t n){return NULL;}void ble_pt_forget(const char*p){}
+uint8_t ble_pt_bond_count(void){return 0;}const ble_pt_bond_t*ble_pt_bond(uint8_t n){return NULL;}
+#if KIIKO_BOARD_METALIO47
+esp_err_t ble_pt_forget(const char*p){return ESP_ERR_NOT_SUPPORTED;}
+#else
+void ble_pt_forget(const char*p){}
+#endif
 bool ble_pt_pop_key(ble_pt_event_t*e){return false;}bool ble_pt_pop_raw(ble_pt_raw_t*r){return false;}
 uint32_t ble_pt_raw_code(const ble_pt_raw_t*r){return 0;}
 int ble_pt_bind(ble_pt_action_t a,const ble_pt_frame_t *frame){return ESP_ERR_NOT_SUPPORTED;}bool ble_pt_binding(ble_pt_action_t a,ble_pt_frame_t *out){return false;}

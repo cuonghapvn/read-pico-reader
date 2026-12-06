@@ -62,6 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true)
         if CommandLine.arguments.contains("--bookshelf") { DispatchQueue.main.asyncAfter(deadline:.now()+1){[weak self] in self?.send("page 1") } }
         timer=Timer.scheduledTimer(withTimeInterval:0.7,repeats:true){[weak self] _ in if self?.screen.dragging != true { self?.send("tick") } }
+        // --open /sdcard/books/x.txt: open a book after launch (used by hq/sim.sh for screenshots).
+        if let i=CommandLine.arguments.firstIndex(of:"--open"),i+1<CommandLine.arguments.count { let path=CommandLine.arguments[i+1];DispatchQueue.main.asyncAfter(deadline:.now()+1.5){[weak self] in self?.send("open \(path)") } }
         if CommandLine.arguments.contains("--snapshot") { DispatchQueue.main.asyncAfter(deadline:.now()+5){[weak self] in self?.snapshotWindow() } }
     }
     func createMenu() {

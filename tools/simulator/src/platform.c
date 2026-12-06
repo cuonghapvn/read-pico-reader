@@ -103,3 +103,4 @@ extern time_t __real_time(time_t *);
 time_t __wrap_time(time_t *out){time_t now=__real_time(NULL)+sim_clock_offset;if(out)*out=now;return now;}
 int settimeofday(const struct timeval *value,const struct timezone *zone){(void)zone;sim_clock_offset=value->tv_sec-__real_time(NULL);return 0;}
 #endif
+int nvs_get_used_entry_count(nvs_handle_t h,size_t *out){size_t n=0;nvs_iterator_t it=NULL;if(!nvs_entry_find_in_handle(h,NVS_TYPE_ANY,&it)){do n++;while(!nvs_entry_next(&it));nvs_release_iterator(it);}*out=n;return 0;}
