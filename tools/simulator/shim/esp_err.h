@@ -19,3 +19,4 @@ typedef int esp_err_t;
 const char *esp_err_to_name(int);
 
 #define ESP_ERR_INVALID_CRC 0x10a
+#define ESP_ERR_NOT_ALLOWED 0x10d

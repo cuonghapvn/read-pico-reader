@@ -31,6 +31,7 @@ TESTS = [
     'tools/vi_catalog_host_test.py',
     'tools/vi_glyph_host_test.py',
     'tools/opds_host_test.py',
+    'tools/opds_ui_host_test.py',
 ]
 
 

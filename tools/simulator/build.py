@@ -22,7 +22,11 @@ if metalio:
  sources+=['setup_state.c','ui/vi_telex.c','LOCALE','apps/file_search.c','book/book_added.c','book/book_library.c','book/book_import.c','book/book_shelf_page_cache.c','book/reader_page_cache.c','book/metalio_cover_cache.c','app/sd_recovery.c']
  host+=['metalio_stubs.c']
  defs+=['-DKIIKO_BOARD_METALIO47=1','-DSIM_METALIO47=1','-DKIIKO_UI_LOCALIZATION=1','-DKIIKO_LOCALE_TEST=1']
- if vi:defs+=['-DKIIKO_VI_PROFILE=1']
+ if vi:
+  defs+=['-DKIIKO_VI_PROFILE=1']
+  # Wave 4 OPDS library page; network through the system libcurl (src/opds_http_host.c).
+  sources+=['opds/opds_parse.c','opds/opds_store.c','opds/opds_client.c','opds/opds_ui.c','apps/app_opds.c']
+  host+=['opds_http_host.c']
 def source_for(name):
  if name=='SEARCH':rel='components/read_pico_search/read_pico_search.c'
  elif name=='LOCALE':rel='components/kiiko_locale/ui_locale.c'
@@ -30,7 +34,7 @@ def source_for(name):
  if name=='apps/app_book.c':return r/'src/book_preview.c',f/'main/apps'
  override=f/'boards'/board/'src'/rel
  return (override if override.exists() else f/rel),(f/rel).parent
-incs=[r/'shim',f/'main']+[f/'main'/d for d in ['app','apps','ui','font','book','factory']]+sorted((f/'components').glob('*/include'))+[f/'components/kiiko_locale']
+incs=[r/'shim',f/'main']+[f/'main'/d for d in ['app','apps','ui','font','book','factory','opds']]+sorted((f/'components').glob('*/include'))+[f/'components/kiiko_locale']
 flags=['-std=gnu11','-O1','-g','-fno-common','-Wno-format','-Wno-unused-value','-Wno-deprecated-declarations','-Wno-incompatible-pointer-types',*defs,'-include',str(r/'shim/host.h')]+[str(x) for p in incs for x in ['-I',p]]
 # Host copy of app_book.c without threaded prefetch (src/book_preview.c, git-ignored).
 os.environ['PICO_SIM_FIRMWARE']=str(f);runpy.run_path(str(r/'src/prepare_host.py'))
@@ -67,6 +71,6 @@ for label,file in assets:
  asm += [f'.globl _binary_{label}_start',f'.globl _binary_{label}_end',f'_binary_{label}_start:',f'.incbin "{asset_path(file)}"',f'_binary_{label}_end:']
 (r/'src/assets.S').write_text('\n'.join(asm)+'\n')
 obj=out/'assets.o';subprocess.run(['cc','-c',str(r/'src/assets.S'),'-o',str(obj)],check=True);objs.append(str(obj))
-subprocess.run(['cc',*objs,'-lz','-lpthread','-framework','Cocoa','-framework','ImageIO','-framework','CoreGraphics','-framework','Security','-o',str(out/'pico-engine')],check=True)
+subprocess.run(['cc',*objs,'-lz','-lpthread',*(['-lcurl'] if vi else []),'-framework','Cocoa','-framework','ImageIO','-framework','CoreGraphics','-framework','Security','-o',str(out/'pico-engine')],check=True)
 (out/'board.json').write_text(json.dumps({'board':board,'vi':vi}))
 print(out/'pico-engine')
