@@ -17,7 +17,7 @@ App slot budget: 5 MB OTA slot. vi app 4,019,584 B at wave 5b-1 (+17,024 B over 
 | fix | Composite glyph packing (à rendered as lone grave); upstream PR wegooo-cell/read-pico-reader#146 | 0dfadf1 |
 | 4 | OPDS "Thư viện trực tuyến": 4 presets (Mê Truyện cloud with Basic auth, Mê Truyện Mac LAN, Kho Sách tiếng Việt, Gutenberg), browse, search, download to shelf | f3f96e9, bbe5114 |
 | 5a | "Tiện ích & Trò chơi": Pomodoro, habits, to-do, Sudoku, Minesweeper, Caro vs AI; saves on TF `/.readpico/fun/` | f8171a2 |
-| 5b-1 | Games batch 2 on the hub (8 game tiles): Nonogram 5×5/8×8/10×10 (generated, line-logic solvable + unique), Sea Battle vs AI (hunt/target with parity), Tic Tac Toe "Cờ 3x3" (Dễ/Khó minimax), 2048 (swipe + arrow buttons, best score, undo), dice 1–6; logic `main/fun/`, test `tools/fun2_host_test.py` | (pending) |
+| 5b-1 | Games batch 2 on the hub (8 game tiles): Nonogram 5×5/8×8/10×10 (generated, line-logic solvable + unique), Sea Battle vs AI (hunt/target with parity), Tic Tac Toe "Cờ 3x3" (Dễ/Khó minimax), 2048 (swipe + arrow buttons, best score, undo), dice 1–6; logic `main/fun/`, test `tools/fun2_host_test.py` | f52a6a9 |
 
 ## Next
 
