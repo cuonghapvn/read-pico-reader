@@ -161,6 +161,12 @@ endif()
 # `_binary_builtin_ttf_*` symbols used by the font code are unchanged.
 if(METALIO_VI_PROFILE)
     set(kiiko_embed_files "assets/vi/builtin.ttf")
+    # Wave 4 OPDS library (vi profile only; the default build stays byte-identical). Size-optimized, off the reader path.
+    set(kiiko_opds_sources "opds/opds_parse.c" "opds/opds_store.c" "opds/opds_client.c" "opds/opds_http_esp.c")
+    list(APPEND kiiko_selected_sources ${kiiko_opds_sources})
+    if(NOT CMAKE_SCRIPT_MODE_FILE)
+        set_source_files_properties(${kiiko_opds_sources} PROPERTIES COMPILE_OPTIONS "-Os")
+    endif()
 else()
     set(kiiko_embed_files "assets/builtin.ttf" "assets/ui-hanzi.bin" "assets/display-test.png")
 endif()
@@ -168,7 +174,7 @@ idf_component_register(
     LDFRAGMENTS "metalio_crash.lf"
     SRCS ${kiiko_selected_sources}
     REQUIRES ${main_requires}
-    INCLUDE_DIRS "." "app" "apps" "font" "ui" "factory" "book"
+    INCLUDE_DIRS "." "app" "apps" "font" "ui" "factory" "book" "opds"
     EMBED_FILES ${kiiko_embed_files}
 )
 

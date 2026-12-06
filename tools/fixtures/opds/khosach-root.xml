@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+<id>https://khosach.mnd.vn/api/opds</id>
+<title>Kho Sách</title>
+<updated>2026-12-06T14:52:57Z</updated>
+<author><name>Kho Sách</name><uri>https://khosach.mnd.vn</uri></author>
+<link rel="self" href="https://khosach.mnd.vn/api/opds" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+<link rel="start" href="https://khosach.mnd.vn/api/opds" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+<link rel="search" href="https://khosach.mnd.vn/api/opds/opensearch.xml" type="application/opensearchdescription+xml" title="Search"/>
+<entry><title>Recently Added</title><id>https://khosach.mnd.vn/api/opds/recent</id><updated>2026-12-06T14:52:57Z</updated><content type="text">Newest books in the library</content><link rel="subsection" href="https://khosach.mnd.vn/api/opds/recent" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/></entry>
+<entry><title>All Books (A–Z)</title><id>https://khosach.mnd.vn/api/opds/all</id><updated>2026-12-06T14:52:57Z</updated><content type="text">Browse the whole library</content><link rel="subsection" href="https://khosach.mnd.vn/api/opds/all" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/></entry>
+<entry><title>Browse by Category</title><id>https://khosach.mnd.vn/api/opds/categories</id><updated>2026-12-06T14:52:57Z</updated><content type="text">Books grouped by category</content><link rel="subsection" href="https://khosach.mnd.vn/api/opds/categories" type="application/atom+xml;profile=opds-catalog;kind=navigation"/></entry>
+</feed>
