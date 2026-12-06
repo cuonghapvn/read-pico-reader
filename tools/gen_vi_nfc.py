@@ -16,6 +16,16 @@ def pairs():
         parts = [int(x, 16) for x in d.split()]
         if len(parts) == 2 and 0x300 <= parts[1] <= 0x36F and parts[0] < 0x1F00:
             rows.append((parts[0], parts[1], c))
+    # Second mark typed in the non-canonical order (e + U+0301 + U+0302 -> e-acute + U+0302): add the swapped
+    # route for every letter that has two marks, e.g. (e-acute, U+0302) -> U+1EBF next to (e-circumflex, U+0301).
+    have = {(b, m) for b, m, _ in rows}
+    for c in range(0xC0, 0x1F00):
+        if not wanted(c): continue
+        nfd = unicodedata.normalize('NFD', chr(c))
+        if len(nfd) != 3 or not (0x300 <= ord(nfd[1]) <= 0x36F and 0x300 <= ord(nfd[2]) <= 0x36F): continue
+        first = unicodedata.normalize('NFC', nfd[0] + nfd[2])
+        if len(first) == 1 and (ord(first), ord(nfd[1])) not in have:
+            rows.append((ord(first), ord(nfd[1]), c)); have.add((ord(first), ord(nfd[1])))
     return sorted(rows)
 def main():
     rows = pairs()

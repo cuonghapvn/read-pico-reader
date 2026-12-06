@@ -111,14 +111,24 @@ static void draw_startup_frame(uint8_t *framebuffer) {
     const int cy = epd_rotated_display_height() / 2;
     static const char *const wordmark[] = {"K", "i", "i", "k", "o", "r", "e", "a", "d"};
     static const char *const caption[] = {"准", "备", "资", "源"};
+#ifdef KIIKO_VI_PROFILE
+    // vi profile: no Hanzi glyphs in the font; "Đang chuẩn bị tài nguyên" letter by letter (24 characters)
+    static const char *const caption_vi[]={"Đ","a","n","g"," ","c","h","u","ẩ","n"," ","b","ị"," ","t","à","i"," ","n","g","u","y","ê","n"};
+    (void)caption;
+#else
     static const char *const caption_en[]={"P","r","e","p","a","r","i","n","g"," ","r","e","s","o","u","r","c","e","s"};
+#endif
     const struct {
         const char *text;
         const char *const *letters;
         int count, px, tracking, gray, center_y;
     } lines[] = {
         {"Kiikoread", wordmark, 9, 72, 2, 0, cy - 50},
+#ifdef KIIKO_VI_PROFILE
+        {"Đang chuẩn bị tài nguyên", caption_vi, 24, 24, 1, 7, cy + 20},
+#else
         {app_setup_english()?"Preparing resources":"准备资源", app_setup_english()?caption_en:caption, app_setup_english()?19:4, 24, app_setup_english()?1:8, 7, cy + 20},
+#endif
     };
     // 以实际字宽居中，疏朗品牌字距与浅灰提示形成层次，不引入新的字体或位图。
     // Center measured advances; tracked branding and a muted caption add hierarchy without new fonts or bitmaps.

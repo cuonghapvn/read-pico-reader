@@ -159,7 +159,11 @@ static bool advance(uint64_t* state, unsigned char c, const uint64_t masks[128],
     *state = (matched << 1) | 1;
     return (matched & finish) != 0;
 }
+#ifdef KIIKO_VI_PROFILE
+static bool match_raw(const char* filename, const char* query) {  // wrapped below: folds accents first
+#else
 bool read_pico_search_match(const char* filename, const char* query) {
+#endif
     size_t length, query_length;
     if (!bounded_length(filename, 255, &length) || !bounded_length(query, 64, &query_length) ||
         !valid_utf8(filename, length) || !valid_utf8(query, query_length)) return false;
@@ -221,6 +225,34 @@ bool read_pico_search_match(const char* filename, const char* query) {
     }
     return false;
 }
+
+#ifdef KIIKO_VI_PROFILE
+#include "vi_fold_table.inc"
+// vi profile: accent-insensitive search. Both sides are folded to ASCII (d-stroke -> d, every tone/mark dropped,
+// NFC or NFD alike); folding never lengthens text, so the buffers keep the original bounds. Case is left to match_raw.
+static size_t fold(const char *in, size_t n, char *out) {
+    size_t at = 0, used = 0;
+    while (at < n) {
+        uint32_t cp; size_t start = at;
+        if (!utf8(in, n, &at, &cp)) { memcpy(out + used, in + start, n - start); return used + n - start; }
+        if (cp >= 0x300 && cp <= 0x36f) continue;
+        size_t lo = 0, hi = sizeof(vi_fold_keys) / sizeof(vi_fold_keys[0]);
+        while (lo < hi) { size_t mid = lo + (hi - lo) / 2; if (vi_fold_keys[mid] < cp) lo = mid + 1; else hi = mid; }
+        if (cp < 0x10000 && lo < sizeof(vi_fold_keys) / sizeof(vi_fold_keys[0]) && vi_fold_keys[lo] == cp) out[used++] = vi_fold_ascii[lo];
+        else { memcpy(out + used, in + start, at - start); used += at - start; }
+    }
+    return used;
+}
+bool read_pico_search_match(const char* filename, const char* query) {
+    size_t length, query_length;
+    if (!bounded_length(filename, 255, &length) || !bounded_length(query, 64, &query_length) ||
+        !valid_utf8(filename, length) || !valid_utf8(query, query_length)) return false;
+    char name[256], needle[65];
+    length = fold(filename, length, name); name[length] = 0;
+    query_length = fold(query, query_length, needle); needle[query_length] = 0;
+    return match_raw(name, needle);
+}
+#endif
 
 #ifdef KIIKO_VI_PROFILE
 size_t read_pico_search_candidates(const char* syllable, uint32_t* out, size_t cap, size_t skip) { (void)syllable; (void)out; (void)cap; (void)skip; return 0; }

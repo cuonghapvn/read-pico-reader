@@ -972,7 +972,12 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
         ui_draw_icon(fb,66,192,28,UI_ICON_SEARCH,0x60);
         ui_text_box(fb,(EpdRect){96,168,492,48},24,s_file_query[0]?s_file_query:"搜索文件",EPD_DRAW_ALIGN_LEFT,false);
         if(s_file_query[0])ui_draw_icon(fb,620,192,24,UI_ICON_X,0x60);
-        char label[48];snprintf(label,sizeof(label),"%s %s",s_file_sort==0?"名称":s_file_sort==1?"时间":"大小",s_file_desc?"↓":"↑");
+        char label[48];snprintf(label,sizeof(label),"%s %s",s_file_sort==0?"名称":s_file_sort==1?"时间":"大小",
+#ifdef KIIKO_VI_PROFILE
+        s_file_desc?"v":"^");  // the Vietnamese font has no arrows
+#else
+        s_file_desc?"↓":"↑");
+#endif
         file_management_button(fb,file_sort_button(),label,false);file_management_button(fb,file_select_rect(),s_file_selecting?"取消":"选择",false);
         if(s_message[0])ui_text_box(fb,(EpdRect){36,984,612,22},17,s_message,EPD_DRAW_ALIGN_CENTER,false);
     }

@@ -26,6 +26,9 @@ TESTS = [
     'tools/txt_utf16_host_test.py',
     'tools/vi_profile_host_test.py',
     'tools/vi_nfc_host_test.py',
+    'tools/vi_telex_host_test.py',
+    'tools/vi_fold_host_test.py',
+    'tools/vi_catalog_host_test.py',
 ]
 
 

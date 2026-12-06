@@ -33,7 +33,12 @@ static char s_font_path[TTF_FONT_PATH_MAX],s_font_name[TTF_FONT_NAME_MAX],s_noti
 static unsigned s_font_count;
 static int64_t s_poll_ms;
 static read_pico_transfer_status_t s_network;
+#ifdef KIIKO_VI_PROFILE
+// vi profile: the Chinese key goes through the Vietnamese catalog (gen_ui_locale.py --vi); the English twin is not used.
+static const char *label(const char *zh,const char *en){(void)en;return ui_tr(zh);}
+#else
 static const char *label(const char *zh,const char *en){return app_setup_english()||(!ui_font_has_text(zh)&&!ttf_font_has_text(zh))?en:zh;}
+#endif
 static EpdRect next_rect(void){return (EpdRect){52,976,580,76};}
 static EpdRect skip_rect(void){return (EpdRect){52,1120,580,64};}
 static EpdRect language_rect(int i){return (EpdRect){52,560+i*136,580,118};}
@@ -177,7 +182,12 @@ static void draw(app_ctx_t *ctx,uint8_t *fb){
         ui_text_box(fb,(EpdRect){52,246,580,76},44,label("准备好字体","Make it yours"),EPD_DRAW_ALIGN_CENTER,false);
         ui_text_box(fb,(EpdRect){52,315,580,35},22,label("通过 U 盘或 Wi-Fi 导入 TF 卡","Import fonts to the TF card via USB or Wi-Fi"),EPD_DRAW_ALIGN_CENTER,false);
         EpdRect r=local_rect();ui_draw_choice_round_rect(fb,r,22,false);
+        
+#ifdef KIIKO_VI_PROFILE
+        snprintf(text,sizeof(text),"本地字体 · 已发现 %u 款",s_font_count);
+#else
         snprintf(text,sizeof(text),app_setup_english()?"Local fonts: %u":"本地字体 · 已发现 %u 款",s_font_count);
+#endif
         ui_text_box(fb,(EpdRect){76,375,530,44},25,text,EPD_DRAW_ALIGN_LEFT,false);
         char local_name[40];snprintf(local_name,sizeof(local_name),"Local font %d",s_font_index+1);
         const char *caption=s_font_path[0]?(ui_font_has_text(s_font_name)||ttf_font_has_text(s_font_name)?s_font_name:local_name):label("未发现字体","No local fonts found");

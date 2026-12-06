@@ -19,6 +19,9 @@
 #include "ui_ime.h"
 #include <ui_kit.h>
 #include "read_pico_search.h"
+#ifdef KIIKO_VI_PROFILE
+#include "vi_telex.h"
+#endif
 #include "esp_heap_caps.h"
 #if KIIKO_BOARD_METALIO47
 #include "metalio_hw.h"
@@ -36,6 +39,9 @@ static size_t s_page, s_window, s_syllable_offset;
 static char s_best_roman[UI_IME_RAW_MAX + 1];
 static size_t s_best_consume;
 static bool s_pressed, s_probe, s_keys_only;
+#ifdef KIIKO_VI_PROFILE
+static bool s_telex, s_telex_pref = true;  // vi profile: Telex typing on the QWERTY layout, key at the bottom right toggles it (not for passwords)
+#endif
 static int s_probe_x, s_probe_y;
 static EpdRect s_pressed_area, s_feedback_area, s_key_clip;
 enum { DIRTY_FIELD = 1, DIRTY_WORDS = 2, DIRTY_SYLLABLES = 4, DIRTY_SPACE = 8, DIRTY_LAYOUT = 16, DIRTY_FEEDBACK = 32, DIRTY_WORDS_SETTLE = 64 };
@@ -89,8 +95,12 @@ void ui_keyboard_begin(ui_text_edit_t *edit, bool ascii_only) {
     if(ui_locale_english())s_chinese=s_nine=false;
 #endif
     s_upper = false; s_panel = 0;
+#ifdef KIIKO_VI_PROFILE
+    s_telex = s_telex_pref && !ascii_only; s_chinese = s_nine = false;  // no pinyin dictionary under the profile: no candidate buffer
+#else
     if (!ascii_only) s_candidates = heap_caps_malloc(sizeof(*s_candidates), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (!ascii_only && !s_candidates) { s_chinese = s_nine = false; snprintf(s_notice, sizeof(s_notice), "内存不足，暂用英文键盘"); }
+#endif
     refresh();
 }
 bool ui_keyboard_pending(void) { return s_raw[0] != 0; }
@@ -279,7 +289,13 @@ void ui_keyboard_draw(uint8_t *fb, int top) {
     key_paint(fb, rect(24, 430, 86, 72, top), s_panel ? "ABC" : "123", 25, false, true);
     key_paint(fb, rect(118, 430, 80, 72, top), s_panel == 2 ? "更多" : "符号", 24, false, true);
     key_paint(fb, rect(206, 430, 220, 72, top), s_raw[0] ? "选择" : "空格", 26, false, false);
-    key_paint(fb, rect(434, 430, 92, 72, top), s_nine ? "中文" : s_chinese ? "中 / En" : "En / 中", 21, false, true);
+    key_paint(fb, rect(434, 430, 92, 72, top), 
+#ifdef KIIKO_VI_PROFILE
+        s_ascii ? "ABC" : s_telex ? "Telex" : "Abc",
+#else
+        s_nine ? "中文" : s_chinese ? "中 / En" : "En / 中",
+#endif
+        21, false, true);
     key_paint(fb, rect(534, 430, 126, 72, top), "确定", 28, true, false);
 }
 static void backspace(void) {
@@ -288,7 +304,24 @@ static void backspace(void) {
     else if (s_edit) { ui_text_edit_backspace(s_edit); refresh(); }
     s_notice[0] = 0;
 }
+#ifdef KIIKO_VI_PROFILE
+// Telex: rewrite the word before the caret through the pure engine; false = not handled, caller inserts the letter.
+static bool telex_key(char letter) {
+    if (!s_edit || !s_telex) return false;
+    char *text = s_edit->text; size_t cursor = s_edit->cursor, used = strlen(text);
+    size_t start = vi_telex_word_start(text, cursor), len = cursor - start;
+    char out[3 * 32 + 8]; size_t n = vi_telex_feed(text + start, len, letter, out, sizeof(out));
+    if (!n || (n == len + 1 && !memcmp(out, text + start, len) && out[len] == letter)) return false;
+    if (n > len && used + (n - len) + 1 > s_edit->capacity) { snprintf(s_notice, sizeof(s_notice), "文字已达到长度上限"); return true; }
+    memmove(text + start + n, text + cursor, used - cursor + 1);
+    memcpy(text + start, out, n); s_edit->cursor = start + n; s_notice[0] = 0;
+    return true;
+}
+#endif
 static void letter_key(char letter) {
+#ifdef KIIKO_VI_PROFILE
+    if (s_telex && telex_key(s_upper ? (char)(letter - 32) : letter)) return;
+#endif
     if (!s_chinese) { char text[2] = {s_upper ? letter - 32 : letter, 0}; insert(text); return; }
     size_t n = strlen(s_raw);
     if (n == UI_IME_RAW_MAX) { snprintf(s_notice, sizeof(s_notice), "拼音过长，请先选词"); return; }
@@ -324,7 +357,11 @@ static ui_keyboard_result_t tap(int x, int y, int top) {
         } else if (x >= 434) {
             if (s_nine) return UI_KEYBOARD_NONE;
             if (s_raw[0]) snprintf(s_notice, sizeof(s_notice), "请先选词，再切换语言");
+#ifdef KIIKO_VI_PROFILE
+            else if (!s_ascii) { s_telex = s_telex_pref = !s_telex; refresh(); }
+#else
             else if (!s_ascii && s_candidates) { s_chinese = !s_chinese; refresh(); }
+#endif
             else snprintf(s_notice, sizeof(s_notice), "密码使用英文、数字与符号");
         } else if (x >= 206) {
             if (s_raw[0]) { if (!commit(s_page)) snprintf(s_notice, sizeof(s_notice), "未识别拼音，请继续输入或重输"); }

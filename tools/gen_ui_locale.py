@@ -46,12 +46,14 @@ def write_catalog(data,name,note):
  rows.append('};\n');(CATALOG.parent.parent/name).write_text('\n'.join(rows))
 
 def generate_vi(en):
- # vi profile catalog: same keys as en.json; a key missing from vi.json falls back to the English text.
+ # vi profile catalog: every en.json key (a key missing from vi.json falls back to the English text) plus the
+ # vi-only keys: UI strings the default build leaves untranslated (en.json is not extended so default stays byte-identical).
  if not VI.exists():return 0
- vi=json.loads(VI.read_text());extra=sorted(set(vi)-set(en));assert not extra,'vi.json has keys not in en.json: '+repr(extra)
- data={}
+ vi=json.loads(VI.read_text());data={}
  for zh,e in en.items():
   v=vi.get(zh,e);assert signature(zh)==signature(v),(zh,v,signature(zh),signature(v));data[zh]=v
+ for zh,v in vi.items():
+  if zh not in en:assert v and signature(zh)==signature(v),(zh,v);data[zh]=v
  write_catalog(data,'ui_locale_catalog_vi.inc',' (vi profile)');return len(vi)
 
 def generate(data):
@@ -71,6 +73,6 @@ def main():
  found=collect()
  if args.collect:
   args.collect.write_text(json.dumps(found,indent=2,ensure_ascii=False)+'\n');print(len(found));return
- data=json.loads(CATALOG.read_text());missing=sorted(set(found)-set(data));assert not missing,'Untranslated UI literals: '+repr(missing)
+ data=json.loads(CATALOG.read_text());vi_keys=set(json.loads(VI.read_text())) if VI.exists() else set();missing=sorted(set(found)-set(data)-vi_keys);assert not missing,'Untranslated UI literals: '+repr(missing)
  generate(data);n=generate_vi(data);print(f'{len(data)} UI translations validated and generated'+(f' ({n} vi)' if n else ''))
 if __name__=='__main__':main()

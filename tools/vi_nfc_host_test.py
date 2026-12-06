@@ -28,10 +28,17 @@ def cps(s):
 CASES = []  # (nfd cps, expected utf8 bytes as python bytes)
 for ch in LETTERS:
     CASES.append((unicodedata.normalize('NFD', ch), ch))
-for word in ['Tiếng Việt', 'Nguyễn Thị Thu Hà', 'Trường Đại học Bách khoa', 'ĐƯỢC ĐỌC ƯỚC MƠ', 'Hello, world 123 ñ é ü', '中文，不变', 'é̂']:
+for word in ['Tiếng Việt', 'Nguyễn Thị Thu Hà', 'Trường Đại học Bách khoa', 'ĐƯỢC ĐỌC ƯỚC MƠ', 'Hello, world 123 ñ é ü', '中文，不变']:
     nfc = unicodedata.normalize('NFC', word)
-    # non-canonical order (tone before circumflex): only the first pair composes
-    CASES.append((unicodedata.normalize("NFD", word), nfc if len(word) != 2 else "\u00e9\u0302"))
+    CASES.append((unicodedata.normalize("NFD", word), nfc))
+# second mark in either order: e+U+0302+U+0301 and e+U+0301+U+0302 both give ế; same for every two-mark letter
+for ch in LETTERS:
+    nfd = unicodedata.normalize('NFD', ch)
+    if len(nfd) == 3:
+        CASES.append((nfd[0] + nfd[2] + nfd[1], ch))
+        CASES.append((unicodedata.normalize('NFC', nfd[0] + nfd[1]) + nfd[2], ch))
+CASES.append(('e\u0301\u0302', 'ế'))
+CASES.append(('e\u0302\u0301', 'ế'))
 # NFD pass-through for text that is already NFC
 CASES.append(('Tiếng Việt, đã là NFC', 'Tiếng Việt, đã là NFC'))
 
@@ -216,12 +223,12 @@ assert (ROOT / 'main/assets/vi/OFL-NotoSans.txt').read_text().count('SIL OPEN FO
 PRINTF = re.compile(r"%(?:\d+\$)?[-+#0 ']*(?:\d+|\*(?:\d+\$)?)?(?:\.(?:\d+|\*(?:\d+\$)?))?(?:hh|ll|[hljztL])?[diouxXfFeEgGaAcspn%]")
 en = json.loads((LOCALES / 'en.json').read_text())
 vi = json.loads((LOCALES / 'vi.json').read_text())
-assert set(en) == set(vi), (sorted(set(en) - set(vi))[:5], sorted(set(vi) - set(en))[:5])
+assert set(en) <= set(vi), sorted(set(en) - set(vi))[:5]  # vi also carries keys en.json lacks (wave 3)
 for zh, v in vi.items():
     assert PRINTF.findall(zh) == PRINTF.findall(v), (zh, v)
     assert isinstance(v, str) and (v or zh in ('章',)), zh
     assert unicodedata.normalize('NFC', v) == v, zh      # stored precomposed
-    if zh.startswith('{') or '"error"' in en[zh]:
+    if zh.startswith('{') or '"error"' in en.get(zh, v):
         json.loads(v) if v.startswith('{') else None     # JSON replies stay valid JSON
 preserved = set(json.loads((LOCALES / 'preserved-content.json').read_text()))
 vi_text = ''.join(v for k, v in vi.items() if k not in preserved)
@@ -229,5 +236,5 @@ glyphs = {ord(c) for c in vi_text if ord(c) > 0x7e and not (0x4e00 <= ord(c) <= 
 # every non-CJK character of the Vietnamese UI strings is drawable (preserved Chinese font names are excluded above)
 assert not (glyphs - have - {0xa0}), 'vi.json uses glyphs missing from the font: ' + ' '.join('U+%04X' % c for c in sorted(glyphs - have)[:20])
 inc = (ROOT / 'components/kiiko_locale/ui_locale_catalog_vi.inc').read_text()
-assert inc.count('\n    {') == len(vi), 'ui_locale_catalog_vi.inc is stale: run python3 tools/gen_ui_locale.py --vi'
-print('PASS: NFC composer (134 Vietnamese letters, invalid UTF-8), html/TXT integration (profile only), vi font coverage, vi.json == en.json keys')
+assert inc.count('\n    {') == len(set(en) | set(vi)), 'ui_locale_catalog_vi.inc is stale: run python3 tools/gen_ui_locale.py --vi'
+print('PASS: NFC composer (134 Vietnamese letters, invalid UTF-8), html/TXT integration (profile only), vi font coverage, vi.json covers en.json keys')
