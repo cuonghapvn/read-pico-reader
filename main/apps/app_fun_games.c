@@ -115,7 +115,7 @@ static app_redraw_t su_tap(app_ctx_t *ctx, int x, int y, bool long_press) {
     return APP_REDRAW_NONE;
 }
 static bool su_back(void) { if (!s_su_choose || !s_su_have) return false; s_su_choose = false; return true; }
-const fun_view_t fun_sudoku_view = {"Sudoku", su_enter, su_leave, su_render, su_tap, NULL, su_back};
+const fun_view_t fun_sudoku_view = {"Sudoku", su_enter, su_leave, su_render, su_tap, NULL, su_back, NULL};
 
 /* ================= Minesweeper ================= */
 #define MS_Y 206
@@ -181,7 +181,7 @@ static app_redraw_t ms_tap(app_ctx_t *ctx, int x, int y, bool long_press) {
     if (s_ms.state == MS_WON || s_ms.state == MS_LOST) ms_save();
     return fun_repaint(ctx, ms_board());
 }
-const fun_view_t fun_mines_view = {"Dò mìn", ms_enter, ms_leave, ms_render, ms_tap, NULL, NULL};
+const fun_view_t fun_mines_view = {"Dò mìn", ms_enter, ms_leave, ms_render, ms_tap, NULL, NULL, NULL};
 
 /* ================= Caro ================= */
 #define CA_X 42
@@ -233,4 +233,4 @@ static app_redraw_t ca_tap(app_ctx_t *ctx, int x, int y, bool long_press) {
     if (s_ca.winner) ca_save();
     return fun_repaint(ctx, CA_AREA);
 }
-const fun_view_t fun_caro_view = {"Cờ caro", ca_enter, ca_leave, ca_render, ca_tap, NULL, NULL};
+const fun_view_t fun_caro_view = {"Cờ caro", ca_enter, ca_leave, ca_render, ca_tap, NULL, NULL, NULL};

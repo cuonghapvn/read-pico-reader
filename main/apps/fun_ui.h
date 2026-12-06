@@ -18,10 +18,12 @@ typedef struct {
     app_redraw_t (*tap)(app_ctx_t *ctx, int x, int y, bool long_press);  /* header back is handled by app_fun.c */
     app_redraw_t (*tick)(app_ctx_t *ctx);                            /* optional */
     bool (*back)(void);                                              /* optional: close a sub-view, true = handled */
+    app_redraw_t (*swipe)(app_ctx_t *ctx, int dir);                  /* optional (5b-1): 0 left 1 right 2 up 3 down, below the header */
 } fun_view_t;
 
 extern const fun_view_t fun_pomodoro_view, fun_habit_view, fun_todo_view;
 extern const fun_view_t fun_sudoku_view, fun_mines_view, fun_caro_view;
+extern const fun_view_t fun_nonogram_view, fun_sea_view, fun_ttt_view, fun_2048_view, fun_dice_view;  /* wave 5b-1 */
 
 #define FUN_W 684
 #define FUN_BTN_LEFT ((EpdRect){36, 976, 288, 84})

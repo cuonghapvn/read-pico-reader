@@ -169,7 +169,8 @@ if(METALIO_VI_PROFILE)
     endif()
     # Wave 5a tools + games page app_fun.c ("Tiện ích & Trò chơi", opened from the home page), logic in fun/.
     set(kiiko_fun_sources "fun/fun_blob.c" "fun/fun_store.c" "fun/pomodoro.c" "fun/habit.c" "fun/todo.c" "fun/sudoku_gen.c"
-        "fun/minesweeper.c" "fun/caro_ai.c" "apps/app_fun.c" "apps/app_fun_tools.c" "apps/app_fun_games.c")
+        "fun/minesweeper.c" "fun/caro_ai.c" "fun/nonogram.c" "fun/seabattle.c" "fun/tictactoe.c" "fun/g2048.c" "fun/dice.c"
+        "apps/app_fun.c" "apps/app_fun_tools.c" "apps/app_fun_games.c" "apps/app_fun_games2.c")
     list(APPEND kiiko_selected_sources ${kiiko_fun_sources})
     set(kiiko_vi_include_dirs "fun")
     if(NOT CMAKE_SCRIPT_MODE_FILE)

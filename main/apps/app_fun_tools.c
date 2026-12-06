@@ -143,7 +143,7 @@ static app_redraw_t pomo_tick(app_ctx_t *ctx) {
 static void pomo_enter(void) { s_pomo_notice = 0; s_pomo_shown = -1; }
 static void pomo_leave(void) { s_pomo_notice = 0; }
 static bool pomo_back(void) { if (!s_pomo_notice) return false; s_pomo_notice = 0; return true; }
-const fun_view_t fun_pomodoro_view = {"Pomodoro", pomo_enter, pomo_leave, pomo_render, pomo_tap, pomo_tick, pomo_back};
+const fun_view_t fun_pomodoro_view = {"Pomodoro", pomo_enter, pomo_leave, pomo_render, pomo_tap, pomo_tick, pomo_back, NULL};
 
 /* ================= Habits ================= */
 static habit_list_t s_habits;
@@ -239,7 +239,7 @@ static app_redraw_t habit_tick(app_ctx_t *ctx) {     /* midnight: shift the grid
     return APP_REDRAW_PAGE;
 }
 static bool habit_back(void) { if (!s_habit_edit) return false; s_habit_edit = false; s_habit_confirm = -1; return true; }
-const fun_view_t fun_habit_view = {"Thói quen", habit_enter, habit_leave, habit_render, habit_tap, habit_tick, habit_back};
+const fun_view_t fun_habit_view = {"Thói quen", habit_enter, habit_leave, habit_render, habit_tap, habit_tick, habit_back, NULL};
 
 /* ================= To-do ================= */
 #define TODO_ROWS 7
@@ -327,4 +327,4 @@ static app_redraw_t todo_tap(app_ctx_t *ctx, int x, int y, bool long_press) {
     return APP_REDRAW_NONE;
 }
 static bool todo_back(void) { if (!s_todo_edit) return false; s_todo_edit = false; s_todo_confirm = -1; return true; }
-const fun_view_t fun_todo_view = {"Việc cần làm", todo_enter, todo_leave, todo_render, todo_tap, NULL, todo_back};
+const fun_view_t fun_todo_view = {"Việc cần làm", todo_enter, todo_leave, todo_render, todo_tap, NULL, todo_back, NULL};

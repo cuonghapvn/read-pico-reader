@@ -127,13 +127,13 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 | Chức năng TSM | Mình |
 |---|---|
 | Caro 15×15, đấu máy hoặc 2 người, hoàn tác | ~ (đấu máy; thiếu 2 người, hoàn tác) |
-| Nonogram 5×5, 8×8, 10×10, giải bằng suy luận | ✗ (5b) |
-| Bắn tàu, xếp hạm đội tự do/ngẫu nhiên | ✗ (5b) |
+| Nonogram 5×5, 8×8, 10×10, giải bằng suy luận | ✓ (5b-1: đề sinh ngẫu nhiên, chỉ giữ đề giải được bằng suy luận hàng/cột, duy nhất một lời giải) |
+| Bắn tàu, xếp hạm đội tự do/ngẫu nhiên | ✓ (5b-1: 5/4/3/3/2, tàu không chạm nhau, máy săn theo ô chẵn lẻ rồi bám mục tiêu) |
 | Sudoku: ghi chú nháp, kiểm ô sai | ✓ |
 | Dò mìn: chạm mở, giữ cắm cờ | ~ (dùng nút chuyển cờ, chưa giữ để cắm) |
-| 2048: vuốt 4 hướng, điểm cao | ✗ |
-| Tic Tac Toe với máy | ✗ (5b) |
-| Xúc xắc 1–6 viên | ✗ |
+| 2048: vuốt 4 hướng, điểm cao | ✓ (5b-1: vuốt hoặc nút hướng, kỷ lục lưu thẻ, hoàn tác một nước) |
+| Tic Tac Toe với máy | ✓ (5b-1: "Cờ 3x3", Dễ/Khó, Khó không bao giờ thua, đổi người đi trước) |
+| Xúc xắc 1–6 viên | ✓ (5b-1) |
 | Nuôi thỏ ảo | ✗ (gác) |
 
 ## 14. Hệ thống, cập nhật

@@ -28,7 +28,7 @@ if metalio:
   sources+=['opds/opds_parse.c','opds/opds_store.c','opds/opds_client.c','opds/opds_ui.c','apps/app_opds.c']
   host+=['opds_http_host.c']
   # Wave 5a tools + games page (main/apps/app_fun*.c, logic in main/fun/).
-  sources+=['fun/fun_blob.c','fun/fun_store.c','fun/pomodoro.c','fun/habit.c','fun/todo.c','fun/sudoku_gen.c','fun/minesweeper.c','fun/caro_ai.c','apps/app_fun.c','apps/app_fun_tools.c','apps/app_fun_games.c']
+  sources+=['fun/fun_blob.c','fun/fun_store.c','fun/pomodoro.c','fun/habit.c','fun/todo.c','fun/sudoku_gen.c','fun/minesweeper.c','fun/caro_ai.c','fun/nonogram.c','fun/seabattle.c','fun/tictactoe.c','fun/g2048.c','fun/dice.c','apps/app_fun.c','apps/app_fun_tools.c','apps/app_fun_games.c','apps/app_fun_games2.c']
 def source_for(name):
  if name=='SEARCH':rel='components/read_pico_search/read_pico_search.c'
  elif name=='LOCALE':rel='components/kiiko_locale/ui_locale.c'

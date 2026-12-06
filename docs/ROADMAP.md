@@ -3,7 +3,7 @@
 Personal Vietnamese firmware for Metalio E-Ink 4 Plus V1.5 (ESP32-S31), built on KiikoRead. Everything new is behind the `vi` profile (`--vi-profile`, on in `hq/build.sh`); the default build stays upstream-equivalent.
 Feature reference: TSM Reader 1.0.18, see `docs/TSM-FEATURES.md` (full inventory with what we have). Research: holdings `docs/rnd/2026-12-06-eink-custom-firmware.md` (decision `rnd:eink-firmware:vi-profile` = a).
 
-App slot budget: 5 MB OTA slot. vi app 4,002,560 B at wave 5a, 1,240,320 B free. Keep ≥ 600 KB free; TTS is the only planned item that could break this.
+App slot budget: 5 MB OTA slot. vi app 4,019,584 B at wave 5b-1 (+17,024 B over 5a), 1,223,296 B free. Keep ≥ 600 KB free; TTS is the only planned item that could break this.
 
 ## Done (built and tested on the Mac, not yet on the device)
 
@@ -17,6 +17,7 @@ App slot budget: 5 MB OTA slot. vi app 4,002,560 B at wave 5a, 1,240,320 B free.
 | fix | Composite glyph packing (à rendered as lone grave); upstream PR wegooo-cell/read-pico-reader#146 | 0dfadf1 |
 | 4 | OPDS "Thư viện trực tuyến": 4 presets (Mê Truyện cloud with Basic auth, Mê Truyện Mac LAN, Kho Sách tiếng Việt, Gutenberg), browse, search, download to shelf | f3f96e9, bbe5114 |
 | 5a | "Tiện ích & Trò chơi": Pomodoro, habits, to-do, Sudoku, Minesweeper, Caro vs AI; saves on TF `/.readpico/fun/` | f8171a2 |
+| 5b-1 | Games batch 2 on the hub (8 game tiles): Nonogram 5×5/8×8/10×10 (generated, line-logic solvable + unique), Sea Battle vs AI (hunt/target with parity), Tic Tac Toe "Cờ 3x3" (Dễ/Khó minimax), 2048 (swipe + arrow buttons, best score, undo), dice 1–6; logic `main/fun/`, test `tools/fun2_host_test.py` | (pending) |
 
 ## Next
 
@@ -24,8 +25,8 @@ Estimates: app size added / effort in agent sessions. Order is the recommended o
 
 | Wave | Content | Size | Effort | Status |
 |---|---|---|---|---|
-| D | **First device flash** ("Cài mới toàn phần"), owner checks waves 1–5a on the device (checklist below) | — | owner | todo |
-| 5b | Games: Nonogram (5×5/8×8/10×10), Sea Battle, Tic Tac Toe, 2048, dice. Fixes: Caro 2 players + undo, Minesweeper hold-to-flag, Pomodoro 50/10 preset + chime + bigger digits, habits month view, date in Tokyo time (UTC+9, currently UTC+8), simulator habit/todo screenshots | ~100 KB | 1–2 | todo |
+| D | **First device flash** ("Cài mới toàn phần"), owner checks waves 1–5b-1 on the device (checklist below) | — | owner | todo |
+| 5b-2 | Fixes (games done in 5b-1): Caro 2 players + undo, Minesweeper hold-to-flag, Pomodoro 50/10 preset + chime + bigger digits, habits month view, date in Tokyo time (UTC+9, currently UTC+8), simulator habit/todo screenshots | ~100 KB | 1–2 | todo |
 | 6 | KOSync (KOReader progress sync): Settings → Kết nối; in book Thêm → Đồng bộ tiến độ; auto on open/close; pull/push/conflict; match by content hash or filename. Port CrossPoint's MIT protocol code | 20–40 KB | 2 | todo |
 | 7 | Notes + quotes: highlight text in a book to save a quote, notes app with Telex, pin a note to the lock screen | 20–30 KB | 1 | todo |
 | 8 | Reading habits: reading streak screen (week, record, month calendar, minute threshold), daily goal, 24-week calendar | 15–25 KB | 1 | todo |
@@ -49,4 +50,5 @@ Estimates: app size added / effort in agent sessions. Order is the recommended o
 - Waves 1–3: UI in Vietnamese, tone marks correct in an NFD/NFC EPUB (incl. "à"), calendar CN/T2–T7 fit, Telex "Tieengs Vieetj", search "tieng viet" finds "Tiếng Việt", no Hanzi boxes in Settings/Files/Shelf, CJK text shows boxes without crashing.
 - Wave 4: saved Wi-Fi, Kho Sách browse + search + download + "Đọc ngay", book on the shelf, Mê Truyện login, cancel during download, lock during download.
 - Wave 5a: each game, Pomodoro across auto-lock and wake, reboot keeps habits/to-do/saved games, partial refresh leaves no ghosting, 16×16 Minesweeper cells tappable.
+- Wave 5b-1: 2048 swipes on the board do not trigger back (back = header arrow or key), Nonogram 10×10 cells (45 px) tappable, Sea Battle 52 px placement cells, the 8-tile hub has no overlap, each new game saved and resumed.
 - Known wording to review: "Chế độ ít bóng ma", "Ghép đôi", "Máy gửi/Máy nhận", "Lấy bìa sách", "Đầu sách", "Kệ sách", "Đèn nền", "Nhiệt màu", "Dòng dẫn đọc", "Cân bằng DC", "Nạp BOOT".

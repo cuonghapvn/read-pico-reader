@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0
  * vi profile wave 5a: "Tiện ích & Trò chơi" page (own code for lab-eink-reader, inspired by TSM Reader's feature list).
- * Hub with two sections (tools: Pomodoro, habits, to-do; games: Sudoku, Minesweeper, Caro), opened from the home
+ * Hub with two sections (tools: Pomodoro, habits, to-do; games: Sudoku, Minesweeper, Caro, and since wave 5b-1
+ * Nonogram, Sea Battle, Tic Tac Toe, 2048, dice in app_fun_games2.c), opened from the home
  * page. Each tool/game is a fun_view_t (app_fun_tools.c, app_fun_games.c) with its logic in main/fun/ (host-tested by
  * tools/fun_host_test.py). This file owns navigation, the shared keyboard editor (same partial-update pattern as the
  * OPDS page) and the Pomodoro catch-up tick. Saves go to the TF card (main/fun/fun_store.c).
@@ -28,8 +29,10 @@
 
 #define EDIT_FIELD ((EpdRect){36, 242, 612, 82})
 
-static const fun_view_t *const s_views[6] = {&fun_pomodoro_view, &fun_habit_view, &fun_todo_view,
-                                             &fun_sudoku_view, &fun_mines_view, &fun_caro_view};
+#define HUB_N 11
+static const fun_view_t *const s_views[HUB_N] = {&fun_pomodoro_view, &fun_habit_view, &fun_todo_view,
+                                                 &fun_sudoku_view, &fun_mines_view, &fun_caro_view, &fun_nonogram_view,
+                                                 &fun_sea_view, &fun_ttt_view, &fun_2048_view, &fun_dice_view};
 static const fun_view_t *s_view;          /* NULL = hub */
 static bool s_editing, s_save_failed;
 static char s_edit_buf[128], s_edit_title[48], s_edit_hint[96];
@@ -81,10 +84,16 @@ pomo_t g_fun_pomo;
 bool g_fun_pomo_loaded;
 
 /* ---------- hub ---------- */
-static const char *const s_names[6] = {"Pomodoro", "Thói quen", "Việc cần làm", "Sudoku", "Dò mìn", "Cờ caro"};
-static const char *const s_details[6] = {"Hẹn giờ tập trung", "Đánh dấu mỗi ngày", "Ghi việc, đánh dấu xong",
-                                         "Ba mức, có ghi chú", "9x9 hoặc 16x16", "Năm quân thắng"};
-static EpdRect hub_rect(int i) { return (EpdRect){36 + (i % 3) * 208, i < 3 ? 236 : 596, 196, 236}; }
+static const char *const s_names[HUB_N] = {"Pomodoro", "Thói quen", "Việc cần làm", "Sudoku", "Dò mìn", "Cờ caro",
+                                           "Nonogram", "Bắn tàu", "Cờ 3x3", "2048", "Xúc xắc"};
+static const char *const s_details[HUB_N] = {"Hẹn giờ tập trung", "Đánh dấu mỗi ngày", "Ghi việc, đánh dấu xong",
+                                             "Ba mức, có ghi chú", "9x9 hoặc 16x16", "Năm quân thắng",
+                                             "Tô ô theo số", "Đấu với máy", "Hai mức", "Gộp số", "1 đến 6 viên"};
+/* one row of 3 tools, then the games in rows of 3 (wave 5b-1: 8 games, 3 rows) */
+static EpdRect hub_rect(int i) {
+    if (i < 3) return (EpdRect){36 + i * 208, 214, 196, 196};
+    return (EpdRect){36 + (i - 3) % 3 * 208, 470 + (i - 3) / 3 * 210, 196, 196};
+}
 static void hub_icon(uint8_t *fb, int i, int cx, int cy) {
     if (i == 0) ui_draw_icon(fb, cx, cy, 52, UI_ICON_CLOCK, 0x20);
     else if (i == 1) ui_draw_icon(fb, cx, cy, 52, UI_ICON_BOOKMARK_CHECK, 0x20);
@@ -98,6 +107,29 @@ static void hub_icon(uint8_t *fb, int i, int cx, int cy) {
         }
         epd_fill_circle(cx, cy, 16, 0x20, fb);
         epd_fill_circle(cx - 5, cy - 5, 4, 0xF0, fb);
+    } else if (i == 6) {                                 /* nonogram: 4x4 grid, some cells filled */
+        static const uint16_t on = 0x6F96;
+        for (int k = 0; k < 16; ++k) {
+            EpdRect c = {cx - 28 + (k % 4) * 14, cy - 28 + (k / 4) * 14, 13, 13};
+            if (on >> k & 1) epd_fill_rect(c, 0x20, fb); else ui_draw_control_frame(fb, c, 1, 0x60);
+        }
+    } else if (i == 7) {                                 /* sea battle: crosshair */
+        for (int r = 24; r <= 26; ++r) epd_draw_circle(cx, cy, r, 0x20, fb);
+        for (int r = 11; r <= 13; ++r) epd_draw_circle(cx, cy, r, 0x20, fb);
+        epd_fill_rect((EpdRect){cx - 32, cy - 1, 64, 3}, 0x20, fb);
+        epd_fill_rect((EpdRect){cx - 1, cy - 32, 3, 64}, 0x20, fb);
+    } else if (i == 8) {                                 /* tic tac toe: # grid with X and O */
+        for (int k = -1; k <= 1; k += 2) { epd_fill_rect((EpdRect){cx + k * 10 - 1, cy - 28, 3, 56}, 0x20, fb); epd_fill_rect((EpdRect){cx - 28, cy + k * 10 - 1, 56, 3}, 0x20, fb); }
+        for (int w = -1; w <= 1; ++w) { epd_draw_line(cx - 26 + w, cy - 26, cx - 14 + w, cy - 14, 0x20, fb); epd_draw_line(cx - 14 + w, cy - 26, cx - 26 + w, cy - 14, 0x20, fb); }
+        for (int r = 5; r <= 7; ++r) epd_draw_circle(cx + 20, cy + 20, r, 0x20, fb);
+    } else if (i == 9) {                                 /* 2048: dark tile with the number */
+        EpdRect t = {cx - 40, cy - 24, 80, 48};
+        ui_fill_round_rect(fb, t, 10, 0x20);
+        ui_text_box(fb, t, 24, "2048", EPD_DRAW_ALIGN_CENTER, true);
+    } else if (i == 10) {                                /* dice: five pips */
+        static const int px[5] = {-13, 13, 0, -13, 13}, py[5] = {-13, -13, 0, 13, 13};
+        ui_draw_control_frame(fb, (EpdRect){cx - 26, cy - 26, 52, 52}, 10, 0x20);
+        for (int k = 0; k < 5; ++k) epd_fill_circle(cx + px[k], cy + py[k], 5, 0x20, fb);
     } else {                                             /* caro: X and O */
         for (int w = -2; w <= 2; ++w) { epd_draw_line(cx - 30 + w, cy - 14, cx - 6 + w, cy + 14, 0x20, fb); epd_draw_line(cx - 6 + w, cy - 14, cx - 30 + w, cy + 14, 0x20, fb); }
         for (int r = 12; r <= 16; ++r) epd_draw_circle(cx + 18, cy, r, 0x20, fb);
@@ -105,22 +137,22 @@ static void hub_icon(uint8_t *fb, int i, int cx, int cy) {
 }
 static void render_hub(uint8_t *fb) {
     fun_header(fb, "Tiện ích & Trò chơi", NULL);
-    ui_text_box(fb, (EpdRect){36, 176, 612, 44}, 26, "Tiện ích", EPD_DRAW_ALIGN_LEFT, false);
-    ui_text_box(fb, (EpdRect){36, 536, 612, 44}, 26, "Trò chơi", EPD_DRAW_ALIGN_LEFT, false);
+    ui_text_box(fb, (EpdRect){36, 166, 612, 44}, 26, "Tiện ích", EPD_DRAW_ALIGN_LEFT, false);
+    ui_text_box(fb, (EpdRect){36, 422, 612, 44}, 26, "Trò chơi", EPD_DRAW_ALIGN_LEFT, false);
     int64_t now = fun_now();
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < HUB_N; ++i) {
         EpdRect r = hub_rect(i);
         fun_card(fb, r);
-        hub_icon(fb, i, r.x + r.width / 2, r.y + 62);
-        ui_text_box(fb, (EpdRect){r.x + 8, r.y + 112, r.width - 16, 44}, 25, s_names[i], EPD_DRAW_ALIGN_CENTER, false);
+        hub_icon(fb, i, r.x + r.width / 2, r.y + 54);
+        ui_text_box(fb, (EpdRect){r.x + 8, r.y + 96, r.width - 16, 42}, 24, s_names[i], EPD_DRAW_ALIGN_CENTER, false);
         char detail[64];
         if (i == 0 && g_fun_pomo.phase != POMO_IDLE) {
             snprintf(detail, sizeof(detail), "%s · %d phút", g_fun_pomo.paused ? "Tạm dừng" : g_fun_pomo.phase == POMO_WORK ? "Tập trung" : "Nghỉ",
                      pomo_display_minutes(&g_fun_pomo, now));
         } else snprintf(detail, sizeof(detail), "%s", s_details[i]);
-        ui_text_box(fb, (EpdRect){r.x + 8, r.y + 160, r.width - 16, 60}, 18, detail, EPD_DRAW_ALIGN_CENTER, false);
+        ui_text_box(fb, (EpdRect){r.x + 8, r.y + 138, r.width - 16, 52}, 18, detail, EPD_DRAW_ALIGN_CENTER, false);
     }
-    ui_text_box(fb, (EpdRect){36, 870, 612, 34}, 19, "Dữ liệu và ván đang chơi được lưu vào thẻ nhớ", EPD_DRAW_ALIGN_CENTER, false);
+    ui_text_box(fb, (EpdRect){36, 1100, 612, 34}, 19, "Dữ liệu và ván đang chơi được lưu vào thẻ nhớ", EPD_DRAW_ALIGN_CENTER, false);
 }
 
 /* ---------- keyboard editor ---------- */
@@ -189,6 +221,8 @@ static bool go_back(void) {
 }
 static app_redraw_t fun_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
     if (s_editing) return edit_gesture(ctx, ev);
+    if (s_view && s_view->swipe && ev->y0 >= 160 && ev->type >= UI_GESTURE_SWIPE_L && ev->type <= UI_GESTURE_SWIPE_D)
+        return s_view->swipe(ctx, (int)(ev->type - UI_GESTURE_SWIPE_L));
     bool long_press = ev->type == UI_GESTURE_LONG_PRESS;
     if (ev->type != UI_GESTURE_TAP && !long_press) return APP_REDRAW_NONE;
     int x = ev->x0, y = ev->y0;
@@ -203,7 +237,7 @@ static app_redraw_t fun_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
         return s_editing ? APP_REDRAW_PAGE : r;
     }
     if (long_press) return APP_REDRAW_NONE;
-    for (int i = 0; i < 6; ++i) if (ui_rect_hit(hub_rect(i), x, y)) {
+    for (int i = 0; i < HUB_N; ++i) if (ui_rect_hit(hub_rect(i), x, y)) {
         s_view = s_views[i];
         if (s_view->enter) s_view->enter();
         return APP_REDRAW_FULL;
@@ -246,7 +280,11 @@ static bool fun_present(app_ctx_t *ctx, app_redraw_t redraw) {
 }
 static EpdRect fun_area(app_ctx_t *ctx) { (void)ctx; return s_area; }
 static bool fun_edge_back(app_ctx_t *ctx) { (void)ctx; return true; }
-static bool fun_back_swipe_area(app_ctx_t *ctx, const ui_gesture_event_t *ev) { (void)ctx; return !s_editing || ev->y0 < UI_SYSTEM_KEYBOARD_TOP; }
+static bool fun_back_swipe_area(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
+    (void)ctx;
+    if (s_view && s_view->swipe && !s_editing) return ev->y0 < 160;     /* 2048 owns swipes below the header */
+    return !s_editing || ev->y0 < UI_SYSTEM_KEYBOARD_TOP;
+}
 
 extern void fun_pomodoro_load(void);
 static void fun_enter(app_ctx_t *ctx) {
@@ -262,7 +300,7 @@ static void fun_exit(app_ctx_t *ctx) { fun_stop(ctx); s_view = NULL; }
 
 const app_desc_t app_fun = {
     .title = "Tiện ích & Trò chơi",
-    .detail = "Pomodoro, thói quen, việc cần làm, Sudoku, Dò mìn, Cờ caro",
+    .detail = "Pomodoro, thói quen, việc cần làm và 8 trò chơi",
     .enter_full = true,
     .binary_ui = false,
     .edge_back_enabled = fun_edge_back,

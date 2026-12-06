@@ -33,6 +33,7 @@ TESTS = [
     'tools/opds_host_test.py',
     'tools/opds_ui_host_test.py',
     'tools/fun_host_test.py',
+    'tools/fun2_host_test.py',
 ]
 
 
