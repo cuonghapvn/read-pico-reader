@@ -10,9 +10,12 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#ifndef KIIKO_VI_PROFILE
 #include "search_table.h"
 #include "search_candidates.h"
 #include "search_sort.h"
+#endif
+#ifndef KIIKO_VI_PROFILE
 // Fixed-width immutable data: direct random access, no decompression buffer or heap.
 static uint32_t search_unpack(const uint8_t *data,size_t i,unsigned bits) {
     size_t bit=i*bits,offset=bit/8;
@@ -30,6 +33,7 @@ static uint32_t search_codepoint_at(size_t i) { return search_codepoints[i]; }
 static uint16_t search_group_at(size_t i) { return search_groups[i]; }
 #define SEARCH_CODEPOINT_COUNT (sizeof(search_codepoints)/sizeof(search_codepoints[0]))
 #endif
+#endif /* !KIIKO_VI_PROFILE */
 
 
 static unsigned char lower(unsigned char c) {
@@ -78,6 +82,11 @@ static size_t stem_length(const char* name, size_t n) {
     if (n >= 5 && equal_ascii(name + n - 5, ".epub", 5)) return n - 5;
     return n;
 }
+#ifdef KIIKO_VI_PROFILE
+// vi profile: no pinyin dictionary. CJK stays literal for search and sorts by code point.
+static int lookup(uint32_t cp) { (void)cp; return -1; }
+static const char *sort_reading(uint32_t cp, int group) { (void)cp; (void)group; return ""; }
+#else
 static int lookup(uint32_t cp) {
     size_t low = 0, high = SEARCH_CODEPOINT_COUNT;
     while (low < high) {
@@ -98,6 +107,7 @@ static const char *sort_reading(uint32_t cp, int group) {
     unsigned offset=(record>>3)==cp?(record&7):0;
     return search_syllables+search_syllable_offsets[search_readings[search_group_offsets[group]+offset]];
 }
+#endif /* KIIKO_VI_PROFILE */
 typedef struct {const char *text,*reading;size_t at,length;} sort_cursor_t;
 static uint32_t sort_next(sort_cursor_t *cursor) {
     for(;;){
@@ -193,6 +203,9 @@ bool read_pico_search_match(const char* filename, const char* query) {
         english_word = false;
         int group = lookup(cp);
         if (group < 0) { full = initials = 1; continue; }
+#ifdef KIIKO_VI_PROFILE
+        continue; // unreachable: lookup() never hits without the dictionary
+#else
         uint64_t next_full = 1, next_initials = 1;
         for (unsigned j = search_group_offsets[group]; j < search_group_offsets[group + 1]; ++j) {
             const char* syllable = search_syllables + search_syllable_offsets[search_readings[j]];
@@ -204,10 +217,15 @@ bool read_pico_search_match(const char* filename, const char* query) {
             next_full |= branch;
         }
         full = next_full; initials = next_initials;
+#endif
     }
     return false;
 }
 
+#ifdef KIIKO_VI_PROFILE
+size_t read_pico_search_candidates(const char* syllable, uint32_t* out, size_t cap, size_t skip) { (void)syllable; (void)out; (void)cap; (void)skip; return 0; }
+const char *read_pico_search_syllable(size_t index) { (void)index; return NULL; }
+#else
 size_t read_pico_search_candidates(const char* syllable, uint32_t* out, size_t cap, size_t skip) {
     if (!syllable || !out || !cap) return 0;
     char normalized[9];
@@ -239,3 +257,4 @@ const char *read_pico_search_syllable(size_t index) {
     return index < sizeof(search_syllable_offsets) / sizeof(search_syllable_offsets[0])
         ? search_syllables + search_syllable_offsets[index] : NULL;
 }
+#endif /* KIIKO_VI_PROFILE */

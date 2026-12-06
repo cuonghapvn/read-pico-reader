@@ -32,7 +32,7 @@ Run from the repo root. Must match `commands` in `company.json`.
 
 - `python3 hq/check.py test [--only NAME]` — upstream Metalio/S31 host tests that run on the Mac without the SDK (exit 0 = pass).
 - `python3 hq/check.py health` / `python3 hq/check.py health --json` — git, ESP-IDF SDK present, last firmware package, original flash backup present.
-- `sh hq/build.sh` — build the S31 firmware with the upstream CI release flags into `build/boards/packages/` (needs `~/esp/esp-idf-v6.1`, override with `KIIKO_IDF_METALIO47`). Never flashes.
+- `sh hq/build.sh` — build the S31 firmware with the upstream CI release flags into `build/boards/packages/` (needs `~/esp/esp-idf-v6.1`, override with `KIIKO_IDF_METALIO47`). Never flashes. It also passes `--vi-profile` (opt-in flag of `tools/build_firmware.py`, CMake `METALIO_VI_PROFILE`, define `KIIKO_VI_PROFILE`, S31 only, default OFF): no embedded `ui-hanzi.bin`/`display-test.png`, no pinyin dictionary (CJK shows as missing glyph, search is literal substring, sort by code point, Chinese IME empty), about 1 MB freed in the OTA slot. For an upstream-identical build call `tools/build_firmware.py` directly without the flag.
 - Upstream full CI list: `.github/workflows/build.yml`.
 
 ## Safety

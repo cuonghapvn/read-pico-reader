@@ -42,8 +42,13 @@
 #else
 #define IMAGE_ROWS ((UI_LOCK_HEIGHT - 254) / 101)
 #endif
+#ifdef KIIKO_VI_PROFILE
+// vi profile: display-test.png is not embedded; the built-in list entry is skipped.
+static const uint8_t *const display_test_png_start = NULL, *const display_test_png_end = NULL;
+#else
 extern const uint8_t display_test_png_start[] asm("_binary_display_test_png_start");
 extern const uint8_t display_test_png_end[] asm("_binary_display_test_png_end");
+#endif
 
 #if KIIKO_BOARD_METALIO47
 #define IMAGE_PATH_MAX 288
@@ -158,7 +163,11 @@ static void scan_images(void) {
         return;
     }
 #if KIIKO_BOARD_METALIO47
+#ifdef KIIKO_VI_PROFILE
+    s_count=0;
+#else
     s_count=s_lock_mode==IMAGE_LOCK_ANY?1:0;
+#endif
 #else
     s_count = 1;
 #endif

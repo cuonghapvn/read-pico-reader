@@ -156,15 +156,16 @@ foreach(kiiko_source IN LISTS kiiko_selected_sources)
     endif()
 endforeach()
 endif()
+set(kiiko_embed_files "assets/builtin.ttf")
+if(NOT METALIO_VI_PROFILE)
+    list(APPEND kiiko_embed_files "assets/ui-hanzi.bin" "assets/display-test.png")
+endif()
 idf_component_register(
     LDFRAGMENTS "metalio_crash.lf"
     SRCS ${kiiko_selected_sources}
     REQUIRES ${main_requires}
     INCLUDE_DIRS "." "app" "apps" "font" "ui" "factory" "book"
-    EMBED_FILES
-        "assets/builtin.ttf"
-        "assets/ui-hanzi.bin"
-        "assets/display-test.png"
+    EMBED_FILES ${kiiko_embed_files}
 )
 
 # 包住 IDF 的 panic 处理器：崩溃现场在重启前落进 RTC，没有串口时那是唯一的现场。

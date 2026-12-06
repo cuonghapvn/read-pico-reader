@@ -24,6 +24,7 @@ TESTS = [
     'tools/metalio_power_host_test.py',
     'tools/metalio_charger_host_test.py',
     'tools/txt_utf16_host_test.py',
+    'tools/vi_profile_host_test.py',
 ]
 
 

@@ -7,6 +7,14 @@
 #include "miniz.h"
 #include <stddef.h>
 #include <string.h>
+#ifdef KIIKO_VI_PROFILE
+// vi profile: no embedded Hanzi font; every lookup misses so callers fall back to the Latin font / missing-glyph box.
+bool ui_hanzi_has(uint32_t cp) { (void)cp; return false; }
+bool ui_hanzi_get_cached(ui_hanzi_cache_t *c,uint32_t cp,uint8_t r[UI_HANZI_RECORD]) { (void)c;(void)cp;(void)r; return false; }
+bool ui_hanzi_get_aa_cached(ui_hanzi_cache_t *c,uint32_t cp,uint8_t r[UI_HANZI_AA_RECORD]) { (void)c;(void)cp;(void)r; return false; }
+bool ui_hanzi_get(uint32_t cp, uint8_t r[UI_HANZI_RECORD]) { (void)cp;(void)r; return false; }
+size_t ui_hanzi_cache_release(ui_hanzi_cache_t *c) { (void)c; return 0; }
+#else
 extern const uint8_t ui_hanzi_start[] asm("_binary_ui_hanzi_bin_start");
 extern const uint8_t ui_hanzi_end[] asm("_binary_ui_hanzi_bin_end");
 #define BLOCK 32u
@@ -88,3 +96,4 @@ size_t ui_hanzi_cache_release(ui_hanzi_cache_t *cache) {
     memset(cache,0,sizeof(*cache));
     return bytes;
 }
+#endif /* KIIKO_VI_PROFILE */

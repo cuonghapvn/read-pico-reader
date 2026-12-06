@@ -215,6 +215,7 @@ def build_one(board, args):
                '-DPICO_TURN_TIMING=' + ('ON' if board == 'pico' and getattr(args, 'pico_turn_timing', False) else 'OFF'),
                '-DMETALIO_UI_GRAY22_EXPERIMENT=OFF',
                '-DMETALIO_NETWORK_PROBE=' + ('ON' if board == 'metalio47' and args.s31_network_probe else 'OFF'),
+               '-DMETALIO_VI_PROFILE=' + ('ON' if board == 'metalio47' and getattr(args, 'vi_profile', False) else 'OFF'),
                '-DMETALIO_LOCAL_TRANSFER_START=' + ('ON' if board == 'metalio47' and getattr(args, 's31_transfer_startup_test', False) else 'OFF'),
                'reconfigure', 'build']
     early_key=board=='metalio47' and getattr(args,'s31_early_power_key',False)
@@ -328,6 +329,7 @@ def main():
     parser.add_argument('--s31-main-clean', action='store_true', help='Local S31 root-switch quality: six/eight changed-white drives plus two release holds')
     parser.add_argument('--s31-network-probe', action='store_true', help='Local S31 read-only radio counters; not a delivery default')
     parser.add_argument('--s31-transfer-startup-test', action='store_true', help='Unattended local S31 transfer startup; never deliver')
+    parser.add_argument('--vi-profile', action='store_true', help='Opt-in S31 Vietnamese profile: drop the embedded Hanzi UI font, pinyin dictionary and display-test image to free app space; default builds are unchanged')
     parser.add_argument('--s31-early-power-key', action='store_true', help='Local S31 bootloader P17 capture experiment; requires a matched bootloader and application')
     args = parser.parse_args()
     args.board = canonical_board(args.board)
@@ -359,6 +361,8 @@ def main():
         parser.error('--s31-network-probe requires metalio47 or all')
     if args.s31_transfer_startup_test and args.board == 'pico':
         parser.error('--s31-transfer-startup-test requires metalio47 or all')
+    if args.vi_profile and args.board == 'pico':
+        parser.error('--vi-profile requires metalio47')
     if args.s31_early_power_key and args.board=='pico':
         parser.error('--s31-early-power-key requires metalio47 or all')
     boards = BOARDS if args.board == 'all' else (args.board,)
