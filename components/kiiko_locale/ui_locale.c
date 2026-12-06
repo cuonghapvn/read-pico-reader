@@ -13,7 +13,11 @@ extern bool ui_locale_test_readonly(const void *text);
 #endif
 static atomic_bool s_english;
 typedef struct {const char *zh,*en;} ui_locale_pair_t;
+#ifdef KIIKO_VI_PROFILE
+#include "ui_locale_catalog_vi.inc"  // same zh keys, Vietnamese values; ui_locale_english() then means "translated"
+#else
 #include "ui_locale_catalog.inc"
+#endif
 void ui_locale_set_english(bool value){atomic_store_explicit(&s_english,value,memory_order_relaxed);}
 bool ui_locale_english(void){return atomic_load_explicit(&s_english,memory_order_relaxed);}
 const char *ui_tr(const char *text){

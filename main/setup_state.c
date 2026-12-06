@@ -22,15 +22,20 @@ static esp_err_t save(uint8_t state,bool english,bool fresh) {
     nvs_close(h);return err;
 }
 void app_setup_init(void) {
-    s_pending=s_english=s_library_pending=false;
+    s_pending=s_library_pending=false;
+#ifdef KIIKO_VI_PROFILE
+    s_english=true;  // vi profile: Vietnamese UI by default; a stored ui_lang value still wins
+#else
+    s_english=false;
+#endif
 #ifdef KIIKO_UI_LOCALIZATION
-    ui_locale_set_english(false);
+    ui_locale_set_english(s_english);
 #endif
     nvs_handle_t h;esp_err_t err=nvs_open(KIIKO_BOARD_SETTINGS_NAMESPACE,NVS_READONLY,&h);
     if(err==ESP_ERR_NVS_NOT_FOUND){
         // 先持久化“待完成”，以免引导中的其他设置让下次启动被误判为老用户。
         // Persist Pending before wizard changes could make a restart resemble a legacy profile.
-        if(save(0,false,true)==ESP_OK)s_pending=s_library_pending=true;
+        if(save(0,s_english,true)==ESP_OK)s_pending=s_library_pending=true;
         return;
     }
     if(err!=ESP_OK)return;
@@ -47,7 +52,7 @@ void app_setup_init(void) {
     // 已存在的旧命名空间没有标记就直接沿用旧配置；不自动擦除、不清密码。
     // Existing legacy namespaces without a marker keep their profile; never erase or reset credentials.
     if(err==ESP_ERR_NVS_NOT_FOUND&&count_err==ESP_OK&&entries==0){
-        if(save(0,false,true)==ESP_OK)s_pending=s_library_pending=true;
+        if(save(0,s_english,true)==ESP_OK)s_pending=s_library_pending=true;
     }else if(err==ESP_OK&&state<=1)s_pending=state==0;
 }
 bool app_setup_pending(void){return s_pending;}

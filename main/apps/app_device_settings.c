@@ -1385,7 +1385,7 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
     }
     if(s_page==SETTINGS_LANGUAGE){
         back_header(fb,"语言");
-        const char *labels[]={"简体中文","English"};
+        const char *labels[]={APP_LANG_ORIG,APP_LANG_ALT};
         for(int i=0;i<2;++i){EpdRect rect={36,300+i*154,612,122};
             ui_draw_choice_round_rect(fb,rect,22,app_setup_english()==(i==1));
             ui_text_box(fb,ui_inset_rect(rect,20),34,labels[i],EPD_DRAW_ALIGN_CENTER,app_setup_english()==(i==1));
@@ -1969,10 +1969,10 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
     const char *display_values[]={font_name,contrast,
         app_settings_main_refresh_mode()==APP_MAIN_REFRESH_FAST?"快刷":app_settings_main_refresh_mode()==APP_MAIN_REFRESH_WATER?"水波纹":"普通",
 #if KIIKO_BOARD_METALIO47
-        app_settings_home_full_refresh()?"开启":"关闭",idle,"",app_settings_keep_light_sleep()?"保持浅睡":app_settings_staged_shutdown()?"浅睡后关机":"彻底断电","亮度与色温",app_setup_english()?"English":"简体中文"};
+        app_settings_home_full_refresh()?"开启":"关闭",idle,"",app_settings_keep_light_sleep()?"保持浅睡":app_settings_staged_shutdown()?"浅睡后关机":"彻底断电","亮度与色温",app_setup_english()?APP_LANG_ALT:APP_LANG_ORIG};
     const int display_icons[]={2,7,15,11,14,SETTINGS_UNLOCK_ICON,9,7,2};
 #else
-        app_settings_home_full_refresh()?"开启":"关闭",idle,"",app_settings_staged_shutdown()?"先浅后深":"彻底断电",app_setup_english()?"English":"简体中文"};
+        app_settings_home_full_refresh()?"开启":"关闭",idle,"",app_settings_staged_shutdown()?"先浅后深":"彻底断电",app_setup_english()?APP_LANG_ALT:APP_LANG_ORIG};
     const int display_icons[]={2,7,15,11,14,SETTINGS_UNLOCK_ICON,9,2};
 #endif
     setting_group(fb,SETTINGS_DISPLAY_Y-49,"显示",SETTINGS_DISPLAY_Y,

@@ -25,6 +25,7 @@ TESTS = [
     'tools/metalio_charger_host_test.py',
     'tools/txt_utf16_host_test.py',
     'tools/vi_profile_host_test.py',
+    'tools/vi_nfc_host_test.py',
 ]
 
 

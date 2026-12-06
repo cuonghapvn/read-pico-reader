@@ -14,6 +14,9 @@
 #include <string.h>
 #include <strings.h>
 #include "esp_heap_caps.h"
+#ifdef KIIKO_VI_PROFILE
+#include "vi_nfc.h"
+#endif
 
 #define PSRAM_CAPS (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
 #define HTML_IMAGE_MAX 256u
@@ -586,6 +589,14 @@ static esp_err_t emit(writer_t* w, uint32_t cp) {
         bytes[0] = (char)(0xf0 | (cp >> 18)); bytes[1] = (char)(0x80 | ((cp >> 12) & 63));
         bytes[2] = (char)(0x80 | ((cp >> 6) & 63)); bytes[3] = (char)(0x80 | (cp & 63)); n = 4;
     }
+#ifdef KIIKO_VI_PROFILE
+    // vi profile: NFD Vietnamese/Latin (base + combining mark) becomes one precomposed code point in place.
+    if (cp >= 0x300 && cp <= 0x36f && w->active && !w->space && w->text.len > w->start && w->family == w->run_slot &&
+        reserve_text(w, 2) == ESP_OK) {
+        size_t merged = vi_nfc_merge((unsigned char*)w->text.utf8 + w->start, w->text.len - w->start, cp);
+        if (merged) { w->text.len = w->start + merged; return ESP_OK; }
+    }
+#endif
     bool separator = !w->active && w->text.count > 0;
     esp_err_t err = reserve_text(w, n + (separator || w->space ? 1 : 0));
     if (err != ESP_OK) return err;

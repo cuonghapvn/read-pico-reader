@@ -156,9 +156,12 @@ foreach(kiiko_source IN LISTS kiiko_selected_sources)
     endif()
 endforeach()
 endif()
-set(kiiko_embed_files "assets/builtin.ttf")
-if(NOT METALIO_VI_PROFILE)
-    list(APPEND kiiko_embed_files "assets/ui-hanzi.bin" "assets/display-test.png")
+# vi profile embeds a Noto Sans Latin+Vietnamese subset; the file keeps the basename builtin.ttf so the
+# `_binary_builtin_ttf_*` symbols used by the font code are unchanged.
+if(METALIO_VI_PROFILE)
+    set(kiiko_embed_files "assets/vi/builtin.ttf")
+else()
+    set(kiiko_embed_files "assets/builtin.ttf" "assets/ui-hanzi.bin" "assets/display-test.png")
 endif()
 idf_component_register(
     LDFRAGMENTS "metalio_crash.lf"

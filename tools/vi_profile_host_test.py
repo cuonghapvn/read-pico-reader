@@ -5,10 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 main = (ROOT / 'main/CMakeLists.txt').read_text()
 # the S31 branch embeds the resource files only when the profile is off
-s31 = main.split('\nelse()\n', 1)[0]
+s31 = main
 assert 'EMBED_FILES ${kiiko_embed_files}' in s31
-assert re.search(r'if\(NOT METALIO_VI_PROFILE\)\s*list\(APPEND kiiko_embed_files "assets/ui-hanzi.bin" "assets/display-test.png"\)', s31)
-assert '"assets/ui-hanzi.bin"' not in s31.split('set(kiiko_embed_files', 1)[0]
+assert re.search(r'else\(\)\s*set\(kiiko_embed_files "assets/builtin.ttf" "assets/ui-hanzi.bin" "assets/display-test.png"\)', s31)
+assert 'set(kiiko_embed_files "assets/vi/builtin.ttf")' in s31  # vi: Noto Sans Latin+Vietnamese subset only
 assert 'option(METALIO_VI_PROFILE' in (ROOT / 'CMakeLists.txt').read_text() and 'METALIO_VI_PROFILE "' in (ROOT / 'CMakeLists.txt').read_text()
 build = (ROOT / 'tools/build_firmware.py').read_text()
 assert "'--vi-profile', action='store_true'" in build  # store_true: default OFF

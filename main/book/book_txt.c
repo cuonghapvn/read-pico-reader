@@ -10,6 +10,9 @@
 #include "book_index_cache.h"
 #include "book_chapter_label.h"
 #include "gbk.h"
+#ifdef KIIKO_VI_PROFILE
+#include "vi_nfc.h"
+#endif
 #include "esp_heap_caps.h"
 #include <stdlib.h>
 #include <string.h>
@@ -834,14 +837,27 @@ esp_err_t book_txt_load_target(book_txt_t *b, size_t i, size_t source_offset,
     size_t title_offset = SIZE_MAX;
     uint32_t title_source = b->entries[i].title_offset;
     if (!err) while (r->offset < end) {
-        if(text_offset && target!=UINT32_MAX && r->offset>=target){*text_offset=used;target=UINT32_MAX;}
-        if (!b->nav_count && r->offset == title_source) title_offset = used;
-        while(navigation<b->nav_count && nav_at(b,navigation)->offset<=r->offset && nav_at(b,navigation)->offset<end)
-            nav_at(b,navigation++)->text_offset=(uint32_t)used;
+#ifdef KIIKO_VI_PROFILE
+        bool marked = false;  // a saved position points here: never merge across it
+#define VI_MARK() (marked = true)
+#else
+#define VI_MARK() ((void)0)
+#endif
+        if(text_offset && target!=UINT32_MAX && r->offset>=target){*text_offset=used;target=UINT32_MAX;VI_MARK();}
+        if (!b->nav_count && r->offset == title_source) {title_offset = used;VI_MARK();}
+        while(navigation<b->nav_count && nav_at(b,navigation)->offset<=r->offset && nav_at(b,navigation)->offset<end){
+            nav_at(b,navigation++)->text_offset=(uint32_t)used;VI_MARK();}
         if(!next(r,&cp))break;
         char bytes[4]; size_t n = encode(cp, bytes);
         // 文件被外部改写时拒绝越过已索引边界。/ Reject crossing indexed bounds if the file changed externally.
         if (r->offset > end || n >= cap - used) { err = ESP_ERR_INVALID_SIZE; break; }
+#ifdef KIIKO_VI_PROFILE
+        // vi profile: compose NFD base + combining mark in place (never longer than the room reserved, see vi_nfc.h).
+        if (!marked && cp >= 0x300 && cp <= 0x36f) {
+            size_t merged = vi_nfc_merge((unsigned char *)out, used, cp);
+            if (merged) { used = merged; continue; }
+        }
+#endif
         memcpy(out + used, bytes, n); used += n;
     }
     if (ferror(b->file) || r->offset != end) err = ESP_FAIL;

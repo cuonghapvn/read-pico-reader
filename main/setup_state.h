@@ -17,3 +17,17 @@ esp_err_t app_setup_finish(void);
 bool app_setup_library_pending(void);
 /// Clear only after checked library commit; failures keep the first-import boundary.
 esp_err_t app_setup_library_complete(void);
+
+/// Language choice labels. `ALT` is the translated UI language (English; Vietnamese in the vi profile, which also
+/// makes it the default), `ORIG` is the untranslated source language (Chinese).
+#ifdef KIIKO_VI_PROFILE
+#define APP_LANG_ALT "Tiếng Việt"
+#define APP_LANG_ALT_SUB "Vietnamese"
+#define APP_LANG_ORIG "Nguyên bản"
+#define APP_LANG_ORIG_SUB "Original (Chinese)"
+#else
+#define APP_LANG_ALT "English"
+#define APP_LANG_ALT_SUB "English"
+#define APP_LANG_ORIG "简体中文"
+#define APP_LANG_ORIG_SUB "Chinese"
+#endif
