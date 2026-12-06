@@ -1,0 +1,150 @@
+# TSM Reader 1.0.18: danh sách chức năng và đối chiếu
+
+Nguồn: https://anhnm.github.io/tsm-reader/, `firmware/manifest.json` (1.0.18, 06/12/2026), `notices.html`. Đọc ngày 07/12/2026.
+TSM đóng mã, giấy phép Personal-Study: chỉ học tính năng, tự viết lại.
+
+Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một phần · ✗ chưa có.
+
+## 1. Đọc sách
+
+| Chức năng TSM | Mình |
+|---|---|
+| Trang viền như mép sách giấy, góc gấp bên phải; tên chương + % ở đáy | ~ (có tên chương/%, chưa có viền giấy) |
+| Cỡ chữ 20–120 px, giãn dòng 100–300% | ✓ |
+| Font riêng chép vào thẻ TF | ✓ |
+| Sách vài nghìn chương vẫn mở được | ✓ (upstream) |
+| Lật trang không chớp đen; mở menu không xô dòng | ✓ (upstream) |
+| Bôi đen để lưu trích dẫn (kèm tên sách, tác giả) | ~ (upstream có trích đoạn, cần kiểm) |
+| Thanh công cụ gọn: Mục lục, Dấu trang, Cài đặt đọc, Đọc, Thêm | ~ (có Mục lục, Dấu trang, Thống kê, Cài đặt đọc, Cài đặt chữ; chưa có Đọc to) |
+| Menu Thêm: Thống kê đọc, Đồng bộ tiến độ | ~ (có thống kê, chưa có đồng bộ) |
+| Đỡ tốn pin khi đọc | ✓ (upstream) |
+| Lề, giãn đoạn, thụt đầu dòng, căn lề, chế độ làm mới, vùng chạm lật trang | ✓ (upstream, TSM không ghi riêng) |
+
+## 2. Định dạng
+
+| Chức năng TSM | Mình |
+|---|---|
+| EPUB, TXT | ✓ |
+| Truyện tranh .xtc (1-bit), .xtch (4 mức xám) | ✗ (gác) |
+| Thẻ nhớ exFAT (64 GB trở lên) | ✗ (upstream chỉ FAT16/32) |
+| PDF/MOBI/AZW3 không hỗ trợ | — |
+
+## 3. Đọc thành tiếng (TTS)
+
+| Chức năng TSM | Mình |
+|---|---|
+| Nút Đọc → tam giác phát, tự lật trang | ✗ (gác) |
+| Tốc độ 0,8–1,6×, gạch chân câu đang đọc, thanh bên thu gọn | ✗ |
+| 3 giọng: tiếng Việt, Việt kèm từ Anh, tiếng Anh; từ điển phát âm CMU | ✗ |
+| Chọn giọng, tốc độ, âm lượng, thử loa; tải giọng qua Wi‑Fi hoặc `tsm-voices.zip` 4,3 MB | ✗ |
+
+## 4. Thư viện, kệ sách
+
+| Chức năng TSM | Mình |
+|---|---|
+| Tìm sách, bộ sưu tập, thư mục, sách mới có bìa | ✓ (upstream) + tìm không dấu (mình) |
+| Nút làm mới kệ / Quét lại | ✓ (upstream) |
+| Nhập sách báo rõ sách đã có | ✓ (upstream) |
+| Màn Chuỗi ngày đọc: tuần này, kỷ lục, lịch tháng, ngưỡng phút | ✗ |
+| Thống kê: phút/ngày, mục tiêu, lịch đọc 24 tuần | ~ (upstream có thống kê đọc, cần đối chiếu) |
+
+## 5. Truyền sách, Wi‑Fi, USB
+
+| Chức năng TSM | Mình |
+|---|---|
+| Trang web nhỏ để chép, đổi tên, xoá sách | ✓ (upstream) |
+| Qua Wi‑Fi, điểm phát của máy, USB như ổ đĩa | ✓ (upstream) |
+| Tự thử lại khi Wi‑Fi vừa bật (OPDS, cập nhật tới 8 lần) | ~ |
+
+## 6. OPDS
+
+| Chức năng TSM | Mình |
+|---|---|
+| Kho Sách tiếng Việt mặc định, thêm Calibre/máy chủ khác | ✓ (4 thư viện cài sẵn + tự thêm, đăng nhập Basic) |
+| Chữ OPDS to | ~ |
+
+## 7. Đồng bộ KOReader (KOSync)
+
+| Chức năng TSM | Mình |
+|---|---|
+| KOSync cho EPUB: Cài đặt → Kết nối; trong sách Thêm → Đồng bộ; tự đồng bộ khi mở/đóng | ✗ |
+| Đồng bộ thông minh (kéo/đẩy/báo xung đột), khớp sách theo nội dung hoặc tên tệp | ✗ |
+
+## 8. Font, hiển thị
+
+| Chức năng TSM | Mình |
+|---|---|
+| Font giao diện Be Vietnam Pro; font ghi chú Bokerlam | ~ (Noto Sans) |
+| Chữ to ở Việc cần làm, Ghi chú, nhập sách, Cài đặt, Thẻ ID | ✗ |
+| Chế độ tối không lưu bóng khi đổi tab | ~ (upstream có kệ tối) |
+| Lịch âm trên thanh trạng thái (bật/tắt) | ✗ |
+| Ẩn/hiện % pin | ✗ |
+| Vuốt mép trên: Wi‑Fi, Bluetooth, đèn, rung, khoá chạm, chế độ tối, làm mới; 2 thanh sáng/ấm có thước % | ✓ (upstream quick menu, cần đối chiếu từng nút) |
+
+## 9. Bàn phím
+
+| Chức năng TSM | Mình |
+|---|---|
+| Telex, tự viết hoa đầu câu | ~ (có Telex, chưa tự viết hoa) |
+| Phím to viền đậm, Shift chỉ làm mới hàng phím | ~ (upstream) |
+| Có số, dấu chấm, Xoá sạch | ~ |
+| Phím cam góc dưới trái: giữ về Home mọi nơi, bấm ngắn tuỳ màn | ~ (upstream có phím AI tuỳ biến) |
+
+## 10. Trang chủ
+
+| Chức năng TSM | Mình |
+|---|---|
+| 4 kiểu: Cổ điển, Giá sách (kệ gỗ, cây, mèo đen), Bàn đọc, Đơn giản (bìa to, số liệu, phím tắt/trích dẫn; mặc định khi cài mới) | ~ (upstream có kiểu trang chủ riêng) |
+
+## 11. Màn hình khoá
+
+| Chức năng TSM | Mình |
+|---|---|
+| Thẻ ID (xoay ngang, mặt sau QR danh thiếp) | ~ (upstream có kiểu thẻ ID, chưa có QR danh thiếp) |
+| Bảng tên / biển Đang họp, Đi vắng, Không làm phiền; ngang/dọc; 4 khung | ~ |
+| Ghi chú ghim (4 khung) | ~ |
+| Cuống vé đọc | ✓ (upstream) |
+| Ghép bìa kệ sách 3 bố cục | ✓ (upstream) |
+| Bìa sách toàn màn / PNG trong suốt | ✓ (upstream) |
+| Hình nền riêng từ thẻ TF, PIN 4 số | ✓ (upstream) |
+
+## 12. Ứng dụng, tiện ích
+
+| Chức năng TSM | Mình |
+|---|---|
+| Đồng hồ để bàn số to + ngày + thời tiết; 7 mặt đồng hồ | ~ (upstream có 7 kiểu đồng hồ, chưa có thời tiết) |
+| Thời tiết theo giờ và 7 ngày, độ ẩm, gió, UV (Open-Meteo) | ✗ (gác) |
+| Pomodoro 25/5, 50/10, tự đặt; đếm phiên trong ngày; hẹn giờ đếm ngược có chuông; nút +/− | ~ (có 25/5 chỉnh được; thiếu preset 50/10, chuông, số to) |
+| Thói quen: tích ngày, chuỗi, xem tháng | ~ (có 7 ngày + chuỗi; thiếu xem tháng) |
+| Thẻ ID: ảnh đại diện, mã vạch | ~ |
+| Ghi chú: Telex, trích dẫn từ sách, ghim lên màn khoá | ✗ |
+| Việc cần làm: chạm một lần để xong | ✓ |
+| Kho ứng dụng và trò chơi: Tải thêm / Gỡ (giữ dữ liệu) | ✗ |
+| Màn Giới thiệu | ~ |
+
+## 13. Trò chơi (lưu ván dở vào thẻ nhớ)
+
+| Chức năng TSM | Mình |
+|---|---|
+| Caro 15×15, đấu máy hoặc 2 người, hoàn tác | ~ (đấu máy; thiếu 2 người, hoàn tác) |
+| Nonogram 5×5, 8×8, 10×10, giải bằng suy luận | ✗ (5b) |
+| Bắn tàu, xếp hạm đội tự do/ngẫu nhiên | ✗ (5b) |
+| Sudoku: ghi chú nháp, kiểm ô sai | ✓ |
+| Dò mìn: chạm mở, giữ cắm cờ | ~ (dùng nút chuyển cờ, chưa giữ để cắm) |
+| 2048: vuốt 4 hướng, điểm cao | ✗ |
+| Tic Tac Toe với máy | ✗ (5b) |
+| Xúc xắc 1–6 viên | ✗ |
+| Nuôi thỏ ảo | ✗ (gác) |
+
+## 14. Hệ thống, cập nhật
+
+| Chức năng TSM | Mình |
+|---|---|
+| Cài đặt dạng tab (nhanh, bàn phím, trang đọc) | ~ (upstream) |
+| Sao lưu cài đặt ra thẻ | ✓ (upstream) |
+| Ghi log khởi động lại bất thường `.metalio_s31/recovery.log` | ~ (upstream có ghi crash RTC) |
+| Cập nhật qua Wi‑Fi từ trang bản Việt; thử lại 8 lần; tự dọn RAM | ✗ (upstream OTA trỏ về KiikoRead, mình chưa có kênh riêng) |
+| Cập nhật qua thẻ TF `Metalio-S31-update.bin` | ✓ (upstream) |
+| Nạp qua web (esptool-js): Cập nhật ứng dụng / Cài mới toàn phần | ✗ (mình nạp bằng esptool trên Mac) |
+| Khôi phục cổng USB trong Cài đặt | ✓ (upstream) |
+| Sửa % pin kẹt rồi nhảy | ? (cần kiểm) |
