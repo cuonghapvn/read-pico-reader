@@ -1,0 +1,32 @@
+{
+  "id": "lab-eink-reader",
+  "name": "Firmware máy đọc sách Metalio E-Ink 4 Plus (thử nghiệm)",
+  "company": "holdings",
+  "kind": ["firmware"],
+  "owners": {
+    "firmware": "tools-dev",
+    "research": "researcher"
+  },
+  "commands": {
+    "test": "python3 hq/check.py test",
+    "health": "python3 hq/check.py health --json",
+    "status": "python3 hq/check.py health",
+    "build": "sh hq/build.sh"
+  },
+  "deploy": {
+    "pushDeploys": [],
+    "links": [],
+    "note": "Fork of KiikoRead (read-pico-reader) for Metalio E-Ink 4 Plus V1.5 (ESP32-S31). Personal, non-commercial use only. Flashing the device is done by hand by the owner; no OTA/Pages publication."
+  },
+  "budget": {
+    "monthlyUsd": 100,
+    "alertPct": 80
+  },
+  "jobs": {
+    "test": { "cmd": "python3 hq/check.py test", "mutates": false },
+    "health": { "cmd": "python3 hq/check.py health --json", "mutates": false }
+  },
+  "compliance": {
+    "upstream": "https://github.com/wegooo-cell/read-pico-reader"
+  }
+}
