@@ -167,14 +167,23 @@ if(METALIO_VI_PROFILE)
     if(NOT CMAKE_SCRIPT_MODE_FILE)
         set_source_files_properties(${kiiko_opds_sources} PROPERTIES COMPILE_OPTIONS "-Os")
     endif()
+    # Wave 5a tools + games page app_fun.c ("Tiện ích & Trò chơi", opened from the home page), logic in fun/.
+    set(kiiko_fun_sources "fun/fun_blob.c" "fun/fun_store.c" "fun/pomodoro.c" "fun/habit.c" "fun/todo.c" "fun/sudoku_gen.c"
+        "fun/minesweeper.c" "fun/caro_ai.c" "apps/app_fun.c" "apps/app_fun_tools.c" "apps/app_fun_games.c")
+    list(APPEND kiiko_selected_sources ${kiiko_fun_sources})
+    set(kiiko_vi_include_dirs "fun")
+    if(NOT CMAKE_SCRIPT_MODE_FILE)
+        set_source_files_properties(${kiiko_fun_sources} PROPERTIES COMPILE_OPTIONS "-Os")
+    endif()
 else()
     set(kiiko_embed_files "assets/builtin.ttf" "assets/ui-hanzi.bin" "assets/display-test.png")
+    set(kiiko_vi_include_dirs "")
 endif()
 idf_component_register(
     LDFRAGMENTS "metalio_crash.lf"
     SRCS ${kiiko_selected_sources}
     REQUIRES ${main_requires}
-    INCLUDE_DIRS "." "app" "apps" "font" "ui" "factory" "book" "opds"
+    INCLUDE_DIRS "." "app" "apps" "font" "ui" "factory" "book" "opds" ${kiiko_vi_include_dirs}
     EMBED_FILES ${kiiko_embed_files}
 )
 

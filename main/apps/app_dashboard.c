@@ -85,6 +85,11 @@
 #include "ui_root_style.h"
 #include "ui_nav.h"
 
+#ifdef KIIKO_VI_PROFILE
+// vi profile wave 5a: "Tiện ích & Trò chơi" entry row between the clock/calendar labels and the tab bar.
+#define HOME_FUN_RECT ((EpdRect){36,1020,612,60})
+#endif
+
 typedef struct {
     char path[BOOK_STORE_PATH_MAX];
     char title[128];
@@ -725,6 +730,13 @@ static void render_root(uint8_t *fb) {
         calendar(fb,375,754,42,rows==6?38:48,26,app_settings_home_goal_minutes()*60);
     } else label(fb,496,754,22,"请先设置日期与时间",EPD_DRAW_ALIGN_CENTER,0x60);
     label(fb,642,985,22,"· 已闭环",EPD_DRAW_ALIGN_RIGHT,0x50);
+#ifdef KIIKO_VI_PROFILE
+    // vi profile wave 5a: entry to the tools + games page (app_fun.c) in the free band above the tab bar.
+    ui_fill_round_rect(fb,HOME_FUN_RECT,18,0xf0);ui_draw_control_frame(fb,HOME_FUN_RECT,18,0x90);
+    ui_draw_icon(fb,78,HOME_FUN_RECT.y+30,28,UI_ICON_LAYOUT_GRID,0x30);
+    ui_text_box(fb,(EpdRect){110,HOME_FUN_RECT.y+6,460,48},23,"Tiện ích & Trò chơi",EPD_DRAW_ALIGN_LEFT,false);
+    ui_draw_icon(fb,616,HOME_FUN_RECT.y+30,22,UI_ICON_CHEVRON_RIGHT,0x30);
+#endif
     HOME_STAGE("calendar");
     ui_nav_draw(fb,0);
     HOME_STAGE("nav");
@@ -1191,6 +1203,9 @@ static app_redraw_t on_gesture(app_ctx_t *ctx,const ui_gesture_event_t *ev) {
         if(old!=s_goal_draft){s_area=(EpdRect){36,198,612,830};return APP_REDRAW_AREA;}
     }else {
         int tab=ui_nav_hit(x,y);if(tab>=0){ui_nav_request(ctx,tab);return APP_REDRAW_NONE;}
+#ifdef KIIKO_VI_PROFILE
+        if(hit(HOME_FUN_RECT,x,y)){extern const app_desc_t app_fun;ctx->request_app=&app_fun;return APP_REDRAW_NONE;}
+#endif
         if(hit((EpdRect){24,640,320,365},x,y)){
             if(app_settings_home_component()==APP_HOME_FOLDER){ui_nav_request(ctx,1);return APP_REDRAW_NONE;}
             s_time_trail.valid=false;s_view=HOME_TIME;s_time_pending=false;s_time_stamp=-1;refresh_days();return APP_REDRAW_PAGE;
