@@ -75,6 +75,12 @@ static bool reader_full_pages_valid(uint8_t pages) {
 #define NVS_KEY_SYS_SIZE "sys_size"
 #define NVS_KEY_SYS_CONTRAST "sys_contrast"
 #define NVS_KEY_LOCK_STYLE "lock_ui"
+/* styles 0 ticket, 1 wallpaper, 2 collage, 3 PNG cover; 4 = pinned note (vi profile, wave 7b) */
+#ifdef KIIKO_VI_PROFILE
+#define LOCK_STYLE_MAX 4
+#else
+#define LOCK_STYLE_MAX 3
+#endif
 #define NVS_KEY_WALLPAPER "wallpaper"
 #define NVS_KEY_BOOKMARK "lock_png"
 #define NVS_KEY_WAKE "lwake"
@@ -365,7 +371,7 @@ void app_settings_init(void) {
         system_contrast >= 100 && system_contrast <= 140 && system_contrast % 10 == 0)
         s_system_contrast = system_contrast;
     uint8_t lock_style = 0;
-    if (nvs_get_u8(h, NVS_KEY_LOCK_STYLE, &lock_style) == ESP_OK && lock_style <= 3)
+    if (nvs_get_u8(h, NVS_KEY_LOCK_STYLE, &lock_style) == ESP_OK && lock_style <= LOCK_STYLE_MAX)
         s_lock_style = lock_style;
     size_t wallpaper_len = sizeof(s_wallpaper);
     if (nvs_get_str(h, NVS_KEY_WALLPAPER, s_wallpaper, &wallpaper_len) != ESP_OK ||
@@ -722,7 +728,7 @@ void app_settings_set_system_contrast(uint8_t percent) {
 }
 uint8_t app_settings_lock_style(void) { return s_lock_style; }
 void app_settings_set_lock_style(uint8_t style) {
-    if (style > 3 || style == s_lock_style) return;
+    if (style > LOCK_STYLE_MAX || style == s_lock_style) return;
     s_lock_style = style;
     nvs_put_u8(NVS_KEY_LOCK_STYLE, style);
 }
@@ -1531,7 +1537,7 @@ static bool backup_valid(const settings_backup_v1_t *backup) {
     if (f[BK_SLEEP] > APP_SLEEP_OFF || f[BK_PICKUP] > 1 ||
         f[BK_SYS_SIZE] < 100 || f[BK_SYS_SIZE] > 200 || f[BK_SYS_SIZE] % 10 ||
         f[BK_SYS_CONTRAST] < 100 || f[BK_SYS_CONTRAST] > 140 || f[BK_SYS_CONTRAST] % 10 ||
-        f[BK_LOCK] > 3 || f[BK_BOOK_PX] < (backup_version(backup)>=27 ? BOOK_READER_PX_MIN : 18) || f[BK_BOOK_PX] > (backup_version(backup)>=27 ? BOOK_READER_PX_MAX : 90) ||
+        f[BK_LOCK] > LOCK_STYLE_MAX || f[BK_BOOK_PX] < (backup_version(backup)>=27 ? BOOK_READER_PX_MIN : 18) || f[BK_BOOK_PX] > (backup_version(backup)>=27 ? BOOK_READER_PX_MAX : 90) ||
         f[BK_SHAKE] > 1 || (!reader_full_pages_valid(f[BK_FULL_PAGES]) && f[BK_FULL_PAGES] != 20) ||
         f[BK_TURN] > 3 || f[BK_POWER_TURN] > 1 || f[BK_IMMERSIVE] > (backup_version(backup)>=23 ? 7 : backup_version(backup)>=22 ? 3 : 1) ||
         f[BK_TRACKING] > (backup_version(backup)>=20 ? APP_BOOK_TRACK_COUNT-1 : backup_version(backup)==19 ? 20 : 4) || f[BK_READING_LINE] > (backup_version(backup) >= 21 ? 5 : 2) ||

@@ -70,6 +70,28 @@
 #include "ui_pinpad.h"
 #include "book_lock_collage.h"
 #include "book_lock_bookmark.h"
+/* Lock-style page geometry. Upstream: 4 cards of 132 px. vi profile (wave 7b) adds the 5th "Ghi chú ghim" card, so all
+ * cards shrink to 110 px and the hint/current-wallpaper rows move up; the card order of `values[]` stays 1,0,2,3,(4). */
+#ifdef KIIKO_VI_PROFILE
+#define LS_COUNT 5
+#define LS_EXTRA(x) , x
+#define LS_H 110
+#define LS_PITCH 126
+#define LS_TITLE_DY 17
+#define LS_DETAIL_DY 64
+#define LS_HINT_Y 940
+#define LS_WALL_Y 990
+#else
+#define LS_COUNT 4
+#define LS_EXTRA(x)
+#define LS_H 132
+#define LS_PITCH 154
+#define LS_TITLE_DY 23
+#define LS_DETAIL_DY 79
+#define LS_HINT_Y 966
+#define LS_WALL_Y 1010
+#endif
+#define LS_Y(i) (300 + (i) * LS_PITCH)
 #include "boot_state.h"
 #include "ble_page_turner.h"
 #include "read_pico_pmu.h"
@@ -1564,20 +1586,20 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
     if (s_page == SETTINGS_LOCK_STYLE) {
         back_header(fb, "锁屏样式");
         section(fb, 248, "选择电源键锁屏后的画面");
-        const char *labels[] = {"壁纸锁屏", "阅读票根", "书架拼贴", "透明 PNG 书封"};
-        const char *details[] = {"使用 TF 卡中的 JPG / PNG 图片", "书封、进度和阅读记录", "真实封面 · 名称与数量 · 系统字体", "当前页面作底 · 白底 PNG 自动去白"};
-        const uint8_t values[] = {1, 0, 2, 3};
-        for (int i = 0; i < 4; ++i) {
-            EpdRect box = {36, 300 + i * 154, 612, 132};
+        const char *labels[] = {"壁纸锁屏", "阅读票根", "书架拼贴", "透明 PNG 书封" LS_EXTRA("Ghi chú ghim")};
+        const char *details[] = {"使用 TF 卡中的 JPG / PNG 图片", "书封、进度和阅读记录", "真实封面 · 名称与数量 · 系统字体", "当前页面作底 · 白底 PNG 自动去白" LS_EXTRA("Ghi chú hoặc trích dẫn đã ghim, chữ lớn")};
+        const uint8_t values[] = {1, 0, 2, 3 LS_EXTRA(4)};
+        for (int i = 0; i < LS_COUNT; ++i) {
+            EpdRect box = {36, LS_Y(i), 612, LS_H};
             bool active = app_settings_lock_style() == values[i];
             settings_card(fb, box, 22, active ? 0xd0 : UI_GRAY_WHITE, 0x70);
-            ui_text(fb, 64, box.y + 23, 31, labels[i], EPD_DRAW_ALIGN_LEFT, false);
-            ui_text(fb, 64, box.y + 79, 20, details[i], EPD_DRAW_ALIGN_LEFT, false);
-            if (active) epd_fill_circle(609, box.y + 66, 8, UI_GRAY_BLACK, fb);
+            ui_text(fb, 64, box.y + LS_TITLE_DY, 31, labels[i], EPD_DRAW_ALIGN_LEFT, false);
+            ui_text(fb, 64, box.y + LS_DETAIL_DY, 20, details[i], EPD_DRAW_ALIGN_LEFT, false);
+            if (active) epd_fill_circle(609, box.y + LS_H / 2, 8, UI_GRAY_BLACK, fb);
         }
-        ui_text(fb,54,966,21,"透明书封放入 pictures · 推荐 684 × 1216",EPD_DRAW_ALIGN_LEFT,false);
+        ui_text(fb,54,LS_HINT_Y,21,"透明书封放入 pictures · 推荐 684 × 1216",EPD_DRAW_ALIGN_LEFT,false);
         if (app_settings_wallpaper_path()[0])
-            row(fb, 1010, "当前壁纸", strrchr(app_settings_wallpaper_path(), '/') + 1);
+            row(fb, LS_WALL_Y, "当前壁纸", strrchr(app_settings_wallpaper_path(), '/') + 1);
         settings_navigation(fb);
         return;
     }
@@ -1994,6 +2016,9 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
     // Fast charge is its own row: a tap toggles it and the value shows the effective current.
     const char *personal_labels[]={"书架样式","书籍百分比显示","书架封面显示","锁屏样式","锁屏密码","状态栏签名","快充"};
     const char *personal_values[]={app_settings_shelf_style()==5?"列表书架":app_settings_shelf_style()==6?"液态玻璃书架":app_settings_shelf_style()==1?"深色书轨":"亚克力书架","","",
+#ifdef KIIKO_VI_PROFILE
+        app_settings_lock_style()==4?"Ghi chú ghim":
+#endif
         app_settings_lock_style()==3?"透明书封":app_settings_lock_style()==2?"书架拼贴":app_settings_lock_style()==1?"壁纸":"阅读票根",
         lock_pin_enabled()?"已开启":"已关闭",signature,
         app_settings_fast_charge()?"开启":"关闭"};
@@ -3168,7 +3193,7 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
         return APP_REDRAW_PAGE;
     }
     if (s_page == SETTINGS_LOCK_STYLE) {
-        if (y >= 300 && y < 432) {
+        if (y >= LS_Y(0) && y < LS_Y(0) + LS_H) {
 #if KIIKO_BOARD_METALIO47
             return settings_open_lock_images(ctx,NULL,false);
 #else
@@ -3177,11 +3202,11 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
             return APP_REDRAW_PAGE;
 #endif
         }
-        if (y >= 454 && y < 586) {
+        if (y >= LS_Y(1) && y < LS_Y(1) + LS_H) {
             app_settings_set_lock_style(0);
             return APP_REDRAW_PAGE;
         }
-        if (y >= 608 && y < 740) {
+        if (y >= LS_Y(2) && y < LS_Y(2) + LS_H) {
             app_settings_set_lock_style(2);
 #if KIIKO_BOARD_METALIO47
 #else
@@ -3189,7 +3214,7 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
 #endif
             return APP_REDRAW_PAGE;
         }
-        if(y>=762 && y<894){
+        if(y >= LS_Y(3) && y < LS_Y(3) + LS_H){
 #if KIIKO_BOARD_METALIO47
             return settings_open_lock_images(ctx,NULL,true);
 #else
@@ -3197,7 +3222,13 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
             return APP_REDRAW_PAGE;
 #endif
         }
-        if (y >= 1010 && app_settings_wallpaper_path()[0]) {
+#ifdef KIIKO_VI_PROFILE
+        if (y >= LS_Y(4) && y < LS_Y(4) + LS_H) {
+            app_settings_set_lock_style(4);
+            return APP_REDRAW_PAGE;
+        }
+#endif
+        if (y >= LS_WALL_Y && app_settings_wallpaper_path()[0]) {
 #if KIIKO_BOARD_METALIO47
             return settings_open_lock_images(ctx,NULL,false);
 #else

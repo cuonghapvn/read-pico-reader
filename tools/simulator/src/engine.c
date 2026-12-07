@@ -15,6 +15,13 @@
 #include "book_lock_collage.h"
 #include "book_lock_bookmark.h"
 #include "ui_wallpaper.h"
+#ifdef KIIKO_VI_PROFILE
+#include "lock_note.h"
+#define SIM_NOTE_STYLE(s) ((s)==4)
+#else
+#define SIM_NOTE_STYLE(s) 0
+#define lock_note_draw(fb) false
+#endif
 #include "ui_kit.h"
 #ifdef __EMSCRIPTEN__
 extern const uint8_t *lock_4bpp_bin_start;
@@ -65,7 +72,7 @@ static void paint(app_redraw_t result){if(result==APP_REDRAW_NONE)return;if(resu
 static void draw(void){paint(APP_REDRAW_PAGE);}
 static void change(const app_desc_t *next,bool remember){if(!next)return;if(current&&current->on_exit)current->on_exit(&ctx);if(remember&&current&&next!=current&&history_count<20)history[history_count++]=current;current=next;ctx.request_app=NULL;ctx.request_return=ctx.request_menu=false;ctx.leaf=0;ui_gesture_reset(&gestures);ui_quick_menu_reset(&quick);if(current->on_enter)current->on_enter(&ctx);draw();}
 static void settle(app_redraw_t result){if(ctx.request_return){ctx.request_return=false;change(history_count?history[--history_count]:app_home_page(),false);return;}if(ctx.request_app){const app_desc_t*next=ctx.request_app;change(next,true);return;}if(ctx.request_menu){ctx.request_menu=false;change(app_at(3),true);return;}paint(result);}
-static void lock(void){if(current->on_before_lock)current->on_before_lock(&ctx);app_font_begin_lock(&lock_font);int style=app_settings_lock_style();bool drawn=style==0?book_ticket_draw(framebuffer,current==&app_book):style==2?book_lock_collage_draw(framebuffer):style==3?book_lock_bookmark_draw(framebuffer,app_settings_bookmark_path()):ui_wallpaper_prepare_lock(framebuffer,app_settings_wallpaper_path());if(!drawn){memset(framebuffer,255,sizeof(framebuffer));ui_draw_full_image(framebuffer,lock_4bpp_bin_start);}memcpy(lock_frame,framebuffer,sizeof(framebuffer));locked=true;authenticating=false;ui_quick_menu_reset(&quick);}
+static void lock(void){if(current->on_before_lock)current->on_before_lock(&ctx);app_font_begin_lock(&lock_font);int style=app_settings_lock_style();bool drawn=SIM_NOTE_STYLE(style)?lock_note_draw(framebuffer):style==0?book_ticket_draw(framebuffer,current==&app_book):style==2?book_lock_collage_draw(framebuffer):style==3?book_lock_bookmark_draw(framebuffer,app_settings_bookmark_path()):ui_wallpaper_prepare_lock(framebuffer,app_settings_wallpaper_path());if(!drawn){memset(framebuffer,255,sizeof(framebuffer));ui_draw_full_image(framebuffer,lock_4bpp_bin_start);}memcpy(lock_frame,framebuffer,sizeof(framebuffer));locked=true;authenticating=false;ui_quick_menu_reset(&quick);}
 static void wake(void){if(!locked)return;if(lock_pin_enabled()){authenticating=true;ui_pinpad_begin(&pinpad,framebuffer,"");ui_pinpad_paint(framebuffer,&pinpad,ui_pinpad_full());}else{locked=false;app_font_end_lock(&lock_font);draw();}}
 static void feed(int x,int y,bool active){ctx.now_ms=esp_timer_get_time()/1000;ctx.pressed=active&&!touch.touched;ctx.released=!active&&touch.touched;touch.touched=active;touch.count=active?1:0;touch.x=x;touch.y=y;touch.points[0]=(cst836u_point_t){.active=active,.x=x,.y=y};ctx.consumed=false;
  if(!active){EpdRect dirty;ui_click_feedback_release(framebuffer,&dirty);}

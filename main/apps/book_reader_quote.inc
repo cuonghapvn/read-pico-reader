@@ -68,12 +68,13 @@ static void quote_draw(uint8_t *fb) {
         const char *t = s_text + s_qp_sp[k].start;
         text_span_t ln[3];
         int n = text_wrap(t, s_qp_sp[k].end - s_qp_sp[k].start, 570, qp_width, NULL, ln, 3);
-        for (int j = 0; j < n && j < 2; ++j) {
+        const int shown = n < 2 ? n : 2, top = r.y + (r.height - shown * 36) / 2;     /* centred vertically (7b) */
+        for (int j = 0; j < shown; ++j) {
             char b[260]; size_t len = ln[j].end - ln[j].start;
             if (len > sizeof(b) - 5) len = sizeof(b) - 5;
             memcpy(b, t + ln[j].start, len); b[len] = 0;
             if (j == 1 && n > 2) strcat(b, "…");
-            ui_text_box(fb, (EpdRect){r.x + 20, r.y + 6 + j * 36, r.width - 40, 36}, 22, b, EPD_DRAW_ALIGN_LEFT, on);
+            ui_text_box(fb, (EpdRect){r.x + 20, top + j * 36, r.width - 40, 36}, 22, b, EPD_DRAW_ALIGN_LEFT, on);
         }
     }
     if (qp_pages() > 1) {

@@ -17,7 +17,7 @@
 #define QUOTE_TEXT_MAX 1023
 #define NOTE_META_MAX 95
 #define NOTE_PATH_MAX 191
-#define NOTE_FLAG_PINNED 1u     /* wave 7b: pinned to the lock screen (kept, not used yet) */
+#define NOTE_FLAG_PINNED 1u     /* wave 7b: pinned to the lock screen */
 
 typedef enum { NOTES_KIND_NOTE = 0, NOTES_KIND_QUOTE = 1 } notes_kind_t;
 typedef enum { NOTE_ADD_OK, NOTE_ADD_EMPTY, NOTE_ADD_FULL, NOTE_ADD_DUP, NOTE_ADD_NOMEM } note_add_t;
@@ -59,3 +59,15 @@ void note_list_set_aside(const char *dir, const char *name);
 
 /// Where the firmware keeps the two files on the TF card: notes.bin and quotes.bin (+ .bak).
 #define NOTES_DIR "/sdcard/.readpico/notes"
+
+/* Wave 7b: at most ONE item over both lists is pinned to the lock screen (NOTE_FLAG_PINNED). The sleep path must not scan the
+ * card or load 200-item lists, so note_pin_sync() keeps a one-item copy in `<dir>/pinned.bin` (+ .bak); the lock screen loads
+ * only that file (kind note, text + title + author + chapter). The copy is rewritten after every change of a list. */
+#define NOTE_PINNED_NAME "pinned"
+const note_item_t *note_pin_find(const note_list_t *notes, const note_list_t *quotes);
+/// Pin the n-th newest item of that kind and unpin every other item. False on a bad index (nothing changes).
+bool note_pin_set(note_list_t *notes, note_list_t *quotes, notes_kind_t kind, int n);
+/// Unpin everything; true when something was pinned.
+bool note_pin_clear(note_list_t *notes, note_list_t *quotes);
+/// Rewrite (or remove, when nothing is pinned) pinned.bin from the lists. False when the copy could not be written.
+bool note_pin_sync(const note_list_t *notes, const note_list_t *quotes, const char *dir);

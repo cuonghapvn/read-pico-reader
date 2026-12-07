@@ -15,6 +15,7 @@
 #include "local_time.h"
 #include "notes_store.h"
 #include "notes_text.h"
+#include "settings.h"
 #include "ui_kit.h"
 #include "ui_menu.h"
 
@@ -27,12 +28,13 @@ extern const app_desc_t app_book;
 #define LINES_VISIBLE 14
 #define LINE_PITCH 40
 #define NOTE_LINES_MAX 96
+#define PIN_BTN ((EpdRect){36, 1076, 612, 72})
 
 static note_list_t s_lists[2];
 static bool s_loaded, s_bad[2];
 static int s_tab, s_page, s_detail = -1, s_scroll, s_line_count;
 static bool s_confirm;
-static char s_msg[64];
+static char s_msg[96];
 static text_span_t s_lines[NOTE_LINES_MAX];
 
 static const char *const NAME[2] = {"notes", "quotes"};
@@ -48,6 +50,7 @@ static void ensure_loaded(void) {
 static void save(int k) {
     if (s_bad[k]) { note_list_set_aside(NOTES_DIR, NAME[k]); s_bad[k] = false; }
     fun_note_save(note_list_save(&s_lists[k], NOTES_DIR, NAME[k]));
+    (void)note_pin_sync(&s_lists[0], &s_lists[1], NOTES_DIR);     /* one-item copy read by the lock screen (7b) */
 }
 static note_list_t *cur(void) { return &s_lists[s_tab]; }
 static int pages(void) { int p = (cur()->count + ROWS - 1) / ROWS; return p ? p : 1; }
@@ -107,6 +110,7 @@ static void render_list(uint8_t *fb) {
         fmt_time(when, sizeof(when), it->time);
         if (s_tab) snprintf(meta, sizeof(meta), "%s%s%s", it->title[0] ? it->title : "Sách", it->chap[0] ? " · " : "", it->chap);
         else snprintf(meta, sizeof(meta), "%s", when);
+        if (it->flags & NOTE_FLAG_PINNED) strncat(meta, " · Ghim", sizeof(meta) - strlen(meta) - 1);
         ui_text_box(fb, (EpdRect){r.x + 20, r.y + 54, r.width - 40, 28}, 18, meta, EPD_DRAW_ALIGN_LEFT, false);
     }
     if (pages() > 1) {
@@ -139,6 +143,7 @@ static void render_detail(uint8_t *fb) {
         if (it->chap[0]) { ui_text_box(fb, (EpdRect){54, y, 576, 30}, 20, it->chap, EPD_DRAW_ALIGN_LEFT, false); y += 34; }
     }
     if (when[0]) ui_text_box(fb, (EpdRect){54, y, 576, 30}, 20, when, EPD_DRAW_ALIGN_LEFT, false);
+    if (!s_confirm) ui_draw_button(fb, PIN_BTN, (it->flags & NOTE_FLAG_PINNED) ? "Bỏ ghim" : "Ghim lên màn khóa", (it->flags & NOTE_FLAG_PINNED) != 0);
     if (s_msg[0]) ui_text_box(fb, (EpdRect){36, 930, 612, 36}, 20, s_msg, EPD_DRAW_ALIGN_CENTER, false);
     if (s_confirm) {
         ui_text_box(fb, (EpdRect){36, 930, 612, 36}, 22, "Xóa mục này?", EPD_DRAW_ALIGN_CENTER, false);
@@ -184,6 +189,15 @@ static app_redraw_t tap(app_ctx_t *ctx, int x, int y, bool long_press) {
                 return APP_REDRAW_PAGE;
             }
             return APP_REDRAW_NONE;
+        }
+        if (ui_rect_hit(PIN_BTN, x, y)) {
+            if (it->flags & NOTE_FLAG_PINNED) { note_pin_clear(&s_lists[0], &s_lists[1]); snprintf(s_msg, sizeof(s_msg), "Đã bỏ ghim"); }
+            else {
+                note_pin_set(&s_lists[0], &s_lists[1], (notes_kind_t)s_tab, s_detail);
+                snprintf(s_msg, sizeof(s_msg), app_settings_lock_style() == 4 ? "Đã ghim lên màn khóa" : "Đã ghim · bật kiểu «Ghi chú ghim» ở Cài đặt");
+            }
+            save(0); save(1);
+            return APP_REDRAW_PAGE;
         }
         if (ui_rect_hit(FUN_BTN_RIGHT, x, y)) { s_confirm = true; s_msg[0] = 0; return APP_REDRAW_PAGE; }
         if (ui_rect_hit(FUN_BTN_LEFT, x, y)) {

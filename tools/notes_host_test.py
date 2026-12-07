@@ -135,7 +135,41 @@ static void test_wrap(void) {
     assert(text_wrap("aaaa", 4, 5, fake_w, NULL, sp, 32) == 4);                              /* narrower than one character: still progresses */
 }
 
-int main(int argc, char **argv) { (void)argc; DIR = argv[1]; SEED = argv[2]; test_store(); test_files(); test_split(); test_wrap(); puts("ok"); return 0; }
+static int pinned_count(const note_list_t *l) { int n = 0; for (int i = 0; i < l->count; ++i) n += (l->items[i]->flags & NOTE_FLAG_PINNED) != 0; return n; }
+static void test_pin(void) {
+    char dir[300]; snprintf(dir, sizeof dir, "%s/pin", DIR);
+    note_list_t n, q; note_list_init(&n, NOTES_KIND_NOTE); note_list_init(&q, NOTES_KIND_QUOTE);
+    assert(note_list_add(&n, "Ghi chú một", NULL, NULL, NULL, NULL, 0, 0, 5) == NOTE_ADD_OK && note_list_add(&n, "Ghi chú hai", NULL, NULL, NULL, NULL, 0, 0, 6) == NOTE_ADD_OK);
+    assert(add(&q, "Trăm năm trong cõi người ta", 1) == NOTE_ADD_OK && add(&q, "Chữ tài chữ mệnh khéo là ghét nhau", 2) == NOTE_ADD_OK);
+    assert(!note_pin_find(&n, &q) && !note_pin_clear(&n, &q));
+    assert(!note_pin_set(&n, &q, NOTES_KIND_NOTE, 2) && !note_pin_set(&n, &q, NOTES_KIND_QUOTE, -1) && !note_pin_find(&n, &q));   /* bad index changes nothing */
+    assert(note_pin_set(&n, &q, NOTES_KIND_NOTE, 1) && pinned_count(&n) == 1 && !strcmp(note_pin_find(&n, &q)->text, "Ghi chú một"));
+    assert(note_pin_set(&n, &q, NOTES_KIND_NOTE, 0) && pinned_count(&n) == 1 && !strcmp(note_pin_find(&n, &q)->text, "Ghi chú hai"));   /* pinning another unpins the old one */
+    assert(note_pin_set(&n, &q, NOTES_KIND_QUOTE, 1) && pinned_count(&n) == 0 && pinned_count(&q) == 1);                                /* ... also across the two lists */
+    assert(!strcmp(note_pin_find(&n, &q)->text, "Trăm năm trong cõi người ta"));
+    assert(note_pin_set(&n, &q, NOTES_KIND_QUOTE, 1) && pinned_count(&q) == 1);                                                         /* re-pin is idempotent */
+    assert(note_list_edit(&q, 1, "Câu đã sửa", 9) == true);                                                                              /* an edit keeps the flag of a pinned item */
+    assert(note_list_newest(&q, 0)->flags & NOTE_FLAG_PINNED);
+    /* persistence: flag round trip + the one-item copy used by the lock screen */
+    assert(note_list_save(&n, dir, "notes") && note_list_save(&q, dir, "quotes") && note_pin_sync(&n, &q, dir));
+    note_list_t r; note_list_init(&r, NOTES_KIND_NOTE);
+    assert(note_list_load(&r, dir, NOTE_PINNED_NAME) && r.count == 1);
+    assert(!strcmp(r.items[0]->text, "Câu đã sửa") && !strcmp(r.items[0]->title, "Sách") && !strcmp(r.items[0]->author, "Tác giả") && !(r.items[0]->flags & NOTE_FLAG_PINNED));
+    note_list_free(&r);
+    note_list_t n2, q2; note_list_init(&n2, NOTES_KIND_NOTE); note_list_init(&q2, NOTES_KIND_QUOTE);
+    assert(note_list_load(&n2, dir, "notes") && note_list_load(&q2, dir, "quotes") && pinned_count(&n2) == 0 && pinned_count(&q2) == 1);
+    assert(!strcmp(note_pin_find(&n2, &q2)->text, "Câu đã sửa"));
+    note_list_free(&n2); note_list_free(&q2);
+    /* a note pinned: copy has no book meta; deleting the pinned item removes the copy */
+    assert(note_pin_set(&n, &q, NOTES_KIND_NOTE, 0) && note_pin_sync(&n, &q, dir));
+    note_list_init(&r, NOTES_KIND_NOTE); assert(note_list_load(&r, dir, NOTE_PINNED_NAME) && !strcmp(r.items[0]->text, "Ghi chú hai") && !r.items[0]->title[0]); note_list_free(&r);
+    assert(note_list_remove(&n, 0) && !note_pin_find(&n, &q) && note_pin_sync(&n, &q, dir));
+    note_list_init(&r, NOTES_KIND_NOTE); assert(!note_list_load(&r, dir, NOTE_PINNED_NAME) && r.count == 0);
+    assert(note_pin_set(&n, &q, NOTES_KIND_QUOTE, 0) && note_pin_clear(&n, &q) && !note_pin_find(&n, &q) && !note_pin_clear(&n, &q));
+    note_list_free(&n); note_list_free(&q);
+}
+
+int main(int argc, char **argv) { (void)argc; DIR = argv[1]; SEED = argv[2]; test_store(); test_files(); test_pin(); test_split(); test_wrap(); puts("ok"); return 0; }
 '''
 
 def run():

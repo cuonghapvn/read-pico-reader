@@ -202,3 +202,43 @@ void note_list_set_aside(const char *dir, const char *name) {
     snprintf(bad, sizeof(bad), "%s/%s.bad", dir, name);
     rename(path, bad);
 }
+
+/* ---------- wave 7b: one item pinned to the lock screen ---------- */
+const note_item_t *note_pin_find(const note_list_t *notes, const note_list_t *quotes) {
+    const note_list_t *ls[2] = {notes, quotes};
+    for (int k = 0; k < 2; ++k)
+        for (int i = ls[k] ? ls[k]->count - 1 : -1; i >= 0; --i)
+            if (ls[k]->items[i]->flags & NOTE_FLAG_PINNED) return ls[k]->items[i];
+    return NULL;
+}
+bool note_pin_clear(note_list_t *notes, note_list_t *quotes) {
+    note_list_t *ls[2] = {notes, quotes};
+    bool any = false;
+    for (int k = 0; k < 2; ++k)
+        for (int i = 0; ls[k] && i < ls[k]->count; ++i)
+            if (ls[k]->items[i]->flags & NOTE_FLAG_PINNED) { ls[k]->items[i]->flags &= (uint8_t)~NOTE_FLAG_PINNED; any = true; }
+    return any;
+}
+bool note_pin_set(note_list_t *notes, note_list_t *quotes, notes_kind_t kind, int n) {
+    note_list_t *l = kind == NOTES_KIND_QUOTE ? quotes : notes;
+    if (!l || n < 0 || n >= l->count) return false;
+    note_item_t *it = l->items[l->count - 1 - n];
+    note_pin_clear(notes, quotes);
+    it->flags |= NOTE_FLAG_PINNED;
+    return true;
+}
+bool note_pin_sync(const note_list_t *notes, const note_list_t *quotes, const char *dir) {
+    const note_item_t *it = note_pin_find(notes, quotes);
+    if (!it) {
+        char path[192];
+        snprintf(path, sizeof(path), "%s/%s.bin", dir, NOTE_PINNED_NAME); remove(path);
+        snprintf(path, sizeof(path), "%s/%s.bak", dir, NOTE_PINNED_NAME); remove(path);
+        return true;
+    }
+    note_list_t one;
+    note_list_init(&one, NOTES_KIND_NOTE);
+    bool ok = note_list_add(&one, it->text, it->title, it->author, it->chap, NULL, 0, 0, it->time) == NOTE_ADD_OK &&
+              note_list_save(&one, dir, NOTE_PINNED_NAME);
+    note_list_free(&one);
+    return ok;
+}
