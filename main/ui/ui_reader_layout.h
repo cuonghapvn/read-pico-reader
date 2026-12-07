@@ -5,6 +5,9 @@
 #pragma once
 #include <stdbool.h>
 #include "epdiy.h"
+#ifdef KIIKO_VI_PROFILE
+#include "vi_prefs.h"
+#endif
 enum { UI_READER_STANDARD_TOP=176, UI_READER_STANDARD_HEADER_HEIGHT=152, UI_READER_STANDARD_BOTTOM=1048,
        UI_READER_METADATA_TOP=80, UI_READER_METADATA_BOTTOM=1168,
        UI_READER_FULLSCREEN_TOP=0, UI_READER_FULLSCREEN_BOTTOM=1204,
@@ -15,6 +18,9 @@ static inline EpdRect ui_reader_area(bool fullscreen,bool immersive) {
     int bottom=!fullscreen?UI_READER_STANDARD_BOTTOM:immersive?UI_READER_FULLSCREEN_BOTTOM:UI_READER_METADATA_BOTTOM;
     return (EpdRect){0,top,684,bottom-top};
 }
+#ifdef KIIKO_VI_PROFILE
+enum { UI_READER_FRAME_TOP=164, UI_READER_FRAME_BOTTOM=1042 };
+#endif
 static inline EpdRect ui_reader_body(bool fullscreen,bool immersive,int margin,int margin_y) {
     // 工具栏及题头悬浮在正文上；显隐只改变可见/刷新范围，不改变排版。
     // Header/tools overlay the body; visibility changes the paint crop, never pagination.
@@ -24,7 +30,17 @@ static inline EpdRect ui_reader_body(bool fullscreen,bool immersive,int margin,i
     // Keep4px below status chrome and16px above the footer; immersive insets stay16px with balanced continuation slack.
     const int top_inset=immersive?16:4;
     r.y+=top_inset;r.height-=top_inset+16;
+#ifdef KIIKO_VI_PROFILE
+    // wave 9b: with the paper-edge frame on, the page is a fixed sheet between the standard header and footer
+    // (UI_READER_FRAME_TOP..BOTTOM), the same in every mode, so no line is ever hidden under chrome or cut by the
+    // border. Off (inset 0) = the layout below, unchanged.
+    const int frame=vi_page_frame_inset();
+    if (frame) return (EpdRect){margin+frame, UI_READER_FRAME_TOP+frame+margin_y, 684-2*(margin+frame),
+                                UI_READER_FRAME_BOTTOM-UI_READER_FRAME_TOP-2*(frame+margin_y)};
     return (EpdRect){margin, r.y + margin_y, 684 - 2 * margin, r.height - 2 * margin_y};
+#else
+    return (EpdRect){margin, r.y + margin_y, 684 - 2 * margin, r.height - 2 * margin_y};
+#endif
 }
 static inline EpdRect ui_reader_header(void){return (EpdRect){0,0,684,UI_READER_METADATA_TOP};}
 static inline EpdRect ui_reader_back_control(void){return (EpdRect){32,80,64,64};}

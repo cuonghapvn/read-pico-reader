@@ -50,7 +50,7 @@ static void render(app_ctx_t *ctx, uint8_t *fb) {
     snprintf(line, sizeof(line), "Hôm nay (âm lịch Việt Nam): %s", lunar[0] ? lunar : "chưa đặt giờ máy");
     ui_text_box(fb, (EpdRect){36, CARD_Y(CARDS) + 4, 612, 32}, 20, line, EPD_DRAW_ALIGN_LEFT, false);
     ui_text_box(fb, (EpdRect){36, CARD_Y(CARDS) + 44, 612, 32}, 20,
-                "Viền trang áp dụng khi mở lại sách; chữ thu vào 18 px để số trang không đổi giữa các lần mở.",
+                "Viền trang áp dụng ngay khi quay lại sách; trang thành một tờ cố định, số trang sẽ đổi.",
                 EPD_DRAW_ALIGN_LEFT, false);
     ui_text_box(fb, (EpdRect){36, CARD_Y(CARDS) + 84, 612, 32}, 20,
                 "Tự viết hoa không áp dụng cho ô mật khẩu, địa chỉ web và tên đăng nhập.", EPD_DRAW_ALIGN_LEFT, false);

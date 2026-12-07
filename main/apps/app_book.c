@@ -558,6 +558,9 @@ static size_t s_run_count;
 // The embedded-face setting the current layout was built with: after the font page changes
 // it, the reader must re-typeset the chapter before the change is visible.
 static bool s_book_fonts_applied;
+#ifdef KIIKO_VI_PROFILE
+static int s_frame_applied;   // wave 9b: frame inset the open book was laid out with
+#endif
 // 字体开关改了之后要重排当前章，但那次重排不能在触摸回调里做：栈太深。
 // The font switch needs the current chapter re-typeset, but not from the touch callback: the
 // stack there is too deep.
@@ -5054,6 +5057,20 @@ static void draw_reader_metadata(uint8_t *fb,size_t page) {
     }
     draw_reader_footer(fb,page);
 }
+#ifdef KIIKO_VI_PROFILE
+// wave 9b: thin paper-edge border with a folded corner at the bottom right. It stays between the header chrome and the
+// footer (painted later, so they cover any overlap) and never reaches the chapter/percent line.
+static void draw_page_frame(uint8_t *fb) {
+    if (!vi_page_frame_inset()) return;
+    const int l=6,r=UI_LOCK_WIDTH-7,fold=22;
+    const int t=UI_READER_FRAME_TOP,b=UI_READER_FRAME_BOTTOM;   // same sheet in every mode, see ui_reader_body
+    const uint8_t c=0x60;
+    epd_draw_line(l,t,r,t,c,fb);epd_draw_line(l,t,l,b,c,fb);
+    epd_draw_line(r,t,r,b-fold,c,fb);epd_draw_line(l,b,r-fold,b,c,fb);
+    epd_draw_line(r,b-fold,r-fold,b,c,fb);
+    epd_draw_line(r-fold,b,r-fold,b-fold,c,fb);epd_draw_line(r-fold,b-fold,r,b-fold,c,fb);
+}
+#endif
 static void draw_reader_outer(uint8_t *fb,size_t page) {
     ui_text_set_system_scale(false);
     EpdRect body=body_rect();
@@ -5073,6 +5090,9 @@ static void draw_reader_outer(uint8_t *fb,size_t page) {
     }
     if (s_reader_panel != READER_PANEL_BACKGROUND_PREVIEW)
         ui_reader_background_paint(fb, (EpdRect){0,0,UI_LOCK_WIDTH,UI_LOCK_HEIGHT}, true);
+#ifdef KIIKO_VI_PROFILE
+    draw_page_frame(fb);
+#endif
     draw_reader_images(fb, page, body);
     draw_reader_footnote_card(fb, page, body);
     // 覆盖层最后绘制，遮住下方的正文、章节题头与插图。
@@ -6334,6 +6354,9 @@ static bool open_book_impl(app_ctx_t* ctx, const char* path) {
     // and is a no-op for TXT.
     if (err == ESP_OK) {
         s_book_fonts_applied = app_settings_book_fonts();
+#ifdef KIIKO_VI_PROFILE
+        s_frame_applied = vi_page_frame_inset();
+#endif
         book_set_embedded_fonts(s_book_fonts_applied);
         app_font_activate_reading();
     }
@@ -9388,6 +9411,21 @@ static void on_enter(app_ctx_t* ctx) {
     // 字体页可能刚改过书内字体开关；回正文时重排当前章，别让用户对着旧排版猜。
     // The font page may have just changed the embedded-face switch; re-typeset this chapter
     // so the reader is not left guessing at stale type.
+#ifdef KIIKO_VI_PROFILE
+    // wave 9b: the page-frame toggle lives on another page; re-typeset the open book when it changed.
+    if (vi_page_frame_inset() != s_frame_applied) {
+        s_frame_applied = vi_page_frame_inset();
+        if (s_text) {
+            size_t off = book_layout_page_start_offset(s_page);
+            lock_draw();
+            invalidate_prep();
+            refresh_chapter_lead();
+            if (book_layout_build_blocks(s_text, s_text_len, s_blocks, s_block_count, body_rect(), s_px))
+                s_page = book_layout_page_for_offset(off);
+            unlock_draw();
+        }
+    }
+#endif
     bool book_fonts = app_settings_book_fonts();
     if (book_fonts != s_book_fonts_applied) {
         s_book_fonts_applied = book_fonts;
