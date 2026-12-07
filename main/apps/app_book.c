@@ -243,6 +243,8 @@ extern const app_desc_t app_device_settings;
 #ifdef KIIKO_VI_PROFILE
 #include "kosync_job.h"
 #include "kosync_store.h"
+#include "notes_store.h"
+#include "notes_text.h"
 #endif
 #include "ui_image_dither.h"
 #include "ui_reader_background.h"
@@ -270,7 +272,7 @@ extern const app_desc_t app_device_settings;
 #define BOOK_MARGIN_MAX 48
 #define BOOK_MARGIN_CHOICES 9
 #ifdef KIIKO_VI_PROFILE
-#define BOOK_TOOL_COUNT 6   /* wave 6b: + "Thêm" (KOSync) */
+#define BOOK_TOOL_COUNT 7   /* wave 6b: + "Thêm" (KOSync); wave 7a: + "Trích" (quote picker) */
 #else
 #define BOOK_TOOL_COUNT 5
 #endif
@@ -307,6 +309,7 @@ typedef enum {
     READER_PANEL_READING_LIGHT,
 #ifdef KIIKO_VI_PROFILE
     READER_PANEL_KOSYNC,
+    READER_PANEL_QUOTE,
 #endif
 } reader_panel_t;
 
@@ -336,6 +339,9 @@ static app_redraw_t ks_tick(app_ctx_t*ctx);
 static app_redraw_t ks_menu_open(app_ctx_t*ctx);
 static void ks_on_open(app_ctx_t*ctx);
 static void ks_on_close(void);
+static void quote_draw(uint8_t*fb);
+static app_redraw_t quote_panel_action(app_ctx_t*ctx,int x,int y);
+static app_redraw_t quote_open(app_ctx_t*ctx);
 #endif
 static app_redraw_t rc_panel_action(app_ctx_t*ctx,int x,int y,bool*handled);
 static app_redraw_t rc_bottom_swipe(app_ctx_t*ctx,const ui_gesture_event_t*ev,bool*handled);
@@ -377,6 +383,10 @@ static bool s_reader_text_frame;
 static bool s_reader_image_frame, s_reader_image_exit_pending;
 #endif
 static char s_requested_open[BOOK_STORE_PATH_MAX];
+#ifdef KIIKO_VI_PROFILE
+static bool s_requested_jump;                       /* wave 7a: jump to a saved quote place after the open succeeds */
+static uint32_t s_requested_jump_chapter, s_requested_jump_offset;
+#endif
 static bool s_shelf_open_queued;
 static bool s_requested_open_home;
 static bool s_requested_fullscreen = false;
@@ -761,6 +771,9 @@ bool app_book_request_open(const char* path) {
     if (!path || !path[0] || strnlen(path, sizeof(s_requested_open)) >= sizeof(s_requested_open)) return false;
     if (!book_file_path_supported(path)) return false;
     copy_text(s_requested_open, sizeof(s_requested_open), path);
+#ifdef KIIKO_VI_PROFILE
+    s_requested_jump = false;
+#endif
     s_shelf_open_queued = false;
     s_requested_open_home = false;
     s_requested_fullscreen = app_settings_reader_default_fullscreen();
@@ -773,6 +786,13 @@ bool app_book_request_open_from_home(const char* path) {
     s_requested_open_home = true;
     return true;
 }
+#ifdef KIIKO_VI_PROFILE
+bool app_book_request_open_at(const char *path, uint32_t chapter, uint32_t offset) {
+    if (!app_book_request_open_from_home(path)) return false;
+    s_requested_jump = true; s_requested_jump_chapter = chapter; s_requested_jump_offset = offset;
+    return true;
+}
+#endif
 bool app_book_request_resume(const char *path, bool fullscreen) {
     if (!app_book_request_open_from_home(path)) return false;
     s_requested_fullscreen = fullscreen;
@@ -3227,9 +3247,20 @@ static void draw_reader_tool_icon(uint8_t* fb, int cx, int cy, int kind, bool se
         UI_ICON_TYPE,          // 4 字体设置
 #ifdef KIIKO_VI_PROFILE
         UI_ICON_LAYOUT_GRID,   // 5 Thêm (KOSync)
+        UI_ICON_FILE,          // 6 Trích (drawn by hand below)
 #endif
     };
     if (kind < 0 || kind >= (int)(sizeof(tools) / sizeof(tools[0]))) return;
+#ifdef KIIKO_VI_PROFILE
+    if (kind == 6) {   /* wave 7a: a quotation mark, no such icon in the set */
+        for (int k = 0; k < 2; ++k) {
+            int x = cx - 11 + k * 22;
+            epd_fill_circle(x, cy - 4, 8, 0x38, fb);
+            for (int w = -1; w <= 1; ++w) epd_draw_line(x + 7 + w, cy - 2, x - 4 + w, cy + 15, 0x38, fb);
+        }
+        return;
+    }
+#endif
     const ui_icon_t icon = (kind == 1 && selected) ? UI_ICON_BOOKMARK_CHECK : tools[kind];
     ui_draw_icon(fb, cx, cy, READER_TOOL_ICON_PX, icon, 0x38);
 }
@@ -4260,7 +4291,7 @@ static void draw_reader_panel(uint8_t* fb) {
         ui_hairline(fb, 1096, 0, UI_LOCK_WIDTH, 0x98);
         const char* labels[] = {"目录", "书签", "阅读统计", "阅读设置", "文字设置"
 #ifdef KIIKO_VI_PROFILE
-            , "Thêm"
+            , "Thêm", "Trích"
 #endif
         };
         for (int i = 0; i < BOOK_TOOL_COUNT; ++i) {
@@ -4287,6 +4318,7 @@ static void draw_reader_panel(uint8_t* fb) {
     else if (s_reader_panel == READER_PANEL_KEY_PICKER) draw_key_picker(fb);
 #ifdef KIIKO_VI_PROFILE
     else if (s_reader_panel == READER_PANEL_KOSYNC) ks_draw(fb);
+    else if (s_reader_panel == READER_PANEL_QUOTE) quote_draw(fb);
 #endif
     ui_text_set_system_scale(false);
 #if KIIKO_BOARD_METALIO47
@@ -6202,6 +6234,7 @@ static void skip_hidden_image_pages(app_ctx_t *ctx, int direction) {
 #include "apps/book_opening_notice.inc"
 #ifdef KIIKO_VI_PROFILE
 #include "apps/book_reader_kosync.inc"
+#include "apps/book_reader_quote.inc"
 #endif
 
 static bool open_book_impl(app_ctx_t* ctx, const char* path) {
@@ -6497,6 +6530,11 @@ static bool open_requested_book(app_ctx_t* ctx) {
     s_requested_open[0] = 0;
     s_requested_open_home = false;
     bool opened = open_book(ctx, path);
+#ifdef KIIKO_VI_PROFILE
+    if (opened && s_requested_jump && s_requested_jump_chapter < book_chapter_count() &&
+        load_chapter(ctx, s_requested_jump_chapter, s_requested_jump_offset, false)) save_progress();   /* a bad place keeps the saved position */
+    s_requested_jump = false;
+#endif
     s_requested_fullscreen = false;
     s_requested_resume_mode = false;
     if (!opened) return false;
@@ -8340,6 +8378,7 @@ static app_redraw_t reader_panel_action(app_ctx_t* ctx, uint16_t x, uint16_t y) 
         return reader_chapter_jump_action(ctx, x, y);
 #ifdef KIIKO_VI_PROFILE
     if (s_reader_panel == READER_PANEL_KOSYNC) return ks_panel_action(ctx, x, y);
+    if (s_reader_panel == READER_PANEL_QUOTE) return quote_panel_action(ctx, x, y);
 #endif
     if (reader_tools_visible()) {
         for (int i = 0; i < BOOK_TOOL_COUNT; ++i) if (ui_rect_hit(tool_rect(i), x, y)) {
@@ -8359,6 +8398,8 @@ static app_redraw_t reader_panel_action(app_ctx_t* ctx, uint16_t x, uint16_t y) 
 #ifdef KIIKO_VI_PROFILE
             } else if (i == 5) {
                 return ks_menu_open(ctx);
+            } else if (i == 6) {
+                return quote_open(ctx);
 #endif
             } else if (i == 3) {
                 s_reader_panel = READER_PANEL_REFRESH_SETTINGS;

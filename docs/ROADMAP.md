@@ -3,7 +3,7 @@
 Personal Vietnamese firmware for Metalio E-Ink 4 Plus V1.5 (ESP32-S31), built on KiikoRead. Everything new is behind the `vi` profile (`--vi-profile`, on in `hq/build.sh`); the default build stays upstream-equivalent.
 Feature reference: TSM Reader 1.0.18, see `docs/TSM-FEATURES.md` (full inventory with what we have). Research: holdings `docs/rnd/2026-12-06-eink-custom-firmware.md` (decision `rnd:eink-firmware:vi-profile` = a).
 
-App slot budget: 5 MB OTA slot. vi app 4,050,704 B at wave 6c (+5,472 B over 6b), 1,192,176 B free. Keep ≥ 600 KB free; TTS is the only planned item that could break this.
+App slot budget: 5 MB OTA slot. vi app 4,063,392 B at wave 7a (+12,688 B over 6c), 1,179,488 B free. Keep ≥ 600 KB free; TTS is the only planned item that could break this.
 
 ## Done (built and tested on the Mac, not yet on the device)
 
@@ -31,7 +31,8 @@ Estimates: app size added / effort in agent sessions. Order is the recommended o
 |---|---|---|---|---|
 | D | **First device flash** ("Cài mới toàn phần"), owner checks waves 1–5b-2 on the device (checklist below) | — | owner | todo |
 | 6d | Leftovers: compile the default (non-vi) build once (owner runs `build_firmware.py`, hook blocks agents), TXT xpointer from a real KOReader sample, move XHTML streaming off the UI thread if the device shows lag | — | small | todo |
-| 7 | Notes + quotes: highlight text in a book to save a quote, notes app with Telex, pin a note to the lock screen | 20–30 KB | 1 | todo |
+| 7a | Notes + quotes (vi profile): `main/notes/` store (`notes.bin`, `quotes.bin` on TF `/.readpico/notes/`, 200 items each, note 2047 B, quote 1023 B, checksum + `.bak`), reader toolbar "Trích" = sentence picker (upstream has no text selection), hub tile "Ghi chú" (tabs Ghi chú / Trích dẫn, Telex editor, delete confirm, "Mở sách" jump); test `tools/notes_host_test.py`; vi app 4,063,392 B | todo-commit |
+| 7b | Pin a note to the lock screen | 5–10 KB | 1 | todo |
 | 8 | Reading habits: reading streak screen (week, record, month calendar, minute threshold), daily goal, 24-week calendar | 15–25 KB | 1 | todo |
 | 9 | Small UI items: lunar date on the status bar (toggle), show/hide battery %, Telex auto-capitalise after sentence end, paper-edge page frame option | 10–20 KB | 1 | todo |
 | 10 | Own OTA channel: manifest + signed/SHA-checked images hosted by us, Settings → Cập nhật hệ thống points to it, retries when Wi-Fi just came up. **Needs owner approval** (hosting) | ~0 | 1–2 + infra | todo |

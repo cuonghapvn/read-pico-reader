@@ -14,7 +14,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 | Font riêng chép vào thẻ TF | ✓ |
 | Sách vài nghìn chương vẫn mở được | ✓ (upstream) |
 | Lật trang không chớp đen; mở menu không xô dòng | ✓ (upstream) |
-| Bôi đen để lưu trích dẫn (kèm tên sách, tác giả) | ~ (upstream có trích đoạn, cần kiểm) |
+| Bôi đen để lưu trích dẫn (kèm tên sách, tác giả) | ~ (7a: chọn theo câu ở nút Trích, chưa bôi theo chữ; upstream không có chọn chữ) |
 | Thanh công cụ gọn: Mục lục, Dấu trang, Cài đặt đọc, Đọc, Thêm | ~ (có Mục lục, Dấu trang, Thống kê, Cài đặt đọc, Cài đặt chữ; chưa có Đọc to) |
 | Menu Thêm: Thống kê đọc, Đồng bộ tiến độ | ~ (có thống kê, chưa có đồng bộ) |
 | Đỡ tốn pin khi đọc | ✓ (upstream) |
@@ -117,7 +117,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 | Pomodoro 25/5, 50/10, tự đặt; đếm phiên trong ngày; hẹn giờ đếm ngược có chuông; nút +/− | ✓ (5b-2: 25/5, 50/10, tự đặt, số phút to, đếm phiên hôm nay; "chuông" = rung ngắn vì S31 không có loa) |
 | Thói quen: tích ngày, chuỗi, xem tháng | ✓ (5b-2: xem tháng trong 64 ngày lưu, sửa 7 ngày gần nhất) |
 | Thẻ ID: ảnh đại diện, mã vạch | ~ |
-| Ghi chú: Telex, trích dẫn từ sách, ghim lên màn khoá | ✗ |
+| Ghi chú: Telex, trích dẫn từ sách, ghim lên màn khoá | ~ (7a: Telex + trích dẫn xong; ghim màn khoá = 7b) |
 | Việc cần làm: chạm một lần để xong | ✓ |
 | Kho ứng dụng và trò chơi: Tải thêm / Gỡ (giữ dữ liệu) | ✗ |
 | Màn Giới thiệu | ~ |

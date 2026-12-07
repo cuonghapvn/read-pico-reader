@@ -24,7 +24,9 @@ typedef struct {
 extern const fun_view_t fun_pomodoro_view, fun_habit_view, fun_todo_view;
 extern const fun_view_t fun_sudoku_view, fun_mines_view, fun_caro_view;
 extern const fun_view_t fun_nonogram_view, fun_sea_view, fun_ttt_view, fun_2048_view, fun_dice_view;  /* wave 5b-1 */
+extern const fun_view_t fun_notes_view;                                                            /* wave 7a */
 
+#define FUN_EDIT_MAX 640
 #define FUN_W 684
 #define FUN_BTN_LEFT ((EpdRect){36, 976, 288, 84})
 #define FUN_BTN_RIGHT ((EpdRect){360, 976, 288, 84})
@@ -45,6 +47,8 @@ int32_t fun_today(void);
 app_redraw_t fun_repaint(app_ctx_t *ctx, EpdRect area);
 /// Open the keyboard editor; `commit` gets the trimmed text when the user taps "Xong" (never called on cancel).
 void fun_edit_open(const char *title, const char *hint, size_t cap, void (*commit)(const char *text));
+/// Same with starting text (at most cap-1 bytes kept); the shared buffer holds FUN_EDIT_MAX bytes (wave 7a notes).
+void fun_edit_open_with(const char *title, const char *hint, size_t cap, const char *initial, void (*commit)(const char *text));
 /// Seed for a new game (clock + timer).
 uint32_t fun_seed(void);
 /// Button header action rectangle test (top right).

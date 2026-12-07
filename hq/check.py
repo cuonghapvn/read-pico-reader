@@ -36,6 +36,7 @@ TESTS = [
     'tools/kosync_xpath_host_test.py',
     'tools/fun_host_test.py',
     'tools/fun2_host_test.py',
+    'tools/notes_host_test.py',
 ]
 
 

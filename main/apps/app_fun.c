@@ -30,13 +30,13 @@
 
 #define EDIT_FIELD ((EpdRect){36, 242, 612, 82})
 
-#define HUB_N 11
+#define HUB_N 12
 static const fun_view_t *const s_views[HUB_N] = {&fun_pomodoro_view, &fun_habit_view, &fun_todo_view,
                                                  &fun_sudoku_view, &fun_mines_view, &fun_caro_view, &fun_nonogram_view,
-                                                 &fun_sea_view, &fun_ttt_view, &fun_2048_view, &fun_dice_view};
+                                                 &fun_sea_view, &fun_ttt_view, &fun_2048_view, &fun_dice_view, &fun_notes_view};
 static const fun_view_t *s_view;          /* NULL = hub */
 static bool s_editing, s_save_failed;
-static char s_edit_buf[128], s_edit_title[48], s_edit_hint[96];
+static char s_edit_buf[FUN_EDIT_MAX], s_edit_title[48], s_edit_hint[96];
 static ui_text_edit_t s_edit;
 static void (*s_edit_commit)(const char *);
 static EpdRect s_area;
@@ -86,19 +86,20 @@ bool g_fun_pomo_loaded;
 
 /* ---------- hub ---------- */
 static const char *const s_names[HUB_N] = {"Pomodoro", "Thói quen", "Việc cần làm", "Sudoku", "Dò mìn", "Cờ caro",
-                                           "Nonogram", "Bắn tàu", "Cờ 3x3", "2048", "Xúc xắc"};
-static const char *const s_details[HUB_N] = {"Hẹn giờ tập trung", "Đánh dấu mỗi ngày", "Ghi việc, đánh dấu xong",
+                                           "Nonogram", "Bắn tàu", "Cờ 3x3", "2048", "Xúc xắc", "Ghi chú"};
+static const char *const s_details[HUB_N] = {"Hẹn giờ", "Mỗi ngày", "Ghi việc",
                                              "Ba mức, có ghi chú", "9x9 hoặc 16x16", "Năm quân thắng",
-                                             "Tô ô theo số", "Đấu với máy", "Hai mức", "Gộp số", "1 đến 6 viên"};
+                                             "Tô ô theo số", "Đấu với máy", "Hai mức", "Gộp số", "1 đến 6 viên", "Sổ ghi chú"};
 /* one row of 3 tools, then the games in rows of 3 (wave 5b-1: 8 games, 3 rows) */
 static EpdRect hub_rect(int i) {
-    if (i < 3) return (EpdRect){36 + i * 208, 214, 196, 196};
+    if (i < 3 || i == 11) return (EpdRect){36 + (i == 11 ? 3 : i) * 156, 214, 144, 196};   /* wave 7a: 4 tool tiles */
     return (EpdRect){36 + (i - 3) % 3 * 208, 470 + (i - 3) / 3 * 210, 196, 196};
 }
 static void hub_icon(uint8_t *fb, int i, int cx, int cy) {
     if (i == 0) ui_draw_icon(fb, cx, cy, 52, UI_ICON_CLOCK, 0x20);
     else if (i == 1) ui_draw_icon(fb, cx, cy, 52, UI_ICON_BOOKMARK_CHECK, 0x20);
     else if (i == 2) ui_draw_icon(fb, cx, cy, 52, UI_ICON_LIST, 0x20);
+    else if (i == 11) ui_draw_icon(fb, cx, cy, 52, UI_ICON_FILE, 0x20);
     else if (i == 3) ui_draw_icon(fb, cx, cy, 52, UI_ICON_LAYOUT_GRID, 0x20);
     else if (i == 4) {                                   /* mine: disc with spikes */
         for (int k = 0; k < 4; ++k) {
@@ -148,7 +149,7 @@ static void render_hub(uint8_t *fb) {
         ui_text_box(fb, (EpdRect){r.x + 8, r.y + 96, r.width - 16, 42}, 24, s_names[i], EPD_DRAW_ALIGN_CENTER, false);
         char detail[64];
         if (i == 0 && g_fun_pomo.phase != POMO_IDLE) {
-            snprintf(detail, sizeof(detail), "%s · %d phút", g_fun_pomo.paused ? "Tạm dừng" : g_fun_pomo.phase == POMO_WORK ? "Tập trung" : "Nghỉ",
+            snprintf(detail, sizeof(detail), "%s · %d phút", g_fun_pomo.paused ? "Dừng" : g_fun_pomo.phase == POMO_WORK ? "Làm" : "Nghỉ",
                      pomo_display_minutes(&g_fun_pomo, now));
         } else snprintf(detail, sizeof(detail), "%s", s_details[i]);
         ui_text_box(fb, (EpdRect){r.x + 8, r.y + 138, r.width - 16, 52}, 18, detail, EPD_DRAW_ALIGN_CENTER, false);
@@ -157,16 +158,20 @@ static void render_hub(uint8_t *fb) {
 }
 
 /* ---------- keyboard editor ---------- */
-void fun_edit_open(const char *title, const char *hint, size_t cap, void (*commit)(const char *text)) {
+void fun_edit_open_with(const char *title, const char *hint, size_t cap, const char *initial, void (*commit)(const char *text)) {
     if (cap > sizeof(s_edit_buf)) cap = sizeof(s_edit_buf);
+    char keep[FUN_EDIT_MAX];                        /* `initial` may point into the buffer owner; copy before clearing */
+    snprintf(keep, sizeof(keep), "%s", initial ? initial : "");
     memset(s_edit_buf, 0, sizeof(s_edit_buf));
     snprintf(s_edit_title, sizeof(s_edit_title), "%s", title);
     snprintf(s_edit_hint, sizeof(s_edit_hint), "%s", hint);
     s_edit_commit = commit;
+    if (cap > 1) fun_copy_utf8(s_edit_buf, cap, keep);
     ui_text_edit_init(&s_edit, s_edit_buf, cap);
     ui_keyboard_begin(&s_edit, false);            /* Telex on */
     s_editing = true;
 }
+void fun_edit_open(const char *title, const char *hint, size_t cap, void (*commit)(const char *text)) { fun_edit_open_with(title, hint, cap, NULL, commit); }
 static void close_editor(bool commit) {
     if (ui_keyboard_pending() && commit) return;
     ui_keyboard_end();
