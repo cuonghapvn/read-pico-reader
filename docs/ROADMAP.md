@@ -22,6 +22,7 @@ App slot budget: 5 MB OTA slot. vi app 4,063,392 B at wave 7a (+12,688 B over 6c
 | 6a | KOSync core in `main/kosync/` (KOReader partial-MD5 / filename doc id, `/users/auth`, `/syncs/progress` get/put, chapter + percent mapping; port of CrossPoint KOReaderSync, MIT), credentials in NVS `kosync_v1` (md5 key only), key sent only over https or http to private IPs, Settings → Mạng & giờ → "Đồng bộ KOReader" page; test `tools/kosync_host_test.py` | 94923be |
 | 6b | KOSync in the reader: toolbar "Thêm" sheet → "Đồng bộ tiến độ" (pull, push when ahead, "Chuyển tới / Ở lại" dialog when another device is ahead), auto pull on open (≤ 15 s Wi-Fi) and push on close only when Wi-Fi is already up (toggle, default off, NVS `kosync_auto`); position = chapter + percent | 9d26ade |
 | 6c | KOSync in-chapter position: `main/kosync/kosync_xpath.c` streams chapter XHTML (~14 KB fixed) to build/resolve `/body/DocFragment[N]/body/.../text().k`, any failure falls back to chapter + percent; TXT stays percent-only until a real KOReader .txt xpointer sample exists; simulator `fake_kosync_server.py` + `seed_kosync.py` (demo account) | 363ea71 |
+| 7a | Notes + quotes (vi profile): `main/notes/` store (`notes.bin`, `quotes.bin` on TF `/.readpico/notes/`, 200 items each, note 2047 B, quote 1023 B, checksum + `.bak`), reader toolbar "Trích" = sentence picker (upstream has no text selection), hub tile "Ghi chú" (tabs Ghi chú / Trích dẫn, Telex editor, delete confirm, "Mở sách" jump); test `tools/notes_host_test.py` | b8835c9 |
 
 ## Next
 
@@ -31,8 +32,7 @@ Estimates: app size added / effort in agent sessions. Order is the recommended o
 |---|---|---|---|---|
 | D | **First device flash** ("Cài mới toàn phần"), owner checks waves 1–5b-2 on the device (checklist below) | — | owner | todo |
 | 6d | Leftovers: compile the default (non-vi) build once (owner runs `build_firmware.py`, hook blocks agents), TXT xpointer from a real KOReader sample, move XHTML streaming off the UI thread if the device shows lag | — | small | todo |
-| 7a | Notes + quotes (vi profile): `main/notes/` store (`notes.bin`, `quotes.bin` on TF `/.readpico/notes/`, 200 items each, note 2047 B, quote 1023 B, checksum + `.bak`), reader toolbar "Trích" = sentence picker (upstream has no text selection), hub tile "Ghi chú" (tabs Ghi chú / Trích dẫn, Telex editor, delete confirm, "Mở sách" jump); test `tools/notes_host_test.py`; vi app 4,063,392 B | todo-commit |
-| 7b | Pin a note to the lock screen | 5–10 KB | 1 | todo |
+| 7b | Pin a note to the lock screen; centre one-line text in the sentence picker rows | 5–10 KB | 1 | todo |
 | 8 | Reading habits: reading streak screen (week, record, month calendar, minute threshold), daily goal, 24-week calendar | 15–25 KB | 1 | todo |
 | 9 | Small UI items: lunar date on the status bar (toggle), show/hide battery %, Telex auto-capitalise after sentence end, paper-edge page frame option | 10–20 KB | 1 | todo |
 | 10 | Own OTA channel: manifest + signed/SHA-checked images hosted by us, Settings → Cập nhật hệ thống points to it, retries when Wi-Fi just came up. **Needs owner approval** (hosting) | ~0 | 1–2 + infra | todo |
