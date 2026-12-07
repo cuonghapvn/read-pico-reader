@@ -49,6 +49,9 @@ void kosync_url_normalize(char *url);
 /// NULL = ok, else a Vietnamese message (server URL, user without control bytes, key is 32 hex).
 const char *kosync_cfg_check(const kosync_cfg_t *c);
 
+/// Doc id for the account's match mode (KOSYNC_MATCH_*); false when the file cannot be read.
+bool kosync_doc_id(const kosync_cfg_t *c, const char *path, char out[33]);
+
 /* ---------- progress JSON ---------- */
 typedef struct {
     char progress[160];   ///< KOReader locator, e.g. /body/DocFragment[3]/body
@@ -80,3 +83,14 @@ bool kosync_from_remote(const kosync_layout_t *l, const char *xpath, float pct, 
 typedef enum { KOSYNC_SAME, KOSYNC_LOCAL_AHEAD, KOSYNC_REMOTE_AHEAD } kosync_cmp_t;
 /// Differences up to 0.001 (0.1 %) count as the same place.
 kosync_cmp_t kosync_compare(float local_pct, float remote_pct);
+
+/* ---------- wave 6b: sync decision + book position helpers ---------- */
+typedef enum { KOSYNC_PLAN_SAME, KOSYNC_PLAN_PUSH, KOSYNC_PLAN_ASK } kosync_plan_t;
+/// What a pull result means: no remote progress yet -> PUSH; same place -> SAME; ours ahead -> PUSH; remote ahead
+/// -> ASK (offer the jump), except when the remote entry was written by this very device (`remote_is_self`): then
+/// the user simply went back, so ours wins -> PUSH.
+kosync_plan_t kosync_plan(bool have_remote, float local_pct, float remote_pct, bool remote_is_self);
+/// Short Vietnamese place text: "chương 3/12 · 25%" (chapters == 1: "25%"). `pct` 0..1.
+void kosync_describe(uint32_t chapters, uint32_t chapter, float pct, char *out, size_t cap);
+/// Source offset from the book start -> chapter + offset inside it (the last chapter whose start <= `abs`).
+bool kosync_split_abs(const kosync_layout_t *l, uint32_t abs, uint32_t *chapter, uint32_t *byte_off);

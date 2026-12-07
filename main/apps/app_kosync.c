@@ -20,7 +20,9 @@
 #include "ui_text_input.h"
 
 typedef enum { V_MAIN, V_EDIT } view_t;
-typedef enum { F_SERVER, F_USER, F_PASS, F_MATCH } field_t;
+typedef enum { F_SERVER, F_USER, F_PASS, F_MATCH, F_AUTO } field_t;
+#define CARDS 5
+#define CAPTION_PX 20   /* every caption line (card labels, hint under the field, note below the cards) */
 
 #define FIELD_RECT ((EpdRect){36, 242, 612, 82})
 #define BTN_LEFT ((EpdRect){36, 976, 360, 84})
@@ -30,7 +32,7 @@ typedef enum { F_SERVER, F_USER, F_PASS, F_MATCH } field_t;
 static view_t s_view;
 static kosync_cfg_t s_cfg;
 static field_t s_field;
-static bool s_busy, s_clear_confirm;
+static bool s_busy, s_clear_confirm, s_auto;
 static char s_msg[128];
 static char s_edit_buf[KOSYNC_SERVER_MAX];
 static ui_text_edit_t s_edit;
@@ -59,7 +61,7 @@ static void header(uint8_t *fb, const char *title, const char *action) {
 }
 static void card(uint8_t *fb, EpdRect r) { ui_fill_round_rect(fb, r, 22, UI_GRAY_WHITE); ui_draw_control_frame(fb, r, 22, 0x70); }
 static const char *label(field_t f) {
-    return f == F_SERVER ? "Máy chủ đồng bộ" : f == F_USER ? "Tên đăng nhập" : f == F_PASS ? "Mật khẩu" : "Cách khớp sách";
+    return f == F_SERVER ? "Máy chủ đồng bộ" : f == F_USER ? "Tên đăng nhập" : f == F_PASS ? "Mật khẩu" : f == F_MATCH ? "Cách khớp sách" : "Tự đồng bộ khi mở/đóng sách";
 }
 
 /// Word wrap at spaces into at most `max_lines` lines of `px` text (the last line is cut with "…" when text remains).
@@ -89,30 +91,31 @@ static void wrap(uint8_t *fb, int x, int y, int width, int px, const char *text,
 /* ---------- views ---------- */
 static void render_main(uint8_t *fb) {
     header(fb, "Đồng bộ KOReader", s_busy ? "Hủy" : NULL);
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < CARDS; ++i) {
         EpdRect r = {36, CARD_Y(i), 612, 100};
         card(fb, r);
-        ui_text_box(fb, (EpdRect){r.x + 24, r.y + 8, 400, 32}, 19, label((field_t)i), EPD_DRAW_ALIGN_LEFT, false);
+        ui_text_box(fb, (EpdRect){r.x + 24, r.y + 8, 400, 32}, CAPTION_PX, label((field_t)i), EPD_DRAW_ALIGN_LEFT, false);
         char shown[96];
         if (i == F_SERVER) fit_utf8(shown, sizeof(shown), s_cfg.server, 56);
         else if (i == F_USER) fit_utf8(shown, sizeof(shown), s_cfg.user[0] ? s_cfg.user : "(chưa nhập)", 56);
         else if (i == F_PASS) snprintf(shown, sizeof(shown), "%s", kosync_doc_id_valid(s_cfg.key) ? "********  (đã lưu)" : "(chưa nhập)");
-        else snprintf(shown, sizeof(shown), "%s", s_cfg.match == KOSYNC_MATCH_FILENAME ? "Theo tên tệp" : "Theo nội dung tệp");
+        else if (i == F_MATCH) snprintf(shown, sizeof(shown), "%s", s_cfg.match == KOSYNC_MATCH_FILENAME ? "Theo tên tệp" : "Theo nội dung tệp");
+        else snprintf(shown, sizeof(shown), "%s", s_auto ? "Bật" : "Tắt");
         ui_text_box(fb, (EpdRect){r.x + 24, r.y + 44, 520, 44}, 24, shown, EPD_DRAW_ALIGN_LEFT, false);
-        ui_draw_icon(fb, r.x + r.width - 30, r.y + 50, 22, i == F_MATCH ? UI_ICON_REFRESH_CW : UI_ICON_CHEVRON_RIGHT, 0x30);
+        ui_draw_icon(fb, r.x + r.width - 30, r.y + 50, 22, i >= F_MATCH ? UI_ICON_REFRESH_CW : UI_ICON_CHEVRON_RIGHT, 0x30);
     }
-    wrap(fb, 36, CARD_Y(4) + 4, 612, 20,
+    wrap(fb, 36, CARD_Y(CARDS) + 4, 612, CAPTION_PX,
          s_msg[0] ? s_msg : "Dùng tài khoản KOReader Sync (mặc định sync.koreader.rocks). Chỉ lưu mã băm của mật khẩu. Mật khẩu chỉ gửi qua https:// hoặc IP trong mạng nhà.", 5);
     ui_draw_button(fb, BTN_LEFT, s_busy ? "Đang kiểm tra..." : "Kiểm tra đăng nhập", false);
     ui_draw_button(fb, BTN_RIGHT, s_clear_confirm ? "Xóa thật?" : "Xóa tài khoản", s_clear_confirm);
 }
 static void render_edit(uint8_t *fb) {
     header(fb, label(s_field), "Xong");
-    ui_text(fb, 36, 202, 22, label(s_field), EPD_DRAW_ALIGN_LEFT, false);
+    ui_text(fb, 36, 202, CAPTION_PX, label(s_field), EPD_DRAW_ALIGN_LEFT, false);
     ui_text_input_draw(fb, &s_edit, FIELD_RECT, 29, s_field == F_PASS, NULL);
     const char *hint = s_field == F_SERVER ? "Ví dụ: https://sync.koreader.rocks" :
                        s_field == F_PASS ? "Mật khẩu được che; máy chỉ lưu mã băm md5" : "Bàn phím không dấu, không Telex";
-    ui_text_box(fb, (EpdRect){36, 352, 612, 40}, 20, hint, EPD_DRAW_ALIGN_LEFT, false);
+    ui_text_box(fb, (EpdRect){36, 352, 612, 40}, CAPTION_PX, hint, EPD_DRAW_ALIGN_LEFT, false);
     ui_keyboard_draw(fb, UI_SYSTEM_KEYBOARD_TOP);
 }
 static void render(app_ctx_t *ctx, uint8_t *fb) {
@@ -188,11 +191,17 @@ static app_redraw_t action_at(app_ctx_t *ctx, int x, int y) {
     }
     if (y < 160 && x >= 510 && s_busy) { kosync_job_cancel_join(); return APP_REDRAW_PAGE; }
     if (s_busy) return APP_REDRAW_NONE;
-    for (int i = 0; i < 4; ++i) if (ui_rect_hit((EpdRect){36, CARD_Y(i), 612, 100}, x, y)) {
+    for (int i = 0; i < CARDS; ++i) if (ui_rect_hit((EpdRect){36, CARD_Y(i), 612, 100}, x, y)) {
         if (i == F_MATCH) {
             s_cfg.match = s_cfg.match == KOSYNC_MATCH_FILENAME ? KOSYNC_MATCH_CONTENT : KOSYNC_MATCH_FILENAME;
             s_msg[0] = 0;
             persist();
+        } else if (i == F_AUTO) {
+            bool next = !s_auto;
+            if (kosync_store_auto_set(next) == ESP_OK) {
+                s_auto = next;
+                say(next ? "Đã bật. Mở sách: tự lấy tiến độ. Đóng sách/ngủ: chỉ gửi khi Wi-Fi đang bật sẵn." : "Đã tắt tự đồng bộ.");
+            } else say("Không lưu được vào bộ nhớ máy, hãy thử lại");
         } else open_editor((field_t)i);
         return APP_REDRAW_PAGE;
     }
@@ -274,6 +283,7 @@ static void ks_stop(app_ctx_t *ctx) {
 static void ks_enter(app_ctx_t *ctx) {
     (void)ctx;
     kosync_store_load(&s_cfg);
+    s_auto = kosync_store_auto_get();
     s_view = V_MAIN; s_busy = s_clear_confirm = false; s_msg[0] = 0;
     kosync_job_status_t st; kosync_job_status(&st); s_seen_rev = st.revision;
 }

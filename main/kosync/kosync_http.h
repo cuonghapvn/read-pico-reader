@@ -4,6 +4,7 @@
  * opds_net_up() (main/opds/opds_http.h) by the caller. No redirects are followed. TLS peers are verified.
  */
 #pragma once
+#include <stdbool.h>
 #include <stddef.h>
 
 typedef struct { const char *name, *value; } kosync_header_t;
@@ -21,3 +22,7 @@ typedef struct {
 
 /// HTTP status code, or 0 on a connection/TLS failure.
 int kosync_http_do(kosync_req_t *req);
+
+/// True when Wi-Fi is already connected right now (device: the transfer service is in STA with a network).
+/// Never starts anything; used to decide whether a fire-and-forget push on close/sleep may run at all.
+bool kosync_net_ready_now(void);

@@ -278,3 +278,30 @@ kosync_cmp_t kosync_compare(float local_pct, float remote_pct) {
     if (!isfinite(d) || fabsf(d) <= 0.001f) return KOSYNC_SAME;
     return d > 0 ? KOSYNC_LOCAL_AHEAD : KOSYNC_REMOTE_AHEAD;
 }
+
+bool kosync_doc_id(const kosync_cfg_t *c, const char *path, char out[33]) {
+    return c->match == KOSYNC_MATCH_FILENAME ? kosync_doc_id_filename(path, out) : kosync_doc_id_content(path, out);
+}
+kosync_plan_t kosync_plan(bool have_remote, float local_pct, float remote_pct, bool remote_is_self) {
+    if (!have_remote) return KOSYNC_PLAN_PUSH;
+    switch (kosync_compare(local_pct, remote_pct)) {
+    case KOSYNC_SAME: return KOSYNC_PLAN_SAME;
+    case KOSYNC_LOCAL_AHEAD: return KOSYNC_PLAN_PUSH;
+    default: return remote_is_self ? KOSYNC_PLAN_PUSH : KOSYNC_PLAN_ASK;
+    }
+}
+void kosync_describe(uint32_t chapters, uint32_t chapter, float pct, char *out, size_t cap) {
+    if (!isfinite(pct) || pct < 0) pct = 0;
+    if (pct > 1) pct = 1;
+    int p = (int)(pct * 100.0f + 0.5f);
+    if (chapters > 1) snprintf(out, cap, "chương %u/%u · %d%%", (unsigned)chapter + 1, (unsigned)chapters, p);
+    else snprintf(out, cap, "%d%%", p);
+}
+bool kosync_split_abs(const kosync_layout_t *l, uint32_t abs, uint32_t *chapter, uint32_t *byte_off) {
+    if (!l || !l->chapters || !l->start) return false;
+    uint32_t c = 0;
+    while (c + 1 < l->chapters && l->start(l->ctx, c + 1) <= abs) ++c;
+    uint32_t s = l->start(l->ctx, c);
+    *chapter = c; *byte_off = abs > s ? abs - s : 0;
+    return true;
+}

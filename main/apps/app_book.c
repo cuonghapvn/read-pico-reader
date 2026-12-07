@@ -240,6 +240,10 @@ extern const app_desc_t app_device_settings;
 #include "ui_kit.h"
 #include "ui_text_input.h"
 #include "ui_keyboard.h"
+#ifdef KIIKO_VI_PROFILE
+#include "kosync_job.h"
+#include "kosync_store.h"
+#endif
 #include "ui_image_dither.h"
 #include "ui_reader_background.h"
 #include "ui_gesture.h"
@@ -265,7 +269,11 @@ extern const app_desc_t app_device_settings;
 #define BOOK_MARGIN_MIN 0
 #define BOOK_MARGIN_MAX 48
 #define BOOK_MARGIN_CHOICES 9
+#ifdef KIIKO_VI_PROFILE
+#define BOOK_TOOL_COUNT 6   /* wave 6b: + "Thêm" (KOSync) */
+#else
 #define BOOK_TOOL_COUNT 5
+#endif
 #define BOOK_FONT_PAGE 9
 #define BOOKMARK_MAX 24
 #define BOOKMARK_ROWS 6
@@ -297,6 +305,9 @@ typedef enum {
     READER_PANEL_TOUCH_SETTINGS,
     READER_PANEL_TOUCH_MORE,
     READER_PANEL_READING_LIGHT,
+#ifdef KIIKO_VI_PROFILE
+    READER_PANEL_KOSYNC,
+#endif
 } reader_panel_t;
 
 static reader_auto_clock_t s_rc_auto;
@@ -317,6 +328,15 @@ static void rc_pause_auto(void);
 static void rc_stop_auto(void);
 static void rc_cancel_side(void);
 static app_redraw_t rc_tick(app_ctx_t*ctx);
+#ifdef KIIKO_VI_PROFILE
+static app_redraw_t rc_open(app_ctx_t*ctx,reader_panel_t panel);
+static void ks_draw(uint8_t*fb);
+static app_redraw_t ks_panel_action(app_ctx_t*ctx,int x,int y);
+static app_redraw_t ks_tick(app_ctx_t*ctx);
+static app_redraw_t ks_menu_open(app_ctx_t*ctx);
+static void ks_on_open(app_ctx_t*ctx);
+static void ks_on_close(void);
+#endif
 static app_redraw_t rc_panel_action(app_ctx_t*ctx,int x,int y,bool*handled);
 static app_redraw_t rc_bottom_swipe(app_ctx_t*ctx,const ui_gesture_event_t*ev,bool*handled);
 static app_redraw_t rc_gesture(app_ctx_t*ctx,const ui_gesture_event_t*ev,bool*handled);
@@ -3205,6 +3225,9 @@ static void draw_reader_tool_icon(uint8_t* fb, int cx, int cy, int kind, bool se
         UI_ICON_CHART_COLUMN,  // 2 阅读统计
         UI_ICON_BOOK_OPEN,     // 3 阅读设置 / Reading settings
         UI_ICON_TYPE,          // 4 字体设置
+#ifdef KIIKO_VI_PROFILE
+        UI_ICON_LAYOUT_GRID,   // 5 Thêm (KOSync)
+#endif
     };
     if (kind < 0 || kind >= (int)(sizeof(tools) / sizeof(tools[0]))) return;
     const ui_icon_t icon = (kind == 1 && selected) ? UI_ICON_BOOKMARK_CHECK : tools[kind];
@@ -4235,7 +4258,11 @@ static void draw_reader_panel(uint8_t* fb) {
     if (reader_tools_visible()) {
         ui_fill_rect_fast((EpdRect){0, 1096, UI_LOCK_WIDTH, 120}, s_reader_fullscreen?UI_GRAY_WHITE:UI_NAV_BACKGROUND_GRAY, fb);
         ui_hairline(fb, 1096, 0, UI_LOCK_WIDTH, 0x98);
-        const char* labels[] = {"目录", "书签", "阅读统计", "阅读设置", "文字设置"};
+        const char* labels[] = {"目录", "书签", "阅读统计", "阅读设置", "文字设置"
+#ifdef KIIKO_VI_PROFILE
+            , "Thêm"
+#endif
+        };
         for (int i = 0; i < BOOK_TOOL_COUNT; ++i) {
             EpdRect rect = tool_rect(i);
             int cx = rect.x + rect.width / 2;
@@ -4258,6 +4285,9 @@ static void draw_reader_panel(uint8_t* fb) {
     else if (s_reader_panel == READER_PANEL_TURN_SETTINGS) draw_turn_settings(fb);
     else if (s_reader_panel == READER_PANEL_KEY_SETTINGS) draw_key_settings(fb);
     else if (s_reader_panel == READER_PANEL_KEY_PICKER) draw_key_picker(fb);
+#ifdef KIIKO_VI_PROFILE
+    else if (s_reader_panel == READER_PANEL_KOSYNC) ks_draw(fb);
+#endif
     ui_text_set_system_scale(false);
 #if KIIKO_BOARD_METALIO47
     if(fast_panel.height)(void)display_reader_panel_gray4_prepare(fb,fast_panel);
@@ -5837,6 +5867,9 @@ static bool reader_image_dims(void* ctx, int image, int* width, int* height) {
 }
 #include "book_ticket_reader.inc"
 static void free_book(void) {
+#ifdef KIIKO_VI_PROFILE
+    ks_on_close();
+#endif
     s_reader_rule_pending = false;
     if (s_txt_opening) {
         s_txt_opening = false;
@@ -6167,6 +6200,9 @@ static void skip_hidden_image_pages(app_ctx_t *ctx, int direction) {
     }
 }
 #include "apps/book_opening_notice.inc"
+#ifdef KIIKO_VI_PROFILE
+#include "apps/book_reader_kosync.inc"
+#endif
 
 static bool open_book_impl(app_ctx_t* ctx, const char* path) {
     if (!book_file_path_supported(path)) {
@@ -6420,6 +6456,9 @@ static bool open_book(app_ctx_t *ctx, const char *path) {
         return false;
     }
     bool ok = open_book_impl(ctx, path);
+#ifdef KIIKO_VI_PROFILE
+    if (ok && !s_requested_resume_mode) ks_on_open(ctx);   /* waking from sleep re-opens the book: no pull then */
+#endif
 #if KIIKO_BOARD_METALIO47
     if (ok && s_scan_pending) {
         s_scan_pending = false;
@@ -8299,6 +8338,9 @@ static app_redraw_t reader_panel_action(app_ctx_t* ctx, uint16_t x, uint16_t y) 
         return reader_background_action(x, y);
     if (s_reader_panel == READER_PANEL_STATS || s_reader_panel == READER_PANEL_CHAPTER_JUMP)
         return reader_chapter_jump_action(ctx, x, y);
+#ifdef KIIKO_VI_PROFILE
+    if (s_reader_panel == READER_PANEL_KOSYNC) return ks_panel_action(ctx, x, y);
+#endif
     if (reader_tools_visible()) {
         for (int i = 0; i < BOOK_TOOL_COUNT; ++i) if (ui_rect_hit(tool_rect(i), x, y)) {
             pause_reader_prep();
@@ -8314,6 +8356,10 @@ static app_redraw_t reader_panel_action(app_ctx_t* ctx, uint16_t x, uint16_t y) 
                 (void)bookmark_toggle();
             } else if (i == 2) {
                 reader_chapter_jump_begin();
+#ifdef KIIKO_VI_PROFILE
+            } else if (i == 5) {
+                return ks_menu_open(ctx);
+#endif
             } else if (i == 3) {
                 s_reader_panel = READER_PANEL_REFRESH_SETTINGS;
             } else {
@@ -9390,6 +9436,9 @@ static void on_enter(app_ctx_t* ctx) {
 
 }
 static void book_on_exit(app_ctx_t* ctx) {
+#ifdef KIIKO_VI_PROFILE
+    ks_on_close();
+#endif
     s_editor_from_bulk=false;
     s_rescan_prompt=s_import_all_pending=false;
     if(s_import_candidates){book_import_reset();s_import_candidates=false;s_shelf_cache_valid=false;}
@@ -10469,6 +10518,9 @@ static app_redraw_t on_tick(app_ctx_t* ctx) {
 #if KIIKO_BOARD_METALIO47
 #endif
     if (s_reader_rule_pending) return reader_rule_tick(ctx);
+#ifdef KIIKO_VI_PROFILE
+    app_redraw_t ks_result_redraw=ks_tick(ctx);if(ks_result_redraw!=APP_REDRAW_NONE)return ks_result_redraw;
+#endif
     app_redraw_t rc_result=rc_tick(ctx);if(rc_result!=APP_REDRAW_NONE)return rc_result;
     app_redraw_t indent=reader_indent_hold_tick(ctx);
     if(indent!=APP_REDRAW_NONE)return indent;
@@ -10643,6 +10695,9 @@ static app_redraw_t on_tick(app_ctx_t* ctx) {
     return clock;
 }
 static void before_lock(app_ctx_t* ctx) {
+#ifdef KIIKO_VI_PROFILE
+    ks_on_close();
+#endif
     if(s_import_candidates&&book_import_running()){book_import_cancel();copy_text(s_batch_message,sizeof(s_batch_message),"导入已取消，原书架已保留");}
     book_weread_cover_cancel();
     rc_stop_auto();rc_cancel_side();s_rc_double_pending=false;

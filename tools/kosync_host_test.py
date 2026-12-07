@@ -162,6 +162,54 @@ int main(int argc, char **argv) {
     assert(kosync_compare(0.5f, 0.5005f) == KOSYNC_SAME && kosync_compare(0.6f, 0.5f) == KOSYNC_LOCAL_AHEAD &&
            kosync_compare(0.4f, 0.5f) == KOSYNC_REMOTE_AHEAD && kosync_compare(NAN, 0.5f) == KOSYNC_SAME);
 
+    /* wave 6b: sync decision, descriptions, doc id by match mode, abs offset split, layout round trip */
+    assert(kosync_plan(false, 0.3f, 0.0f, false) == KOSYNC_PLAN_PUSH);                 /* server has nothing: push */
+    assert(kosync_plan(true, 0.5f, 0.5005f, false) == KOSYNC_PLAN_SAME);
+    assert(kosync_plan(true, 0.6f, 0.5f, false) == KOSYNC_PLAN_PUSH);                  /* ours ahead */
+    assert(kosync_plan(true, 0.4f, 0.5f, false) == KOSYNC_PLAN_ASK);                   /* theirs ahead: ask */
+    assert(kosync_plan(true, 0.4f, 0.5f, true) == KOSYNC_PLAN_PUSH);                   /* the "remote" is this device: we went back */
+    assert(kosync_plan(true, 0.5f, 0.5f, true) == KOSYNC_PLAN_SAME);
+    assert(kosync_plan(true, NAN, 0.5f, false) == KOSYNC_PLAN_SAME);
+    char dsc[64];
+    kosync_describe(12, 2, 0.25f, dsc, sizeof dsc); assert(!strcmp(dsc, "chương 3/12 · 25%"));
+    kosync_describe(1, 0, 0.456f, dsc, sizeof dsc); assert(!strcmp(dsc, "46%"));
+    kosync_describe(4, 3, 7.0f, dsc, sizeof dsc); assert(!strcmp(dsc, "chương 4/4 · 100%"));
+    kosync_describe(4, 0, NAN, dsc, sizeof dsc); assert(!strcmp(dsc, "chương 1/4 · 0%"));
+    kosync_describe(4, 0, 0.5f, dsc, 5); assert(strlen(dsc) == 4);                     /* truncates, never overruns */
+    assert(kosync_split_abs(&L, 0, &ch, &off) && ch == 0 && off == 0);
+    assert(kosync_split_abs(&L, 999, &ch, &off) && ch == 0 && off == 999);
+    assert(kosync_split_abs(&L, 1000, &ch, &off) && ch == 1 && off == 0);
+    assert(kosync_split_abs(&L, 3499, &ch, &off) && ch == 2 && off == 499);
+    assert(kosync_split_abs(&L, 999999, &ch, &off) && ch == 3 && off == 999999 - 3500);
+    kosync_layout_t nochap = {0, 10, start_of, NULL}; assert(!kosync_split_abs(&nochap, 0, &ch, &off));
+    /* round trip: our (chapter, offset) -> remote -> back lands on the same chapter, within a rounding step */
+    for (uint32_t c = 0; c < 4; ++c) {
+        uint32_t len = (c + 1 < 4 ? STARTS[c + 1] : 6000) - STARTS[c];
+        for (uint32_t o = 0; o < len; o += (len / 7 ? len / 7 : 1)) {
+            kosync_progress_t rp; memset(&rp, 0, sizeof rp); float pp;
+            assert(kosync_to_remote(&L, c, o, rp.progress, sizeof rp.progress, &pp)); rp.percentage = pp;
+            uint32_t c2, o2; bool fx2;
+            assert(kosync_from_remote(&L, rp.progress, rp.percentage, &c2, &o2, &fx2) && c2 == c && fx2);
+            assert(o2 + 2 >= o && o2 <= o + 2);
+        }
+    }
+    /* TXT-style: one sync chapter, absolute offsets mapped back onto the real chapter table */
+    {
+        uint32_t c3, o3;
+        kosync_layout_t one6 = {1, 6000, start_of, NULL}, real = {4, 6000, start_of, NULL};
+        assert(kosync_to_remote(&one6, 0, 4200, xp, sizeof xp, &pct) && !strcmp(xp, "/body/DocFragment[1]/body"));
+        assert(kosync_from_remote(&one6, xp, pct, &c3, &o3, NULL) && c3 == 0 && o3 >= 4198 && o3 <= 4202);
+        assert(kosync_to_remote(&one6, 0, 3200, xp, sizeof xp, &pct));
+        assert(kosync_from_remote(&one6, xp, pct, &c3, &o3, NULL) && o3 == 3200);
+        assert(kosync_split_abs(&real, o3, &c3, &o3) && c3 == 2 && o3 == 200);
+    }
+    kosync_cfg_t dc = cfg; char d1[33], d2[33];
+    snprintf(fix, sizeof fix, "%s/abc.txt", dir);
+    dc.match = KOSYNC_MATCH_CONTENT; assert(kosync_doc_id(&dc, fix, d1) && !strcmp(d1, "900150983cd24fb0d6963f7d28e17f72"));
+    dc.match = KOSYNC_MATCH_FILENAME; assert(kosync_doc_id(&dc, fix, d2));
+    kosync_md5_string("abc.txt", d1); assert(!strcmp(d1, d2));
+    dc.match = KOSYNC_MATCH_CONTENT; assert(!kosync_doc_id(&dc, "/nonexistent/x.epub", d1));
+
     /* client over the fake transport */
     const char *doc = "0123456789abcdef0123456789abcdef", *pwmd5 = "098f6bcd4621d373cade4e832627b4f6";   /* md5("test") */
     kosync_md5_string("test", cfg.key); assert(!strcmp(cfg.key, pwmd5));

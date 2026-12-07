@@ -47,3 +47,4 @@ int kosync_http_do(kosync_req_t *req) {
     if (req->resp_cap) req->resp[req->resp_len] = 0;
     return rc == CURLE_OK ? (int)status : 0;
 }
+bool kosync_net_ready_now(void) { return true; }   /* the simulator treats Wi-Fi as connected */

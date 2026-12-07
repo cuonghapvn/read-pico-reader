@@ -6,6 +6,7 @@
 #include <string.h>
 #include "esp_crt_bundle.h"
 #include "esp_http_client.h"
+#include "read_pico_transfer.h"
 
 int kosync_http_do(kosync_req_t *req) {
     esp_http_client_config_t cfg = {.url = req->url, .timeout_ms = 15000, .buffer_size = 2048, .buffer_size_tx = 1536,
@@ -35,4 +36,9 @@ int kosync_http_do(kosync_req_t *req) {
 done:
     esp_http_client_cleanup(c);
     return status;
+}
+bool kosync_net_ready_now(void) {
+    read_pico_transfer_status_t st;
+    read_pico_transfer_get_status(&st);
+    return st.mode == READ_PICO_TRANSFER_MODE_STA && st.network_ready && st.state != READ_PICO_TRANSFER_UPLOADING;
 }

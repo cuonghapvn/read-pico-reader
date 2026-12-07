@@ -13,3 +13,6 @@ esp_err_t kosync_store_save(kosync_cfg_t *cfg);
 /// Removes the saved account and settings.
 esp_err_t kosync_store_clear(void);
 void kosync_cfg_wipe(kosync_cfg_t *c);
+/// "Tự đồng bộ khi mở/đóng sách" (wave 6b): its own NVS u8 so the account blob keeps its layout. Default off.
+bool kosync_store_auto_get(void);
+esp_err_t kosync_store_auto_set(bool on);

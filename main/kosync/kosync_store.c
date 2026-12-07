@@ -66,3 +66,21 @@ esp_err_t kosync_store_clear(void) {
     nvs_close(h);
     return err;
 }
+#define KOSYNC_AUTO_KEY "kosync_auto"
+bool kosync_store_auto_get(void) {
+    nvs_handle_t h;
+    uint8_t v = 0;
+    if (nvs_open(KIIKO_BOARD_SETTINGS_NAMESPACE, NVS_READONLY, &h) != ESP_OK) return false;
+    if (nvs_get_u8(h, KOSYNC_AUTO_KEY, &v) != ESP_OK) v = 0;
+    nvs_close(h);
+    return v == 1;
+}
+esp_err_t kosync_store_auto_set(bool on) {
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(KIIKO_BOARD_SETTINGS_NAMESPACE, NVS_READWRITE, &h);
+    if (err != ESP_OK) return err;
+    err = nvs_set_u8(h, KOSYNC_AUTO_KEY, on ? 1 : 0);
+    if (err == ESP_OK) err = nvs_commit(h);
+    nvs_close(h);
+    return err;
+}
