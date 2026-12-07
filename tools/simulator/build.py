@@ -26,7 +26,9 @@ if metalio:
   defs+=['-DKIIKO_VI_PROFILE=1']
   # Wave 4 OPDS library page; network through the system libcurl (src/opds_http_host.c).
   sources+=['opds/opds_parse.c','opds/opds_store.c','opds/opds_client.c','opds/opds_ui.c','apps/app_opds.c']
-  host+=['opds_http_host.c']
+  host+=['opds_http_host.c','kosync_http_host.c']
+  # Wave 6a KOSync core + settings page (libcurl transport src/kosync_http_host.c).
+  sources+=['kosync/kosync_md5.c','kosync/kosync_core.c','kosync/kosync_client.c','kosync/kosync_store.c','kosync/kosync_job.c','apps/app_kosync.c']
   # Wave 5a tools + games page (main/apps/app_fun*.c, logic in main/fun/).
   sources+=['fun/fun_blob.c','fun/fun_store.c','fun/pomodoro.c','fun/habit.c','fun/todo.c','fun/sudoku_gen.c','fun/minesweeper.c','fun/caro_ai.c','fun/nonogram.c','fun/seabattle.c','fun/tictactoe.c','fun/g2048.c','fun/dice.c','apps/app_fun.c','apps/app_fun_tools.c','apps/app_fun_games.c','apps/app_fun_games2.c']
 def source_for(name):
@@ -36,7 +38,7 @@ def source_for(name):
  if name=='apps/app_book.c':return r/'src/book_preview.c',f/'main/apps'
  override=f/'boards'/board/'src'/rel
  return (override if override.exists() else f/rel),(f/rel).parent
-incs=[r/'shim',f/'main']+[f/'main'/d for d in ['app','apps','ui','font','book','factory','opds','fun']]+sorted((f/'components').glob('*/include'))+[f/'components/kiiko_locale']
+incs=[r/'shim',f/'main']+[f/'main'/d for d in ['app','apps','ui','font','book','factory','opds','fun','kosync']]+sorted((f/'components').glob('*/include'))+[f/'components/kiiko_locale']
 flags=['-std=gnu11','-O1','-g','-fno-common','-Wno-format','-Wno-unused-value','-Wno-deprecated-declarations','-Wno-incompatible-pointer-types',*defs,'-include',str(r/'shim/host.h')]+[str(x) for p in incs for x in ['-I',p]]
 # Host copy of app_book.c without threaded prefetch (src/book_preview.c, git-ignored).
 os.environ['PICO_SIM_FIRMWARE']=str(f);runpy.run_path(str(r/'src/prepare_host.py'))

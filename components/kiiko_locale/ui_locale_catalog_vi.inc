@@ -65,6 +65,7 @@ static const ui_locale_pair_t s_pairs[] = {
     {"DC 平衡完成","Đã cân bằng DC xong"},
     {"EPUB、TXT 书籍","Sách EPUB, TXT"},
     {"En / 中","Anh / Trung"},
+    {"KOReader 同步","Đồng bộ KOReader"},
     {"OTA / TF 卡","OTA / thẻ TF"},
     {"PNG无法加载，请更换图片","Không tải được PNG. Chọn ảnh khác"},
     {"TF 卡","Thẻ TF"},

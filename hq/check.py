@@ -32,6 +32,7 @@ TESTS = [
     'tools/vi_glyph_host_test.py',
     'tools/opds_host_test.py',
     'tools/opds_ui_host_test.py',
+    'tools/kosync_host_test.py',
     'tools/fun_host_test.py',
     'tools/fun2_host_test.py',
 ]

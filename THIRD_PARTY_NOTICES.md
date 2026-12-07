@@ -106,3 +106,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+## CrossPoint Reader (KOSync protocol logic, MIT)
+
+main/kosync/ ports the KOReader sync logic of CrossPoint Reader (lib/KOReaderSync) to C. Copyright (c) 2025 CrossPoint Reader organization. License text: main/kosync/LICENSE-CrossPoint.txt.

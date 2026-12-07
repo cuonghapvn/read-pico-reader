@@ -449,7 +449,11 @@ static int settings_main_row_height(void) {
     return 82;
 }
 #define SETTINGS_ROW_H settings_main_row_height()
+#ifdef KIIKO_VI_PROFILE
+#define SETTINGS_WIRELESS_ROWS 5  // vi profile adds "Đồng bộ KOReader" (wave 6a) as the last row
+#else
 #define SETTINGS_WIRELESS_ROWS 4
+#endif
 #if KIIKO_BOARD_METALIO47
 #define SETTINGS_DISPLAY_ROWS 9
 #else
@@ -1952,9 +1956,15 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
         ui_draw_icon(fb,625,profile_y+profile_h/2,26,UI_ICON_CHEVRON_RIGHT,UI_GRAY_BLACK);
     }
     char wifi[56];snprintf(wifi,sizeof(wifi),"%s",s_main_wifi_saved?s_main_wifi:"未配置");
+#ifdef KIIKO_VI_PROFILE
+    const char *connection_labels[]={"WiFi","蓝牙翻页器","设备同步","日期与时间","KOReader 同步"};
+    const char *connection_values[]={wifi,app_settings_ble_turner()?"已开启":"已关闭","两台互传","设置","KOSync"};
+    const int connection_icons[]={0,1,21,6,21};
+#else
     const char *connection_labels[]={"WiFi","蓝牙翻页器","设备同步","日期与时间"};
     const char *connection_values[]={wifi,app_settings_ble_turner()?"已开启":"已关闭","两台互传","设置"};
     const int connection_icons[]={0,1,21,6};
+#endif
     setting_group(fb,SETTINGS_WIRELESS_Y-49,"连接与时间",SETTINGS_WIRELESS_Y,
                   connection_icons,connection_labels,connection_values,SETTINGS_WIRELESS_ROWS);
     char font_name[96],contrast[24],idle[24],signature[96];
@@ -3437,6 +3447,9 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
             ble_pt_raw_t unused;while(ble_pt_pop_raw(&unused)){}return APP_REDRAW_PAGE;
         }
         if(row==2){devsync_open();return APP_REDRAW_PAGE;}
+#ifdef KIIKO_VI_PROFILE
+        if(row==4){extern const app_desc_t app_kosync;ctx->request_app=&app_kosync;return APP_REDRAW_NONE;}
+#endif
         s_page=SETTINGS_TIME;return APP_REDRAW_PAGE;
     }
     if(y>=SETTINGS_DISPLAY_Y && y<SETTINGS_DISPLAY_Y+SETTINGS_DISPLAY_ROWS*SETTINGS_ROW_H) {

@@ -1,0 +1,10 @@
+{
+  "document": "0123456789abcdef0123456789abcdef",
+  "progress": "/body/DocFragment[7]/body/div/p[12]/text().53",
+  "percentage": 0.4217,
+  "device": "PocketBook \"Verse\"",
+  "device_id": "A1B2C3D4E5F60718293A4B5C6D7E8F90",
+  "position": {"pctQ": 4217, "tags": ["a", "b"], "nested": {"x": "}"}},
+  "note": "café \\ ok",
+  "timestamp": 1764000000
+}
