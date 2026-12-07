@@ -3,7 +3,7 @@
 Personal Vietnamese firmware for Metalio E-Ink 4 Plus V1.5 (ESP32-S31), built on KiikoRead. Everything new is behind the `vi` profile (`--vi-profile`, on in `hq/build.sh`); the default build stays upstream-equivalent.
 Feature reference: TSM Reader 1.0.18, see `docs/TSM-FEATURES.md` (full inventory with what we have). Research: holdings `docs/rnd/2026-12-06-eink-custom-firmware.md` (decision `rnd:eink-firmware:vi-profile` = a).
 
-App slot budget: 5 MB OTA slot. vi app 4,034,304 B at wave 6a (+10,368 B over 5b-2), ~1,208,576 B free. Keep ≥ 600 KB free; TTS is the only planned item that could break this.
+App slot budget: 5 MB OTA slot. vi app 4,045,232 B at wave 6b (+10,928 B over 6a), 1,197,648 B free. Keep ≥ 600 KB free; TTS is the only planned item that could break this.
 
 ## Done (built and tested on the Mac, not yet on the device)
 
@@ -20,6 +20,7 @@ App slot budget: 5 MB OTA slot. vi app 4,034,304 B at wave 6a (+10,368 B over 5b
 | 5b-1 | Games batch 2 on the hub (8 game tiles): Nonogram 5×5/8×8/10×10 (generated, line-logic solvable + unique), Sea Battle vs AI (hunt/target with parity), Tic Tac Toe "Cờ 3x3" (Dễ/Khó minimax), 2048 (swipe + arrow buttons, best score, undo), dice 1–6; logic `main/fun/`, test `tools/fun2_host_test.py` | f52a6a9 |
 | 5b-2 | Fixes: Caro 2 players + "Đi lại" (16-move history in the save), Minesweeper hold-to-flag (`ms_press`), Pomodoro presets 25/5 + 50/10 + custom, seven-segment big digits, sessions today, end-of-phase vibration (S31 has no buzzer), habit month view (64-day history, last 7 days editable), **local time UTC+9 for the vi profile** in one place `main/app/local_time.h` (status bar, home clock/calendar, date editor, reading stats day, fun tools; RTC stays UTC), simulator seed `tools/simulator/seed_fun.py` + screenshots | 76ec5a2 |
 | 6a | KOSync core in `main/kosync/` (KOReader partial-MD5 / filename doc id, `/users/auth`, `/syncs/progress` get/put, chapter + percent mapping; port of CrossPoint KOReaderSync, MIT), credentials in NVS `kosync_v1` (md5 key only), key sent only over https or http to private IPs, Settings → Mạng & giờ → "Đồng bộ KOReader" page; test `tools/kosync_host_test.py` | 94923be |
+| 6b | KOSync in the reader: toolbar "Thêm" sheet → "Đồng bộ tiến độ" (pull, push when ahead, "Chuyển tới / Ở lại" dialog when another device is ahead), auto pull on open (≤ 15 s Wi-Fi) and push on close only when Wi-Fi is already up (toggle, default off, NVS `kosync_auto`); position = chapter + percent | 9d26ade |
 
 ## Next
 
@@ -28,7 +29,7 @@ Estimates: app size added / effort in agent sessions. Order is the recommended o
 | Wave | Content | Size | Effort | Status |
 |---|---|---|---|---|
 | D | **First device flash** ("Cài mới toàn phần"), owner checks waves 1–5b-2 on the device (checklist below) | — | owner | todo |
-| 6b | KOSync in the reader: Thêm → Đồng bộ tiến độ, auto on open/close, pull/push, conflict dialog, finer xpath inside a chapter; check TXT xpath with real KOReader; fix caption font size on the settings page | 10–20 KB | 1 | todo |
+| 6c | KOSync polish: finer xpath inside a chapter (port CrossPoint ChapterXPathResolver), check TXT position with real KOReader, compile the default (non-vi) build once, screenshots of the jump/stay dialog | 10–20 KB | 1 | todo |
 | 7 | Notes + quotes: highlight text in a book to save a quote, notes app with Telex, pin a note to the lock screen | 20–30 KB | 1 | todo |
 | 8 | Reading habits: reading streak screen (week, record, month calendar, minute threshold), daily goal, 24-week calendar | 15–25 KB | 1 | todo |
 | 9 | Small UI items: lunar date on the status bar (toggle), show/hide battery %, Telex auto-capitalise after sentence end, paper-edge page frame option | 10–20 KB | 1 | todo |
@@ -53,5 +54,5 @@ Estimates: app size added / effort in agent sessions. Order is the recommended o
 - Wave 5a: each game, Pomodoro across auto-lock and wake, reboot keeps habits/to-do/saved games, partial refresh leaves no ghosting, 16×16 Minesweeper cells tappable.
 - Wave 5b-1: 2048 swipes on the board do not trigger back (back = header arrow or key), Nonogram 10×10 cells (45 px) tappable, Sea Battle 52 px placement cells, the 8-tile hub has no overlap, each new game saved and resumed.
 - Wave 5b-2: status-bar clock and home calendar show Japan time (UTC+9); Settings date editor says "Giờ Nhật Bản · UTC+9" and saving a time keeps the right clock; Pomodoro end vibrates once when "Rung khi chạm" is on and the page is open; Caro "Đi lại" and 2 players; habit month view.
-- Wave 6a: Settings → Mạng & giờ → Đồng bộ KOReader, log in with a real sync.koreader.rocks account, "Kiểm tra đăng nhập" ok/fail, password masked, reboot keeps account.
+- Wave 6a: Settings → Mạng & giờ → Đồng bộ KOReader, log in with a real sync.koreader.rocks account, "Kiểm tra đăng nhập" ok/fail, password masked, reboot keeps account. Wave 6b: read on Kindle KOReader, then Thêm → Đồng bộ tiến độ on the Metalio offers "Chuyển tới"; auto sync on close with Wi-Fi on.
 - Known wording to review: "Chế độ ít bóng ma", "Ghép đôi", "Máy gửi/Máy nhận", "Lấy bìa sách", "Đầu sách", "Kệ sách", "Đèn nền", "Nhiệt màu", "Dòng dẫn đọc", "Cân bằng DC", "Nạp BOOT".
