@@ -30,11 +30,12 @@
 
 #define EDIT_FIELD ((EpdRect){36, 242, 612, 82})
 
-#define HUB_N 12
+#define HUB_N 13
 static const fun_view_t *const s_views[HUB_N] = {&fun_pomodoro_view, &fun_habit_view, &fun_todo_view,
                                                  &fun_sudoku_view, &fun_mines_view, &fun_caro_view, &fun_nonogram_view,
-                                                 &fun_sea_view, &fun_ttt_view, &fun_2048_view, &fun_dice_view, &fun_notes_view};
+                                                 &fun_sea_view, &fun_ttt_view, &fun_2048_view, &fun_dice_view, &fun_notes_view, &fun_streak_view};
 static const fun_view_t *s_view;          /* NULL = hub */
+static bool s_open_streak, s_direct;      /* wave 8: opened from the reader, Back returns there */
 static bool s_editing, s_save_failed;
 static char s_edit_buf[FUN_EDIT_MAX], s_edit_title[48], s_edit_hint[96];
 static ui_text_edit_t s_edit;
@@ -86,13 +87,13 @@ bool g_fun_pomo_loaded;
 
 /* ---------- hub ---------- */
 static const char *const s_names[HUB_N] = {"Pomodoro", "Thói quen", "Việc cần làm", "Sudoku", "Dò mìn", "Cờ caro",
-                                           "Nonogram", "Bắn tàu", "Cờ 3x3", "2048", "Xúc xắc", "Ghi chú"};
+                                           "Nonogram", "Bắn tàu", "Cờ 3x3", "2048", "Xúc xắc", "Ghi chú", "Chuỗi đọc"};
 static const char *const s_details[HUB_N] = {"Hẹn giờ", "Mỗi ngày", "Ghi việc",
                                              "Ba mức, có ghi chú", "9x9 hoặc 16x16", "Năm quân thắng",
-                                             "Tô ô theo số", "Đấu với máy", "Hai mức", "Gộp số", "1 đến 6 viên", "Sổ ghi chú"};
+                                             "Tô ô theo số", "Đấu với máy", "Hai mức", "Gộp số", "1 đến 6 viên", "Sổ ghi chú", "Mục tiêu ngày"};
 /* one row of 3 tools, then the games in rows of 3 (wave 5b-1: 8 games, 3 rows) */
 static EpdRect hub_rect(int i) {
-    if (i < 3 || i == 11) return (EpdRect){36 + (i == 11 ? 3 : i) * 156, 214, 144, 196};   /* wave 7a: 4 tool tiles */
+    if (i < 3 || i >= 11) return (EpdRect){36 + (i < 3 ? i : i - 8) * 125, 214, 114, 196};   /* wave 7a/8: 5 tool tiles */
     return (EpdRect){36 + (i - 3) % 3 * 208, 470 + (i - 3) / 3 * 210, 196, 196};
 }
 static void hub_icon(uint8_t *fb, int i, int cx, int cy) {
@@ -100,6 +101,7 @@ static void hub_icon(uint8_t *fb, int i, int cx, int cy) {
     else if (i == 1) ui_draw_icon(fb, cx, cy, 52, UI_ICON_BOOKMARK_CHECK, 0x20);
     else if (i == 2) ui_draw_icon(fb, cx, cy, 52, UI_ICON_LIST, 0x20);
     else if (i == 11) ui_draw_icon(fb, cx, cy, 52, UI_ICON_FILE, 0x20);
+    else if (i == 12) for (int k = 0; k < 4; ++k) ui_fill_round_rect(fb, (EpdRect){cx - 28 + k * 15, cy + 26 - (14 + k * 12), 11, 14 + k * 12}, 3, 0x20);   /* wave 8: rising bars */
     else if (i == 3) ui_draw_icon(fb, cx, cy, 52, UI_ICON_LAYOUT_GRID, 0x20);
     else if (i == 4) {                                   /* mine: disc with spikes */
         for (int k = 0; k < 4; ++k) {
@@ -221,6 +223,7 @@ app_redraw_t fun_repaint(app_ctx_t *ctx, EpdRect area) {
 static void leave_view(void) { if (s_view && s_view->leave) s_view->leave(); }
 static bool go_back(void) {
     if (s_editing) { close_editor(false); return true; }
+    if (s_view && s_direct) { leave_view(); s_view = NULL; s_direct = false; return false; }   /* false = leave the page, back to the reader */
     if (s_view && s_view->back && s_view->back()) return true;
     if (s_view) { leave_view(); s_view = NULL; return true; }
     return false;
@@ -294,9 +297,11 @@ static bool fun_back_swipe_area(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
 
 extern void fun_pomodoro_load(void);
 static void fun_enter(app_ctx_t *ctx) {
-    s_view = NULL; s_editing = false; s_save_failed = false;
+    s_view = NULL; s_editing = false; s_save_failed = false; s_direct = false;
     fun_pomodoro_load();
+    if (s_open_streak) { s_open_streak = false; s_view = &fun_streak_view; s_direct = true; s_view->enter(); }
 }
+void app_fun_open_streak(int tab) { app_fun_streak_start_tab(tab); s_open_streak = true; }
 static void fun_stop(app_ctx_t *ctx) {
     (void)ctx;
     if (s_editing) { ui_keyboard_end(); s_editing = false; memset(s_edit_buf, 0, sizeof(s_edit_buf)); }

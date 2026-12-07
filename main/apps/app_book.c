@@ -4240,6 +4240,9 @@ static void draw_reader_stats_recent(uint8_t* fb) {
     draw_sheet(fb, top, "最近 30 天");
     epd_draw_line(55, top + 49, 64, top + 58, UI_GRAY_BLACK, fb);
     epd_draw_line(64, top + 58, 73, top + 49, UI_GRAY_BLACK, fb);
+#ifdef KIIKO_VI_PROFILE
+    ui_draw_button(fb, (EpdRect){36, 1116, 612, 64}, "Chuỗi ngày đọc và mục tiêu", false);   // wave 8, tap handled in reader_panel_action
+#endif
     if (!s_recent_days_valid) {
         reader_panel_text_vc(fb, 342, top + 280, 23, "请先完成日期与时间设置", EPD_DRAW_ALIGN_CENTER, false);
         reader_panel_text_vc(fb, 342, top + 326, 18, "完成对时后开始记录每天的阅读时长", EPD_DRAW_ALIGN_CENTER, false);
@@ -8463,6 +8466,17 @@ static app_redraw_t reader_panel_action(app_ctx_t* ctx, uint16_t x, uint16_t y) 
     }
     if (s_reader_panel == READER_PANEL_STATS_RECENT) {
         int top = 584;
+#ifdef KIIKO_VI_PROFILE
+        if (y >= 1108) {                     // wave 8: streak screen lives in the Tiện ích page
+            extern const app_desc_t app_fun;
+            extern void app_fun_open_streak(int tab);
+            flush_ticket_stats();
+            app_fun_open_streak(0);
+            s_reader_panel = READER_PANEL_NONE;
+            ctx->request_app = &app_fun;
+            return APP_REDRAW_NONE;
+        }
+#endif
         if (y < top) s_reader_panel = READER_PANEL_NONE;
         else if (y < top + 112) reader_chapter_jump_begin();
         invalidate_prep();

@@ -11,3 +11,6 @@
 
 bool fun_store_load(const char *name, uint32_t magic, uint16_t version, void *data, size_t len);
 bool fun_store_save(const char *name, uint32_t magic, uint16_t version, const void *data, size_t len);
+/// Same with an explicit directory without a trailing slash (wave 8: `/sdcard/.readpico/stats`).
+bool fun_store_load_in(const char *dir, const char *name, uint32_t magic, uint16_t version, void *data, size_t len);
+bool fun_store_save_in(const char *dir, const char *name, uint32_t magic, uint16_t version, const void *data, size_t len);

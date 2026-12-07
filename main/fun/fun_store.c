@@ -24,21 +24,28 @@ static bool read_file(const char *path, uint32_t magic, uint16_t version, void *
     return ok;
 }
 
-bool fun_store_load(const char *name, uint32_t magic, uint16_t version, void *data, size_t len) {
-    char path[96];
-    snprintf(path, sizeof(path), FUN_DIR "/%s.bin", name);
+bool fun_store_load_in(const char *dir, const char *name, uint32_t magic, uint16_t version, void *data, size_t len) {
+    char path[128];
+    snprintf(path, sizeof(path), "%s/%s.bin", dir, name);
     if (read_file(path, magic, version, data, len)) return true;
-    snprintf(path, sizeof(path), FUN_DIR "/%s.bak", name);
+    snprintf(path, sizeof(path), "%s/%s.bak", dir, name);
     return read_file(path, magic, version, data, len);
 }
 
+bool fun_store_load(const char *name, uint32_t magic, uint16_t version, void *data, size_t len) {
+    return fun_store_load_in(FUN_DIR, name, magic, version, data, len);
+}
 bool fun_store_save(const char *name, uint32_t magic, uint16_t version, const void *data, size_t len) {
-    char path[96], tmp[96], bak[96];
-    snprintf(path, sizeof(path), FUN_DIR "/%s.bin", name);
-    snprintf(tmp, sizeof(tmp), FUN_DIR "/%s.tmp", name);
-    snprintf(bak, sizeof(bak), FUN_DIR "/%s.bak", name);
-    mkdir("/sdcard/.readpico", 0775);
-    mkdir(FUN_DIR, 0775);
+    return fun_store_save_in(FUN_DIR, name, magic, version, data, len);
+}
+
+bool fun_store_save_in(const char *dir, const char *name, uint32_t magic, uint16_t version, const void *data, size_t len) {
+    char path[128], tmp[128], bak[128];
+    snprintf(path, sizeof(path), "%s/%s.bin", dir, name);
+    snprintf(tmp, sizeof(tmp), "%s/%s.tmp", dir, name);
+    snprintf(bak, sizeof(bak), "%s/%s.bak", dir, name);
+    mkdir("/sdcard/.readpico", 0775);          /* only the parent; a host test passes a temp dir that already exists */
+    mkdir(dir, 0775);
     size_t cap = len + FUN_BLOB_HEADER;
     uint8_t *buf = malloc(cap);
     if (!buf) return false;

@@ -25,6 +25,9 @@ extern const fun_view_t fun_pomodoro_view, fun_habit_view, fun_todo_view;
 extern const fun_view_t fun_sudoku_view, fun_mines_view, fun_caro_view;
 extern const fun_view_t fun_nonogram_view, fun_sea_view, fun_ttt_view, fun_2048_view, fun_dice_view;  /* wave 5b-1 */
 extern const fun_view_t fun_notes_view;                                                            /* wave 7a */
+extern const fun_view_t fun_streak_view;                                                           /* wave 8 */
+/// Wave 8: the next entry of the page opens the streak view directly (tab 0 = Chuỗi, 1 = Mục tiêu); Back then leaves the page.
+void app_fun_open_streak(int tab);
 
 #define FUN_EDIT_MAX 640
 #define FUN_W 684
@@ -55,3 +58,4 @@ uint32_t fun_seed(void);
 bool fun_header_action_hit(int x, int y);
 /// Small message line used by views for save errors ("Không lưu được vào thẻ nhớ").
 void fun_note_save(bool ok);
+void app_fun_streak_start_tab(int tab);

@@ -45,8 +45,8 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 | Tìm sách, bộ sưu tập, thư mục, sách mới có bìa | ✓ (upstream) + tìm không dấu (mình) |
 | Nút làm mới kệ / Quét lại | ✓ (upstream) |
 | Nhập sách báo rõ sách đã có | ✓ (upstream) |
-| Màn Chuỗi ngày đọc: tuần này, kỷ lục, lịch tháng, ngưỡng phút | ✗ |
-| Thống kê: phút/ngày, mục tiêu, lịch đọc 24 tuần | ~ (upstream có thống kê đọc, cần đối chiếu) |
+| Màn Chuỗi ngày đọc: tuần này, kỷ lục, lịch tháng, ngưỡng phút | ✓ (mình, wave 8) |
+| Thống kê: phút/ngày, mục tiêu, lịch đọc 24 tuần | ✓ (mình, wave 8; upstream chỉ giữ 32 ngày nên có nhật ký riêng) |
 
 ## 5. Truyền sách, Wi‑Fi, USB
 

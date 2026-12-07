@@ -137,6 +137,9 @@ esp_err_t book_ticket_record(uint32_t day, uint32_t milliseconds, uint32_t turns
         if (err == ESP_OK) err = nvs_commit(h);
     }
     nvs_close(h);
+#ifdef KIIKO_VI_PROFILE
+    if (err == ESP_OK) streak_data_record(day, milliseconds);   // wave 8: own per-day log (the ring above keeps only 32 days)
+#endif
     return err;
 }
 

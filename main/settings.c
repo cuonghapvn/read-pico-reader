@@ -142,7 +142,12 @@ static bool s_home_full_refresh = true;
 static bool s_clock_12h;
 static bool s_low_ghost = true;
 static app_home_component_t s_home_component = APP_HOME_MOON;
-static uint8_t s_home_goal_minutes = 30;
+#ifdef KIIKO_VI_PROFILE
+#define HOME_GOAL_DEFAULT_MIN 20      /* wave 8: the streak screen offers 10/20/30/45/60 and defaults to 20 */
+#else
+#define HOME_GOAL_DEFAULT_MIN 30
+#endif
+static uint8_t s_home_goal_minutes = HOME_GOAL_DEFAULT_MIN;
 static app_main_refresh_mode_t s_main_refresh;
 #if KIIKO_BOARD_METALIO47
 static char s_device_name[64] = "Metalio S31";
@@ -322,7 +327,7 @@ void app_settings_init(void) {
     s_home_component = nvs_get_u8(h, NVS_KEY_HOME_COMPONENT, &raw) == ESP_OK && raw < APP_HOME_COMPONENT_COUNT
         ? (raw == 3 ? APP_HOME_CLOCK : (app_home_component_t)raw) : APP_HOME_MOON;
     raw = 30;
-    s_home_goal_minutes = nvs_get_u8(h, NVS_KEY_HOME_GOAL, &raw) == ESP_OK && raw >= 5 && raw <= 180 && raw % 5 == 0 ? raw : 30;
+    s_home_goal_minutes = nvs_get_u8(h, NVS_KEY_HOME_GOAL, &raw) == ESP_OK && raw >= 5 && raw <= 180 && raw % 5 == 0 ? raw : HOME_GOAL_DEFAULT_MIN;
     raw = 0;
     s_main_refresh = nvs_get_u8(h, NVS_KEY_MAIN_REFRESH, &raw) == ESP_OK && raw <= APP_MAIN_REFRESH_WATER
         ? (app_main_refresh_mode_t)raw : APP_MAIN_REFRESH_NORMAL;

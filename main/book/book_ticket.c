@@ -23,6 +23,9 @@
 #include "book_epub.h"
 #include "book_progress.h"
 #include "book_title.h"
+#ifdef KIIKO_VI_PROFILE
+#include "streak_data.h"
+#endif
 #include "epdiy.h"
 #include "esp_heap_caps.h"
 #include "nvs.h"

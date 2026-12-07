@@ -3,7 +3,7 @@
 Personal Vietnamese firmware for Metalio E-Ink 4 Plus V1.5 (ESP32-S31), built on KiikoRead. Everything new is behind the `vi` profile (`--vi-profile`, on in `hq/build.sh`); the default build stays upstream-equivalent.
 Feature reference: TSM Reader 1.0.18, see `docs/TSM-FEATURES.md` (full inventory with what we have). Research: holdings `docs/rnd/2026-12-06-eink-custom-firmware.md` (decision `rnd:eink-firmware:vi-profile` = a).
 
-App slot budget: 5 MB OTA slot. vi app 4,065,984 B at wave 7b (+2,592 B over 7a), 1,176,896 B free. Keep ≥ 600 KB free; TTS is the only planned item that could break this.
+App slot budget: 5 MB OTA slot. vi app 4,074,112 B at wave 8 (+8,128 B over 7b), 1,168,768 B free. Keep ≥ 600 KB free; TTS is the only planned item that could break this.
 
 ## Done (built and tested on the Mac, not yet on the device)
 
@@ -24,6 +24,7 @@ App slot budget: 5 MB OTA slot. vi app 4,065,984 B at wave 7b (+2,592 B over 7a)
 | 6c | KOSync in-chapter position: `main/kosync/kosync_xpath.c` streams chapter XHTML (~14 KB fixed) to build/resolve `/body/DocFragment[N]/body/.../text().k`, any failure falls back to chapter + percent; TXT stays percent-only until a real KOReader .txt xpointer sample exists; simulator `fake_kosync_server.py` + `seed_kosync.py` (demo account) | 363ea71 |
 | 7a | Notes + quotes (vi profile): `main/notes/` store (`notes.bin`, `quotes.bin` on TF `/.readpico/notes/`, 200 items each, note 2047 B, quote 1023 B, checksum + `.bak`), reader toolbar "Trích" = sentence picker (upstream has no text selection), hub tile "Ghi chú" (tabs Ghi chú / Trích dẫn, Telex editor, delete confirm, "Mở sách" jump); test `tools/notes_host_test.py` | b8835c9 |
 | 7b | Pin to the lock screen: lock style 4 "Ghi chú ghim" (5th card on Settings › Kiểu màn hình khóa, cards now 110 px), `lock_note.c` draws the pinned note or quote (author · title · chapter) large in a frame, 46→26 px by length, placeholder card when nothing is pinned; notes detail button "Ghim lên màn khóa" / "Bỏ ghim" (one pinned item over both lists, `note_pin_*` in `notes_store.c`; one-item copy `pinned.bin` so sleep reads one small file, no card scan); sentence-picker rows centred vertically; tests in `tools/notes_host_test.py` | 92b2f94 |
+| 8 | Reading habits: hub tile "Chuỗi đọc" (`apps/app_fun_streak.c`), also a button "Chuỗi ngày đọc và mục tiêu" on the reader sheet Thống kê › 30 ngày. Tab "Chuỗi": current + record streak, this week in minutes (CN..T7, Sunday first like the home calendar), month calendar with counting days filled and < > for older months, minute threshold 1/5/10/15/30 (default 5). Tab "Mục tiêu": today against the daily goal, goal choices 10/20/30/45/60 (default 20 under the vi profile), 24-week heat map in 4 greys. Upstream keeps only a 32-day ring in NVS (`reading_ms`), too short for a record or 24 weeks, so `main/fun/streak.c` keeps its own per-day seconds for 6 years on TF `/.readpico/stats/days.bin` (+ `.bak`, FNV frame), fed from `book_ticket_record()` and merged with the ring by max (a lost write is repaired for 32 days). The goal is upstream home goal (home ring), one goal not two. Test `tools/streak_host_test.py`, simulator seed `tools/simulator/seed_streak.py` | todo-commit |
 
 ## Next
 
@@ -33,7 +34,6 @@ Estimates: app size added / effort in agent sessions. Order is the recommended o
 |---|---|---|---|---|
 | D | **First device flash** ("Cài mới toàn phần"), owner checks waves 1–5b-2 on the device (checklist below) | — | owner | todo |
 | 6d | Leftovers: compile the default (non-vi) build once (owner runs `build_firmware.py`, hook blocks agents), TXT xpointer from a real KOReader sample, move XHTML streaming off the UI thread if the device shows lag | — | small | todo |
-| 8 | Reading habits: reading streak screen (week, record, month calendar, minute threshold), daily goal, 24-week calendar | 15–25 KB | 1 | todo |
 | 9 | Small UI items: lunar date on the status bar (toggle), show/hide battery %, Telex auto-capitalise after sentence end, paper-edge page frame option | 10–20 KB | 1 | todo |
 | 10 | Own OTA channel: manifest + signed/SHA-checked images hosted by us, Settings → Cập nhật hệ thống points to it, retries when Wi-Fi just came up. **Needs owner approval** (hosting) | ~0 | 1–2 + infra | todo |
 
@@ -58,4 +58,5 @@ Estimates: app size added / effort in agent sessions. Order is the recommended o
 - Wave 5b-2: status-bar clock and home calendar show Japan time (UTC+9); Settings date editor says "Giờ Nhật Bản · UTC+9" and saving a time keeps the right clock; Pomodoro end vibrates once when "Rung khi chạm" is on and the page is open; Caro "Đi lại" and 2 players; habit month view.
 - Wave 6a: Settings → Mạng & giờ → Đồng bộ KOReader, log in with a real sync.koreader.rocks account, "Kiểm tra đăng nhập" ok/fail, password masked, reboot keeps account. Wave 6b: read on Kindle KOReader, then Thêm → Đồng bộ tiến độ on the Metalio offers "Chuyển tới"; auto sync on close with Wi-Fi on.
 - Wave 7a/7b: reader toolbar Trích → pick sentences → save → Ghi chú › Trích dẫn, "Mở sách" jumps back, one-line picker rows centred; Ghi chú: Telex typing, edit, delete; pin a note then a quote (the first unpins), Settings › Kiểu màn hình khóa › Ghi chú ghim, power-key lock shows the pinned text (long note ends with …), unpin shows the placeholder, lock with a PIN still shows the pinned text behind the keypad, reboot keeps the pin.
+- Wave 8: reading a few minutes then Tiện ích › Chuỗi đọc shows today's minutes and the streak; the goal chip changes the home ring too; across 00:00 Japan time a session splits into two days; reboot keeps history (TF `.readpico/stats/days.bin`), without a TF card history is rebuilt only for 32 days; reader Thống kê › 30 ngày › "Chuỗi ngày đọc và mục tiêu" opens the screen and Back returns to the book; month < > and threshold chips respond; heat map readable on the panel (4 greys distinct).
 - Known wording to review: "Chế độ ít bóng ma", "Ghép đôi", "Máy gửi/Máy nhận", "Lấy bìa sách", "Đầu sách", "Kệ sách", "Đèn nền", "Nhiệt màu", "Dòng dẫn đọc", "Cân bằng DC", "Nạp BOOT".
