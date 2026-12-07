@@ -3,7 +3,7 @@
 Personal Vietnamese firmware for Metalio E-Ink 4 Plus V1.5 (ESP32-S31), built on KiikoRead. Everything new is behind the `vi` profile (`--vi-profile`, on in `hq/build.sh`); the default build stays upstream-equivalent.
 Feature reference: TSM Reader 1.0.18, see `docs/TSM-FEATURES.md` (full inventory with what we have). Research: holdings `docs/rnd/2026-12-06-eink-custom-firmware.md` (decision `rnd:eink-firmware:vi-profile` = a).
 
-App slot budget: 5 MB OTA slot. vi app 4,045,232 B at wave 6b (+10,928 B over 6a), 1,197,648 B free. Keep ≥ 600 KB free; TTS is the only planned item that could break this.
+App slot budget: 5 MB OTA slot. vi app 4,050,704 B at wave 6c (+5,472 B over 6b), 1,192,176 B free. Keep ≥ 600 KB free; TTS is the only planned item that could break this.
 
 ## Done (built and tested on the Mac, not yet on the device)
 
@@ -21,6 +21,7 @@ App slot budget: 5 MB OTA slot. vi app 4,045,232 B at wave 6b (+10,928 B over 6a
 | 5b-2 | Fixes: Caro 2 players + "Đi lại" (16-move history in the save), Minesweeper hold-to-flag (`ms_press`), Pomodoro presets 25/5 + 50/10 + custom, seven-segment big digits, sessions today, end-of-phase vibration (S31 has no buzzer), habit month view (64-day history, last 7 days editable), **local time UTC+9 for the vi profile** in one place `main/app/local_time.h` (status bar, home clock/calendar, date editor, reading stats day, fun tools; RTC stays UTC), simulator seed `tools/simulator/seed_fun.py` + screenshots | 76ec5a2 |
 | 6a | KOSync core in `main/kosync/` (KOReader partial-MD5 / filename doc id, `/users/auth`, `/syncs/progress` get/put, chapter + percent mapping; port of CrossPoint KOReaderSync, MIT), credentials in NVS `kosync_v1` (md5 key only), key sent only over https or http to private IPs, Settings → Mạng & giờ → "Đồng bộ KOReader" page; test `tools/kosync_host_test.py` | 94923be |
 | 6b | KOSync in the reader: toolbar "Thêm" sheet → "Đồng bộ tiến độ" (pull, push when ahead, "Chuyển tới / Ở lại" dialog when another device is ahead), auto pull on open (≤ 15 s Wi-Fi) and push on close only when Wi-Fi is already up (toggle, default off, NVS `kosync_auto`); position = chapter + percent | 9d26ade |
+| 6c | KOSync in-chapter position: `main/kosync/kosync_xpath.c` streams chapter XHTML (~14 KB fixed) to build/resolve `/body/DocFragment[N]/body/.../text().k`, any failure falls back to chapter + percent; TXT stays percent-only until a real KOReader .txt xpointer sample exists; simulator `fake_kosync_server.py` + `seed_kosync.py` (demo account) | 363ea71 |
 
 ## Next
 
@@ -29,7 +30,7 @@ Estimates: app size added / effort in agent sessions. Order is the recommended o
 | Wave | Content | Size | Effort | Status |
 |---|---|---|---|---|
 | D | **First device flash** ("Cài mới toàn phần"), owner checks waves 1–5b-2 on the device (checklist below) | — | owner | todo |
-| 6c | KOSync polish: finer xpath inside a chapter (port CrossPoint ChapterXPathResolver), check TXT position with real KOReader, compile the default (non-vi) build once, screenshots of the jump/stay dialog | 10–20 KB | 1 | todo |
+| 6d | Leftovers: compile the default (non-vi) build once (owner runs `build_firmware.py`, hook blocks agents), TXT xpointer from a real KOReader sample, move XHTML streaming off the UI thread if the device shows lag | — | small | todo |
 | 7 | Notes + quotes: highlight text in a book to save a quote, notes app with Telex, pin a note to the lock screen | 20–30 KB | 1 | todo |
 | 8 | Reading habits: reading streak screen (week, record, month calendar, minute threshold), daily goal, 24-week calendar | 15–25 KB | 1 | todo |
 | 9 | Small UI items: lunar date on the status bar (toggle), show/hide battery %, Telex auto-capitalise after sentence end, paper-edge page frame option | 10–20 KB | 1 | todo |
