@@ -26,6 +26,16 @@
 #include <string.h>
 #include <strings.h>
 #include <time.h>
+#if KIIKO_VI_PROFILE
+#include "ui_locale.h"
+#include "ota_vi.h"
+/* vi profile: this file talks to our own private channel only (Bearer token, signed manifest); the KiikoRead feed is not used. */
+#define DOWNLOAD_RETRIES 8
+static char s_vi_auth[OTA_VI_TOKEN_MAX + 8];   /* "Bearer <token>", wiped when the worker ends */
+static char s_vi_base[OTA_VI_URL_MAX + 1];
+#else
+#define DOWNLOAD_RETRIES 3
+#endif
 
 static SemaphoreHandle_t s_mutex, s_done;
 static pico_update_status_t *s_status;
@@ -77,6 +87,9 @@ static esp_err_t flash_finish(esp_ota_handle_t handle, bool aborting) {
     return error;
 }
 static void state(pico_update_state_t value, const char *message) {
+#if KIIKO_VI_PROFILE
+    message = ui_tr(message);   /* the catalog only translates literals in flash, so translate before the text is copied to RAM */
+#endif
     xSemaphoreTake(s_mutex, portMAX_DELAY);
     s_status->state = value;
     snprintf(s_status->message, sizeof(s_status->message), "%s", message);
@@ -167,6 +180,9 @@ static esp_http_client_handle_t open_http_range(const char *url, uint32_t offset
     esp_http_client_set_header(client, "User-Agent", PICO_OTA_CAPABILITY);
     esp_http_client_set_header(client, "Accept-Encoding", "identity");
     esp_http_client_set_header(client, "Cache-Control", "no-cache");
+#if KIIKO_VI_PROFILE
+    if (!s_vi_auth[0] || esp_http_client_set_header(client, "Authorization", s_vi_auth) != ESP_OK) goto fail;
+#endif
     if (offset) {
         char value[48]; snprintf(value, sizeof(value), "bytes=%lu-", (unsigned long)offset);
         if (esp_http_client_set_header(client, "Range", value) != ESP_OK) goto fail;
@@ -211,6 +227,76 @@ static int read_chunk(esp_http_client_handle_t client, uint8_t *buffer, int cap,
     }
     return -1;
 }
+#if KIIKO_VI_PROFILE
+// Fetch one small channel file; up to 8 tries with growing pauses because Wi-Fi may have just come up.
+// Returns 0 ok, 1 network/server failure, 2 auth refused (401/403, never retried), 3 not found (404, never retried).
+static int vi_fetch(const char *url, char *buf, size_t cap, size_t *got) {
+    for (int attempt = 0; attempt < 8 && !atomic_load(&s_cancel); ++attempt) {
+        if (attempt) vTaskDelay(pdMS_TO_TICKS(attempt < 7 ? 500 * attempt : 3500));
+        if (!wait_network()) continue;
+        int code = -1; int64_t length = -1;
+        esp_http_client_handle_t client = open_http(url, &code, &length);
+        if (!client) continue;
+        if (code == 401 || code == 403 || code == 404) { esp_http_client_cleanup(client); return code == 404 ? 3 : 2; }
+        if (code != 200 || length > (int64_t)cap) { esp_http_client_cleanup(client); continue; }
+        size_t received = 0;
+        int64_t idle = esp_timer_get_time() + 30000000;
+        int n = -1;
+        while (received < cap && (n = read_chunk(client, (uint8_t *)buf + received, (int)(cap - received), &idle)) > 0) received += n;
+        bool complete = esp_http_client_is_complete_data_received(client);
+        esp_http_client_cleanup(client);
+        if (n >= 0 && complete) { *got = received; return 0; }
+    }
+    return 1;
+}
+static bool vi_auth_load(void) {
+    ota_vi_channel_t *ch = heap_caps_calloc(1, sizeof(*ch), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    bool ok = ch && ota_vi_channel_load(ch) && snprintf(s_vi_auth, sizeof(s_vi_auth), "Bearer %s", ch->token) > 7;
+    if (ok) snprintf(s_vi_base, sizeof(s_vi_base), "%s", ch->url);
+    if (ch) { memset(ch, 0, sizeof(*ch)); heap_caps_free(ch); }
+    if (!ok) { memset(s_vi_auth, 0, sizeof(s_vi_auth)); state(PICO_UPDATE_FAILED, "Chưa có kênh cập nhật. Hãy nhập kênh từ thẻ nhớ"); }
+    return ok;
+}
+static const char *vi_fetch_text(int rc) {
+    return rc == 2 ? "Máy chủ từ chối mã truy cập. Nhập lại kênh từ thẻ nhớ" :
+           rc == 3 ? "Kênh chưa có bản cập nhật nào" : "Không kết nối được máy chủ cập nhật. Thử lại sau";
+}
+static bool check_feed(void) {
+    char *json = heap_caps_malloc(OTA_VI_MANIFEST_MAX, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    pico_release_t *release = heap_caps_calloc(1, sizeof(*release), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    ota_vi_manifest_t *m = heap_caps_calloc(1, sizeof(*m), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!json || !release || !m) { state(PICO_UPDATE_FAILED, "内存不足，请退出传书后重试"); goto failed; }
+    char url[OTA_VI_URL_MAX + 32], sig[160];
+    size_t json_len = 0, sig_len = 0;
+    int rc = ota_vi_join(s_vi_base, "manifest.json", url, sizeof(url)) ? vi_fetch(url, json, OTA_VI_MANIFEST_MAX, &json_len) : 1;
+    if (!rc) rc = ota_vi_join(s_vi_base, "manifest.sig", url, sizeof(url)) ? vi_fetch(url, sig, sizeof(sig), &sig_len) : 1;
+    if (rc) { if (!atomic_load(&s_cancel)) state(PICO_UPDATE_FAILED, vi_fetch_text(rc)); goto failed; }
+    // Signature first: nothing from an unsigned manifest is parsed or shown.
+    ota_vi_err_t err = ota_vi_verify(ota_vi_pubkey(), (const uint8_t *)json, json_len, sig, sig_len, ota_vi_psa_verify);
+    bool newer = false;
+    if (err == OTA_VI_OK) err = ota_vi_manifest_parse(json, json_len, m);
+    if (err == OTA_VI_OK) err = ota_vi_decide(m, ota_vi_build(), &newer);
+    if (err != OTA_VI_OK) { state(PICO_UPDATE_FAILED, ota_vi_err_text(err)); goto failed; }
+    if (!layout_valid()) { state(PICO_UPDATE_FAILED, "基础包不兼容，请先通过官网完整刷机"); goto failed; }
+    snprintf(release->version, sizeof(release->version), "%s", m->version);
+    snprintf(release->project, sizeof(release->project), "%s", esp_app_get_description()->project_name);
+    snprintf(release->board, sizeof(release->board), "%s", PICO_OTA_BOARD);
+    snprintf(release->layout, sizeof(release->layout), "%s", PICO_OTA_LAYOUT);
+    snprintf(release->sha256, sizeof(release->sha256), "%s", m->sha256);
+    snprintf(release->notes, sizeof(release->notes), "%s", m->notes);
+    release->size = m->size; release->build = m->build;
+    if (!ota_vi_join(s_vi_base, m->path, release->url, sizeof(release->url))) { state(PICO_UPDATE_FAILED, ota_vi_err_text(OTA_VI_E_FORMAT)); goto failed; }
+    xSemaphoreTake(s_mutex, portMAX_DELAY);
+    memcpy(&s_status->release, release, sizeof(*release));
+    xSemaphoreGive(s_mutex);
+    state(newer ? PICO_UPDATE_AVAILABLE : PICO_UPDATE_LATEST, newer ? "Có bản mới, có thể cập nhật" : "Đã mới nhất");
+    heap_caps_free(json); heap_caps_free(release); heap_caps_free(m);
+    return true;
+failed:
+    heap_caps_free(json); heap_caps_free(release); heap_caps_free(m);
+    return false;
+}
+#else
 static bool check_feed(void) {
     char *json = heap_caps_malloc(8193, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     pico_release_t *release = heap_caps_calloc(1, sizeof(*release), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -257,6 +343,7 @@ failed:
     heap_caps_free(json); heap_caps_free(release);
     return false;
 }
+#endif
 static bool header_valid(const uint8_t *data, const pico_release_t *release) {
     const esp_image_header_t *header = (const esp_image_header_t *)data;
     const esp_app_desc_t *desc = (const esp_app_desc_t *)(data + sizeof(*header) + sizeof(esp_image_segment_header_t));
@@ -276,6 +363,14 @@ static bool download(void) {
     if (!layout_valid() || !target || target == esp_ota_get_running_partition() || release->size > target->size) {
         state(PICO_UPDATE_FAILED, "基础包不兼容，请通过官网完整刷机"); goto failed;
     }
+#if KIIKO_VI_PROFILE
+    // vi profile: one URL inside our own channel (checked against the stored base); the Bearer header is added in open_http_range.
+    char download_urls[2][256];
+    size_t base_len = strlen(s_vi_base);
+    if (!base_len || strncmp(release->url, s_vi_base, base_len) || release->url[base_len] != '/' || strlen(release->url) >= sizeof(download_urls[0])) goto failed;
+    memcpy(download_urls[0], release->url, strlen(release->url) + 1);
+    memcpy(download_urls[1], download_urls[0], strlen(release->url) + 1);
+#else
     // 两个允许的 HTTPS 源使用同一固定文件名和 SHA，连接失败才切换备用源。
     // Both trusted HTTPS origins use the same immutable name/hash; switch only after connection failure.
     static const char *const origins[] = {"https://wegooo-cell.github.io/read-pico-reader/", "https://kiikoread.com/"};
@@ -286,6 +381,7 @@ static bool download(void) {
         int size = snprintf(download_urls[source], sizeof(download_urls[source]), "%s%s", origins[source], filename + 1);
         if (size < 0 || (size_t)size >= sizeof(download_urls[source])) goto failed;
     }
+#endif
     unsigned download_source = 0;
     int code = -1; int64_t length = -1;
     esp_http_client_handle_t client = NULL;
@@ -305,7 +401,7 @@ static bool download(void) {
             if (wait_network()) client = open_http_range(download_urls[download_source], total, &range, &code, &length);
             if (!client) {
                 download_source = 1;
-                if (atomic_load(&s_cancel) || retries++ >= 3) { error = ESP_FAIL; break; }
+                if (atomic_load(&s_cancel) || retries++ >= DOWNLOAD_RETRIES) { error = ESP_FAIL; break; }
                 vTaskDelay(pdMS_TO_TICKS(250 * retries)); continue;
             }
             // 续传必须严格匹配起点与全文件长度；最终仍验证整本镜像的 SHA256。
@@ -324,7 +420,7 @@ static bool download(void) {
             if (n == 0 && complete && total == release->size) break;
             complete = false;
             download_source = 1;
-            if (total >= release->size || atomic_load(&s_cancel) || retries++ >= 3) { error = ESP_FAIL; break; }
+            if (total >= release->size || atomic_load(&s_cancel) || retries++ >= DOWNLOAD_RETRIES) { error = ESP_FAIL; break; }
             vTaskDelay(pdMS_TO_TICKS(250 * retries));
             continue;
         }
@@ -385,10 +481,16 @@ static void worker(void *unused) {
         restore_ps = esp_wifi_get_ps(&previous_ps) == ESP_OK && esp_wifi_set_ps(WIFI_PS_NONE) == ESP_OK;
         if (!memory_available(32768, 8192, 262144))
             state(PICO_UPDATE_FAILED, "内存不足，请退出传书后重试");
+#if KIIKO_VI_PROFILE
+        else if (!vi_auth_load()) { /* state already set */ }
+#endif
         else if (s_download) (void)download(); else (void)check_feed();
     }
     if (restore_ps) (void)esp_wifi_set_ps(previous_ps);
     if (owned) read_pico_transfer_stop();
+#if KIIKO_VI_PROFILE
+    memset(s_vi_auth, 0, sizeof(s_vi_auth)); memset(s_vi_base, 0, sizeof(s_vi_base));
+#endif
     if (atomic_load(&s_cancel)) state(PICO_UPDATE_CANCELLED, "已取消，当前版本保持不变");
     xSemaphoreTake(s_mutex, portMAX_DELAY); s_status->busy = false; ++s_status->revision; xSemaphoreGive(s_mutex);
     xSemaphoreGive(s_done);

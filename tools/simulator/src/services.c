@@ -16,6 +16,7 @@
 #include "ota_online.h"
 #include "ota_update.h"
 #include "app.h"
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <sys/statvfs.h>
@@ -84,7 +85,20 @@ bool read_pico_transfer_wifi_backup_valid(const read_pico_transfer_wifi_backup_t
 static bool checked;
 int pico_online_check(void){checked=true;return ESP_ERR_NOT_SUPPORTED;}int pico_online_download(void){return ESP_ERR_NOT_SUPPORTED;}int pico_online_commit(void){return ESP_ERR_NOT_SUPPORTED;}
 bool pico_online_busy(void){return false;}void pico_online_cancel_join(void){}
-void pico_online_get_status(pico_update_status_t*s){memset(s,0,sizeof(*s));s->state=checked?PICO_UPDATE_FAILED:PICO_UPDATE_IDLE;snprintf(s->message,sizeof(s->message),"模拟器尚未接入联网升级");}
+/* Wave 10a screenshots: PICO_SIM_OTA_STATE = available|latest|failed|downloading drives the update page; unset = old stub. */
+void pico_online_get_status(pico_update_status_t*s){memset(s,0,sizeof(*s));s->state=checked?PICO_UPDATE_FAILED:PICO_UPDATE_IDLE;snprintf(s->message,sizeof(s->message),"模拟器尚未接入联网升级");
+  const char*e=getenv("PICO_SIM_OTA_STATE");if(!e)return;s->message[0]=0;
+  if(!strcmp(e,"available")){s->state=PICO_UPDATE_AVAILABLE;snprintf(s->release.version,sizeof(s->release.version),"0.3.3-rc119");s->release.build=2612091200u;s->release.size=4100000;
+    snprintf(s->release.notes,sizeof(s->release.notes),"Thêm kênh cập nhật riêng; sửa lịch âm trên thanh trạng thái;\nTự thử lại 8 lần khi Wi-Fi vừa bật");snprintf(s->message,sizeof(s->message),"Có bản mới, có thể cập nhật");}
+  else if(!strcmp(e,"latest")){s->state=PICO_UPDATE_LATEST;snprintf(s->message,sizeof(s->message),"Đã mới nhất");}
+  else if(!strcmp(e,"failed")){s->state=PICO_UPDATE_FAILED;snprintf(s->message,sizeof(s->message),"Máy chủ từ chối mã truy cập. Nhập lại kênh từ thẻ nhớ");}
+  else if(!strcmp(e,"downloading")){s->state=PICO_UPDATE_DOWNLOADING;s->busy=true;s->release.size=4100000;s->received=1845000;snprintf(s->message,sizeof(s->message),"Đang tải. Mất kết nối ngắn sẽ tự nối lại");}
+}
+#include "ota_vi.h"
+bool ota_vi_channel_configured(void){const char*e=getenv("PICO_SIM_OTA");return e&&strcmp(e,"none");}
+bool ota_vi_channel_host(char*o,size_t n){if(!ota_vi_channel_configured()){if(n)o[0]=0;return false;}snprintf(o,n,"lab-eink-ota.example.workers.dev");return true;}
+uint32_t ota_vi_build(void){return 2612081530u;}
+bool ota_vi_import_card(char*m,size_t n){snprintf(m,n,"Không thấy tệp .readpico/ota.txt trên thẻ nhớ");return false;}
 int pico_ota_inspect(const char*p,pico_ota_info_t*i){memset(i,0,sizeof(*i));snprintf(i->current_version,sizeof(i->current_version),"0.3.3-rc97");snprintf(i->message,sizeof(i->message),"模拟器暂不运行设备BIN");return ESP_ERR_NOT_SUPPORTED;}
 int pico_ota_install(const char*p,char*m,size_t n){snprintf(m,n,"请在真实Pico设备上升级");return ESP_ERR_NOT_SUPPORTED;}
 void ble_pt_reset_failure(void){}int ble_pt_stop(uint32_t n){return 0;}bool ble_pt_running(void){return false;}

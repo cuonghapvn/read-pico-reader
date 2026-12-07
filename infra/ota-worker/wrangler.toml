@@ -1,0 +1,10 @@
+# Deploy config for the private OTA channel (wave 10a: code only, nothing created yet).
+# Project rule: with a Wrangler config in the project, use wrangler (not the cf CLI) for this directory.
+name = "lab-eink-ota"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true          # https://lab-eink-ota.<account>.workers.dev ; every route needs the bearer token. Use a custom domain later if wanted.
+
+[[r2_buckets]]
+binding = "OTA"
+bucket_name = "lab-eink-ota"

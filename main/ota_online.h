@@ -37,6 +37,9 @@ typedef struct {
     char version[33], project[33], board[24], layout[32], minimum_base_version[33];
     char url[256], sha256[65], notes[384];
     uint32_t size;
+#if KIIKO_VI_PROFILE
+    uint32_t build;   /* vi profile: manifest build number (own OTA channel, ota_vi/) */
+#endif
 } pico_release_t;
 typedef struct {
     pico_update_state_t state;

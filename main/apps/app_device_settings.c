@@ -120,6 +120,9 @@
 #include "book_cover.h"
 #include "ota_update.h"
 #include "ota_online.h"
+#if KIIKO_VI_PROFILE
+#include "ota_vi.h"
+#endif
 #include "esp_app_desc.h"
 #include "esp_attr.h"
 #include "esp_system.h"
@@ -370,8 +373,12 @@ static void upgrade_schedule(bool downloading, uint32_t now) {
     s_update.state = downloading ? PICO_UPDATE_DOWNLOADING : PICO_UPDATE_CHECKING;
     s_update.busy = true;
     s_update.received = 0;
+#if KIIKO_VI_PROFILE
+    snprintf(s_update.message, sizeof(s_update.message), "%s", ui_tr(downloading ? "正在下载，短暂断网会自动重连" : "正在连接并检查更新"));
+#else
     snprintf(s_update.message, sizeof(s_update.message), "%s", downloading
         ? "正在下载，短暂断网会自动重连" : "正在连接并检查更新");
+#endif
     s_upgrade_offer_pending = !downloading;
     upgrade_remember(now);
 }
@@ -387,7 +394,7 @@ static app_redraw_t upgrade_start_pending(void) {
     s_update.busy = false;
     if (s_update.state != PICO_UPDATE_FAILED) s_update.message[0] = 0;
     s_update.state = PICO_UPDATE_FAILED;
-    if (!s_update.message[0]) snprintf(s_update.message, sizeof(s_update.message), "无法开始升级，请退出传书后重试");
+    if (!s_update.message[0]) snprintf(s_update.message, sizeof(s_update.message), "%s", ui_tr("无法开始升级，请退出传书后重试"));
     snprintf(s_upgrade_notice, sizeof(s_upgrade_notice), "%s", s_update.message);
     return APP_REDRAW_PAGE;
 }
@@ -1777,11 +1784,21 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
         settings_card(fb, (EpdRect){36, 202, 612, 120}, 22, UI_GRAY_WHITE, 0x70);
         ui_text(fb, 60, 224, 22, "当前版本", EPD_DRAW_ALIGN_LEFT, false);
         ui_text(fb, 60, 264, 29, esp_app_get_description()->version, EPD_DRAW_ALIGN_LEFT, false);
+#if KIIKO_VI_PROFILE
+        { char build[32]; snprintf(build, sizeof(build), "Build %lu", (unsigned long)ota_vi_build()); ui_text(fb, 624, 270, 22, build, EPD_DRAW_ALIGN_RIGHT, false); }
+#endif
         if (s_upgrade_confirm) {
             settings_card(fb, (EpdRect){36, 356, 612, s_upgrade_online ? 574 : 344}, 22, UI_GRAY_WHITE, 0x70);
             ui_text_fixed(fb, 60, 383, 31, s_upgrade_online ? "发现新版本" : "确认 TF 卡升级", EPD_DRAW_ALIGN_LEFT, false);
+#if KIIKO_VI_PROFILE
+            char offered[64];
+            snprintf(offered, sizeof(offered), "%s · Build %lu", s_update.release.version, (unsigned long)s_update.release.build);
+            ui_text_fixed(fb, 60, 447, 28, s_upgrade_online ? offered : s_local_update.candidate_version,
+                    EPD_DRAW_ALIGN_LEFT, false);
+#else
             ui_text_fixed(fb, 60, 447, 28, s_upgrade_online ? s_update.release.version : s_local_update.candidate_version,
                     EPD_DRAW_ALIGN_LEFT, false);
+#endif
             if (s_upgrade_online) {
                 ui_text_fixed(fb, 60, 494, 26, "本次更新", EPD_DRAW_ALIGN_LEFT, false);
                 draw_upgrade_notes(fb);
@@ -1795,7 +1812,12 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
             ui_text(fb, 60, 383, 29, "联网 OTA", EPD_DRAW_ALIGN_LEFT, false);
             char detail[96];
 #if KIIKO_BOARD_METALIO47
+#if KIIKO_VI_PROFILE
+            snprintf(detail, sizeof(detail), "%s", s_update.message[0] ? s_update.message : ota_vi_channel_configured() ?
+                     "Kết nối Wi-Fi để kiểm tra bản mới từ kênh riêng" : "Chưa có kênh. Hãy nhập kênh từ thẻ nhớ");
+#else
             snprintf(detail, sizeof(detail), "%s", s_update.message[0] ? s_update.message : "连接 WiFi，优先检查 GitHub 新版本");
+#endif
 #else
             snprintf(detail, sizeof(detail), "%s", s_update.message[0] ? s_update.message : "连接 WiFi，检查官网发布的新版本");
 #endif
@@ -1803,6 +1825,15 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
             ui_text(fb, 60, 436, 21, detail, EPD_DRAW_ALIGN_LEFT, false);
             if (s_update.state == PICO_UPDATE_AVAILABLE)
                 ui_text(fb, 60, 477, 24, s_update.release.version, EPD_DRAW_ALIGN_LEFT, false);
+#if KIIKO_VI_PROFILE
+            else if (s_update.state != PICO_UPDATE_DOWNLOADING) {
+                char host[OTA_VI_URL_MAX + 1], line[OTA_VI_URL_MAX + 24];
+                if (ota_vi_channel_host(host, sizeof(host))) snprintf(line, sizeof(line), "Kênh: %s", host);
+                else snprintf(line, sizeof(line), "Kênh: chưa cấu hình");
+                fit_value(line, 540);
+                ui_text(fb, 60, 483, 21, line, EPD_DRAW_ALIGN_LEFT, false);
+            }
+#endif
             if (s_update.state == PICO_UPDATE_DOWNLOADING) draw_upgrade_progress(fb);
             ui_draw_button(fb, (EpdRect){60, 550, 564, 62}, s_update.busy ? "取消联网更新" :
                 s_update.state == PICO_UPDATE_AVAILABLE ? "开始更新" : "检查更新", s_update.state == PICO_UPDATE_AVAILABLE);
@@ -1814,8 +1845,13 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
 #else
             ui_text(fb, 60, 786, 21, s_local_update.ready ? s_local_update.candidate_version : "把官网升级包放入 TF 卡根目录", EPD_DRAW_ALIGN_LEFT, false);
 #endif
+#if KIIKO_VI_PROFILE
+            ui_draw_button(fb, (EpdRect){60, 840, 276, 62}, s_local_pending ? "Đang cài…" : s_local_update.ready ? "Cài từ thẻ" : "Quét thẻ", s_local_update.ready);
+            ui_draw_button(fb, (EpdRect){348, 840, 276, 62}, "Nhập kênh", false);
+#else
             ui_draw_button(fb, (EpdRect){60, 840, 564, 62}, s_local_pending ? "正在安装，请勿断电" :
                 s_local_update.ready ? "安装 TF 卡升级包" : "重新检查 TF 卡", s_local_update.ready);
+#endif
         }
         if (s_upgrade_notice[0]) ui_text(fb, 48, 957, 21, s_upgrade_notice, EPD_DRAW_ALIGN_LEFT, false);
         ui_text(fb, 48, 1010, 20, "首次安装或修复，请通过官网完整刷机", EPD_DRAW_ALIGN_LEFT, false);
@@ -2948,6 +2984,12 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
             return APP_REDRAW_PAGE;
         }
         if (y >= 840 && y < 902 && !s_update.busy) {
+#if KIIKO_VI_PROFILE
+            if (ev->x0 >= 348) {   /* right half: import the channel (url + token) from /.readpico/ota.txt */
+                (void)ota_vi_import_card(s_upgrade_notice, sizeof(s_upgrade_notice));
+                return APP_REDRAW_PAGE;
+            }
+#endif
             (void)pico_ota_inspect(PICO_OTA_UPDATE_PATH, &s_local_update);
             if (s_local_update.ready) { s_upgrade_confirm = true; s_upgrade_online = false; }
             else snprintf(s_upgrade_notice, sizeof(s_upgrade_notice), "%s", s_local_update.message);

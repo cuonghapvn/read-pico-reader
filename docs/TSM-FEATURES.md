@@ -143,7 +143,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 | Cài đặt dạng tab (nhanh, bàn phím, trang đọc) | ~ (upstream) |
 | Sao lưu cài đặt ra thẻ | ✓ (upstream) |
 | Ghi log khởi động lại bất thường `.metalio_s31/recovery.log` | ~ (upstream có ghi crash RTC) |
-| Cập nhật qua Wi‑Fi từ trang bản Việt; thử lại 8 lần; tự dọn RAM | ✗ (upstream OTA trỏ về KiikoRead, mình chưa có kênh riêng) |
+| Cập nhật qua Wi‑Fi từ trang bản Việt; thử lại 8 lần; tự dọn RAM | ~ (10a: kênh riêng ký số, thử lại 8 lần; chờ triển khai 10b) |
 | Cập nhật qua thẻ TF `Metalio-S31-update.bin` | ✓ (upstream) |
 | Nạp qua web (esptool-js): Cập nhật ứng dụng / Cài mới toàn phần | ✗ (mình nạp bằng esptool trên Mac) |
 | Khôi phục cổng USB trong Cài đặt | ✓ (upstream) |

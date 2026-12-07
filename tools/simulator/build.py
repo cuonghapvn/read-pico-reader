@@ -38,7 +38,7 @@ def source_for(name):
  if name=='apps/app_book.c':return r/'src/book_preview.c',f/'main/apps'
  override=f/'boards'/board/'src'/rel
  return (override if override.exists() else f/rel),(f/rel).parent
-incs=[r/'shim',f/'main']+[f/'main'/d for d in ['app','apps','ui','font','book','factory','opds','fun','kosync','notes']]+sorted((f/'components').glob('*/include'))+[f/'components/kiiko_locale']
+incs=[r/'shim',f/'main']+[f/'main'/d for d in ['app','apps','ui','font','book','factory','opds','fun','kosync','notes','ota_vi']]+sorted((f/'components').glob('*/include'))+[f/'components/kiiko_locale']
 flags=['-std=gnu11','-O1','-g','-fno-common','-Wno-format','-Wno-unused-value','-Wno-deprecated-declarations','-Wno-incompatible-pointer-types',*defs,'-include',str(r/'shim/host.h')]+[str(x) for p in incs for x in ['-I',p]]
 # Host copy of app_book.c without threaded prefetch (src/book_preview.c, git-ignored).
 os.environ['PICO_SIM_FIRMWARE']=str(f);runpy.run_path(str(r/'src/prepare_host.py'))
