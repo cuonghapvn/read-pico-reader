@@ -2299,6 +2299,12 @@ esp_err_t book_epub_image(book_epub_t *book, size_t chapter, const char *src,
     return book_epub_image_bounded(book, chapter, src, data, size, png, ZIP_OUTPUT_MAX);
 }
 uint32_t book_epub_total_bytes(const book_epub_t *book) { return book ? book->total : 0; }
+/// Raw chapter XHTML as a stream (KOSync fine position, wave 6c): bounded memory, never the whole file.
+esp_err_t book_epub_html_open(book_epub_t *book, size_t index, struct zip_stream **out) {
+    if (out) *out = NULL;
+    if (!book || !out || index >= book->count) return ESP_ERR_INVALID_ARG;
+    return zip_stream_open(book->zip, book->chapters[index].zip_index, out);
+}
 uint32_t book_epub_chapter_byte_offset(const book_epub_t *book, size_t i) { return book && i < book->count ? book->chapters[i].offset : 0; }
 
 static esp_err_t metadata_cached_read(const char *cache_path, const book_index_cache_header_t *cache_key,

@@ -60,6 +60,9 @@ esp_err_t book_epub_image_bounded(book_epub_t *book, size_t chapter, const char 
 uint32_t book_epub_total_bytes(const book_epub_t *book);
 /// 该章之前所有 spine 原始 HTML 字节累计值。/ Sum of source HTML bytes preceding this chapter in the spine.
 uint32_t book_epub_chapter_byte_offset(const book_epub_t *book, size_t index);
+/// Open the raw chapter XHTML as a stream (zip_stream_read / zip_stream_close from zip_reader.h); KOSync wave 6c.
+struct zip_stream;
+esp_err_t book_epub_html_open(book_epub_t *book, size_t index, struct zip_stream **out);
 /// 从 OPF 封面声明读取 JPEG/PNG 原始数据；调用方 free。/ Read declared EPUB cover bytes; caller frees data.
 esp_err_t book_epub_cover(const char *path, uint8_t **data, size_t *size, bool *is_png);
 /// 在分配封面前检查调用方的内存预算；不改变阅读器原有封面接口。

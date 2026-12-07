@@ -168,7 +168,7 @@ if(METALIO_VI_PROFILE)
         set_source_files_properties(${kiiko_opds_sources} PROPERTIES COMPILE_OPTIONS "-Os")
     endif()
     # Wave 6a KOSync (KOReader progress sync): core in kosync/, settings page apps/app_kosync.c, transport over opds_http for Wi-Fi.
-    set(kiiko_kosync_sources "kosync/kosync_md5.c" "kosync/kosync_core.c" "kosync/kosync_client.c" "kosync/kosync_store.c" "kosync/kosync_http_esp.c" "kosync/kosync_job.c" "apps/app_kosync.c")
+    set(kiiko_kosync_sources "kosync/kosync_md5.c" "kosync/kosync_core.c" "kosync/kosync_xpath.c" "kosync/kosync_client.c" "kosync/kosync_store.c" "kosync/kosync_http_esp.c" "kosync/kosync_job.c" "apps/app_kosync.c")
     list(APPEND kiiko_selected_sources ${kiiko_kosync_sources})
     if(NOT CMAKE_SCRIPT_MODE_FILE)
         set_source_files_properties(${kiiko_kosync_sources} PROPERTIES COMPILE_OPTIONS "-Os")

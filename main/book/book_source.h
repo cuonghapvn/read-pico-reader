@@ -76,6 +76,9 @@ uint32_t book_total_bytes(void);
 /// TXT 为原文件章起点；EPUB 为前序 spine 原始 HTML 字节总和。
 /// TXT uses original chapter offsets; EPUB uses the sum of preceding spine source HTML bytes.
 uint32_t book_chapter_byte_offset(size_t i);
+/// EPUB only (ESP_ERR_NOT_SUPPORTED for TXT): raw chapter XHTML as a stream, see book_epub_html_open.
+struct zip_stream;
+esp_err_t book_chapter_html_open(size_t chapter, struct zip_stream **out);
 /// 当前类型；关闭时默认 TXT。/ Current kind, defaulting to TXT when closed.
 book_kind_t book_kind(void);
 

@@ -4,9 +4,12 @@
  *  - auto (toggle on the settings page): on open a background pull that only speaks up when the other device is
  *    ahead; on close/sleep a fire-and-forget push that runs ONLY when Wi-Fi is already up (it never turns Wi-Fi on,
  *    never waits, never blocks closing). Waking from sleep re-opens the book without a pull (no Wi-Fi on every wake).
- * Position: chapter + whole-book percentage (xpath inside a chapter is not resolved, see docs/ROADMAP.md 6b).
+ * Position: chapter + whole-book percentage; wave 6c adds the place inside an EPUB chapter (xpointer, kosync_xpath.c).
  */
 #include <math.h>
+#include "kosync_http.h"
+#include "kosync_xpath.h"
+#include "zip_reader.h"
 #define KS_TOP 700
 #define KS_OPEN_WIFI_MS 15000   /* on-open pull: give Wi-Fi at most this long, then stay silent */
 
@@ -47,6 +50,44 @@ static bool ks_jump_target(const kosync_layout_t *sync, const kosync_layout_t *r
     if (!kosync_from_remote(sync, r->progress, r->percentage, chapter, off, NULL)) return false;
     if (sync->chapters == 1 && real->chapters > 1 && !kosync_split_abs(real, *off, chapter, off)) return false;
     return *chapter < real->chapters;
+}
+
+/* ---------- wave 6c: finer position inside an EPUB chapter ----------
+ * Push: our text offset -> number of base characters before it (whitespace and combining marks are not counted, so it
+ * equals the count in the raw HTML) -> the chapter XHTML is streamed once through kosync_xpath.c -> an xpointer like
+ * /body/DocFragment[3]/body/div[2]/p[4]/text().17. Pull: the reverse. Any failure keeps chapter + percentage.
+ * Only whole chapters: a chapter read in windows (s_part_*) has no complete text in memory. TXT stays percent-only. */
+static char s_ks_remote_xp[sizeof(((kosync_progress_t *)0)->progress)];
+static bool ks_html_read(void *ctx, void *buf, size_t cap, size_t *got) {
+    return zip_stream_read((zip_stream_t *)ctx, buf, cap, got) == ESP_OK;
+}
+static bool ks_fine_ok(void) { return book_kind() == BOOK_KIND_EPUB && s_text && !s_part_more && !s_part_base; }
+static void ks_add_fine(kosync_progress_t *p) {
+    size_t off = reader_page_offset(s_page);
+    zip_stream_t *zs;
+    char xp[sizeof(p->progress)];
+    if (!ks_fine_ok() || off > s_text_len || book_chapter_html_open(s_chapter, &zs) != ESP_OK) return;
+    bool ok = kosync_xp_locate(ks_html_read, zs, (uint32_t)s_chapter + 1, kosync_xp_base_count(s_text, off), xp, sizeof(xp));
+    zip_stream_close(zs);
+    if (ok) memcpy(p->progress, xp, strlen(xp) + 1);
+}
+/// The chapter is loaded: move to the exact place of the remote xpointer when it resolves inside it.
+static void ks_fine_jump(void) {
+    uint32_t base;
+    size_t at;
+    zip_stream_t *zs;
+    if (!ks_fine_ok() || kosync_xp_fragment(s_ks_remote_xp) != (uint32_t)s_chapter + 1 ||
+        book_chapter_html_open(s_chapter, &zs) != ESP_OK) return;
+    bool ok = kosync_xp_resolve(ks_html_read, zs, s_ks_remote_xp, &base);
+    zip_stream_close(zs);
+    if (!ok || !kosync_xp_text_offset(s_text, s_text_len, base, &at)) return;
+    lock_draw();
+    invalidate_prep();
+    s_page = book_layout_page_for_offset(at);
+    s_jump_page = s_page; s_jump_offset = at;
+    unlock_draw();
+    release_page_images();
+    prepare_inline_image();
 }
 /// Account + doc id for the open book. False sets the result text (and the login link when it helps).
 static bool ks_prepare(kosync_cfg_t *cfg, char doc[33]) {
@@ -107,6 +148,7 @@ static void ks_start_push(bool manual) {
         return;
     }
     snprintf(s_ks_path, sizeof(s_ks_path), "%s", s_path);
+    if (manual || kosync_net_ready_now()) ks_add_fine(&s_ks_local);   /* close/sleep with Wi-Fi down: no HTML pass for nothing */
     esp_err_t err = kosync_job_push(&cfg, doc, &s_ks_local, !manual);
     ks_wipe_cfg_doc(&cfg);
     if (!manual) return;
@@ -131,7 +173,7 @@ static app_redraw_t ks_menu_open(app_ctx_t *ctx) {
 static void ks_on_open(app_ctx_t *ctx) {
     (void)ctx;
     s_ks_state = KS_MENU; s_ks_wait = KS_WAIT_NONE; s_ks_ask_pending = false; s_ks_msg[0] = 0;
-    s_ks_last_path[0] = 0; s_ks_last_pct = -1.0f;
+    s_ks_last_path[0] = 0; s_ks_last_pct = -1.0f; s_ks_remote_xp[0] = 0;
     if (!kosync_store_auto_get()) return;
     ks_start_pull(false);
 }
@@ -161,6 +203,7 @@ static void ks_on_pull_done(const kosync_job_result_t *r, bool manual) {
         kosync_describe(real.chapters, s_chapter, s_ks_local.percentage, here, sizeof(here));
         snprintf(s_ks_line1, sizeof(s_ks_line1), "Máy khác đang ở %s.", there);
         snprintf(s_ks_line2, sizeof(s_ks_line2), "Máy này: %s", here);
+        snprintf(s_ks_remote_xp, sizeof(s_ks_remote_xp), "%s", sync.chapters > 1 && strlen(r->remote.progress) < sizeof(s_ks_remote_xp) - 1 ? r->remote.progress : "");   /* a cut-off xpointer is never used */
         s_ks_state = KS_ASK; s_ks_wait = KS_WAIT_NONE;
         if (s_reader_panel == READER_PANEL_KOSYNC) return;
         s_ks_ask_pending = true;                 /* auto on open: the sheet opens when the reader is free */
@@ -243,6 +286,7 @@ static void ks_draw(uint8_t *fb) {
 }
 static app_redraw_t ks_jump_now(app_ctx_t *ctx) {
     if (s_ks_chapter < book_chapter_count() && load_chapter(ctx, s_ks_chapter, s_ks_off, false)) {
+        ks_fine_jump();
         save_progress();
         s_ks_last_path[0] = 0;
         return ks_close_panel();
