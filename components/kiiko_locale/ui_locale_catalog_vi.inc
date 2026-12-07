@@ -1011,6 +1011,7 @@ static const ui_locale_pair_t s_pairs[] = {
     {"电脑将触发下载模式；等待时可返回退出。","Máy tính kích hoạt chế độ tải. Bạn có thể quay lại trong lúc chờ."},
     {"电脑已连接","Máy tính đã kết nối"},
     {"电脑确认 S31 身份后，才表示进入 ROM。","Chỉ xác nhận chế độ ROM khi máy tính nhận ra S31."},
+    {"界面与键盘","Giao diện & bàn phím"},
     {"界面文字大小","Cỡ chữ giao diện"},
     {"百分比跳转","Nhảy theo phần trăm"},
     {"目录","Mục lục"},

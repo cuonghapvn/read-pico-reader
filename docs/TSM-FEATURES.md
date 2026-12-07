@@ -77,15 +77,15 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 | Font giao diện Be Vietnam Pro; font ghi chú Bokerlam | ~ (Noto Sans) |
 | Chữ to ở Việc cần làm, Ghi chú, nhập sách, Cài đặt, Thẻ ID | ✗ |
 | Chế độ tối không lưu bóng khi đổi tab | ~ (upstream có kệ tối) |
-| Lịch âm trên thanh trạng thái (bật/tắt) | ✗ |
-| Ẩn/hiện % pin | ✗ |
+| Lịch âm trên thanh trạng thái (bật/tắt) | ✓ (wave 9) |
+| Ẩn/hiện % pin | ✓ (wave 9) |
 | Vuốt mép trên: Wi‑Fi, Bluetooth, đèn, rung, khoá chạm, chế độ tối, làm mới; 2 thanh sáng/ấm có thước % | ✓ (upstream quick menu, cần đối chiếu từng nút) |
 
 ## 9. Bàn phím
 
 | Chức năng TSM | Mình |
 |---|---|
-| Telex, tự viết hoa đầu câu | ~ (có Telex, chưa tự viết hoa) |
+| Telex, tự viết hoa đầu câu | ✓ (wave 9; tắt/bật ở Cài đặt › Giao diện & bàn phím) |
 | Phím to viền đậm, Shift chỉ làm mới hàng phím | ~ (upstream) |
 | Có số, dấu chấm, Xoá sạch | ~ |
 | Phím cam góc dưới trái: giữ về Home mọi nơi, bấm ngắn tuỳ màn | ~ (upstream có phím AI tuỳ biến) |

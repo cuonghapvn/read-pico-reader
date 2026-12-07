@@ -177,7 +177,7 @@ if(METALIO_VI_PROFILE)
     set(kiiko_fun_sources "fun/fun_blob.c" "fun/fun_store.c" "fun/pomodoro.c" "fun/habit.c" "fun/todo.c" "fun/sudoku_gen.c"
         "fun/minesweeper.c" "fun/caro_ai.c" "fun/nonogram.c" "fun/seabattle.c" "fun/tictactoe.c" "fun/g2048.c" "fun/dice.c"
         "notes/notes_store.c" "notes/notes_text.c" "notes/lock_note.c" "apps/app_fun_notes.c"
-        "fun/streak.c" "fun/streak_data.c" "apps/app_fun_streak.c"
+        "fun/streak.c" "fun/streak_data.c" "apps/app_fun_streak.c" "app/lunar_vi.c" "app/vi_prefs.c" "apps/app_vi_prefs.c"
         "apps/app_fun.c" "apps/app_fun_tools.c" "apps/app_fun_games.c" "apps/app_fun_games2.c")
     list(APPEND kiiko_selected_sources ${kiiko_fun_sources})
     set(kiiko_vi_include_dirs "fun" "kosync" "notes")

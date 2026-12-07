@@ -89,6 +89,16 @@ int main(void) {
     assert(vi_telex_word_start("a1b", 3) == 2 && vi_telex_word_start("\xc3\xb1" "ab", 4) == 2);
     assert(vi_telex_word_start("\xc4\x91\xc6\xb0", 4) == 0);                       /* đư */
     assert(vi_telex_word_start("\xe1\xba", 2) == 2);                               /* broken tail is not a word */
+    /* auto-capitalise (wave 9): start of text, after ". " "! " "? " with one or more spaces; never mid-sentence */
+    assert(vi_autocap_wanted("", 0) && vi_autocap_wanted("abc", 0));              /* empty field / caret at the start */
+    assert(!vi_autocap_wanted(" ", 1) && !vi_autocap_wanted("   ", 3));           /* only spaces so far */
+    assert(vi_autocap_wanted("Xin chao. ", 10) && vi_autocap_wanted("Xin chao! ", 10) && vi_autocap_wanted("Sao? ", 5));
+    assert(vi_autocap_wanted("Xin chao.   ", 12));                                /* several spaces */
+    assert(!vi_autocap_wanted("Xin chao.", 9));                                   /* no space yet: 3.5, a.b, url */
+    assert(!vi_autocap_wanted("Xin chao, ", 10) && !vi_autocap_wanted("Xin chao ", 9) && !vi_autocap_wanted("Xin chao", 8));
+    assert(!vi_autocap_wanted("Xin. c", 6));                                      /* a letter already follows the space */
+    assert(vi_autocap_wanted("Xin. Chao", 5) && !vi_autocap_wanted("Xin. Chao", 4)); /* caret inside the text uses the text before it */
+    assert(!vi_autocap_wanted(NULL, 0));
     puts("PASS telex");
     return 0;
 }

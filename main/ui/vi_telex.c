@@ -212,4 +212,12 @@ size_t vi_telex_feed(const char *word, size_t len, char key, char *out, size_t c
     out[total] = 0;
     return total;
 }
+
+bool vi_autocap_wanted(const char *text, size_t cursor) {
+    if (!text) return false;
+    size_t i = cursor, spaces = 0;
+    while (i > 0 && text[i - 1] == ' ') { --i; ++spaces; }
+    if (i == 0) return spaces == 0;  /* start of the text; only spaces before the caret is not a sentence start */
+    return spaces > 0 && (text[i - 1] == '.' || text[i - 1] == '!' || text[i - 1] == '?');
+}
 #endif /* KIIKO_VI_PROFILE */

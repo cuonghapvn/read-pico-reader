@@ -13,6 +13,7 @@
  * after every key, so hòa + n becomes hoàn.
  */
 #pragma once
+#include <stdbool.h>
 #include <stddef.h>
 
 /* Byte offset where the word ending at text[cursor] starts (letters: ASCII A-Z/a-z and Vietnamese vowels/d-stroke). */
@@ -22,3 +23,8 @@ size_t vi_telex_word_start(const char *text, size_t cursor);
  * effect to `out` (NUL-terminated) and returns its length. Returns 0 when the input cannot be handled (key not a
  * letter, word with a foreign character or over 31 letters, `cap` too small): the caller then inserts the key as is. */
 size_t vi_telex_feed(const char *word, size_t len, char key, char *out, size_t cap);
+
+/* Wave 9 auto-capitalise: true when the next letter typed at `cursor` should be upper case, i.e. the caret is at the very
+ * start of the text, or right after ". ", "! " or "? " (one or more spaces, no other character in between). Pure, same
+ * guard as the engine. The keyboard uses it only for normal text fields, never for password/URL/user-name fields. */
+bool vi_autocap_wanted(const char *text, size_t cursor);

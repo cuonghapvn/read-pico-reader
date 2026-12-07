@@ -21,6 +21,7 @@
 #include "read_pico_search.h"
 #ifdef KIIKO_VI_PROFILE
 #include "vi_telex.h"
+#include "vi_prefs.h"
 #endif
 #include "esp_heap_caps.h"
 #if KIIKO_BOARD_METALIO47
@@ -39,6 +40,22 @@ static size_t s_page, s_window, s_syllable_offset;
 static char s_best_roman[UI_IME_RAW_MAX + 1];
 static size_t s_best_consume;
 static bool s_pressed, s_probe, s_keys_only;
+#ifdef KIIKO_VI_PROFILE
+// Wave 9 auto-capitalise: one-shot shift at the start of the text and after ". " "! " "? " (normal text fields only; password,
+// URL and user-name fields open the keyboard with ascii_only). Tapping shift while it is on cancels it for this caret position.
+static size_t s_cap_cancel = (size_t)-1;
+static bool cap_on(void) {
+    if (s_upper) return true;
+    return s_edit && !s_ascii && vi_pref_get(VI_PREF_AUTOCAP) && s_edit->cursor != s_cap_cancel &&
+           vi_autocap_wanted(s_edit->text, s_edit->cursor);
+}
+static void shift_tap(void) {
+    if (!s_upper && cap_on()) s_cap_cancel = s_edit->cursor; else s_upper = !s_upper;
+}
+#else
+#define cap_on() s_upper
+#define shift_tap() (s_upper = !s_upper)
+#endif
 #ifdef KIIKO_VI_PROFILE
 static bool s_telex, s_telex_pref = true;  // vi profile: Telex typing on the QWERTY layout, key at the bottom right toggles it (not for passwords)
 #endif
@@ -96,7 +113,7 @@ void ui_keyboard_begin(ui_text_edit_t *edit, bool ascii_only) {
 #endif
     s_upper = false; s_panel = 0;
 #ifdef KIIKO_VI_PROFILE
-    s_telex = s_telex_pref && !ascii_only; s_chinese = s_nine = false;  // no pinyin dictionary under the profile: no candidate buffer
+    s_cap_cancel = (size_t)-1;     s_telex = s_telex_pref && !ascii_only; s_chinese = s_nine = false;  // no pinyin dictionary under the profile: no candidate buffer
 #else
     if (!ascii_only) s_candidates = heap_caps_malloc(sizeof(*s_candidates), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (!ascii_only && !s_candidates) { s_chinese = s_nine = false; snprintf(s_notice, sizeof(s_notice), "内存不足，暂用英文键盘"); }
@@ -248,7 +265,7 @@ void ui_keyboard_draw(uint8_t *fb, int top) {
     }
     key_paint(fb, rect(24, 0, 144, 44, top), "九宫格", 24, s_nine, s_ascii || !s_candidates);
     key_paint(fb, rect(176, 0, 144, 44, top), "全键盘", 24, !s_nine, false);
-    if (!s_probe && !s_keys_only) ui_text_fixed_vc(fb, 651, top + 22, 24, s_ascii ? "英文密码" : s_chinese ? "中文拼音" : s_upper ? "英文大写" : "英文小写", EPD_DRAW_ALIGN_RIGHT, false);
+    if (!s_probe && !s_keys_only) ui_text_fixed_vc(fb, 651, top + 22, 24, s_ascii ? "英文密码" : s_chinese ? "中文拼音" : cap_on() ? "英文大写" : "英文小写", EPD_DRAW_ALIGN_RIGHT, false);
     paint_words(fb, top);
     if (s_panel || !s_nine) {
         static const char *const rows[] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
@@ -259,7 +276,7 @@ void ui_keyboard_draw(uint8_t *fb, int top) {
                 char letter[2] = {0}; const char *label;
                 if (s_panel == 1) { letter[0] = row == 0 ? "1234567890"[col] : ascii_symbols[(row - 1) * 10 + col][0]; label = letter; }
                 else if (s_panel >= 2) label = (s_chinese && !s_ascii && s_panel != 3 ? symbols : ascii_symbols)[s_panel == 3 && row == 0 && col < 6 ? (const int[]){30,31,28,29,26,27}[col] : row * 10 + col];
-                else { letter[0] = s_upper ? rows[row][col] - 32 : rows[row][col]; label = letter; }
+                else { letter[0] = cap_on() ? rows[row][col] - 32 : rows[row][col]; label = letter; }
                 key_paint(fb, rect(left + col * 64, 180 + row * 78, 56, 68, top), label, 28, false, false);
             }
         }
@@ -268,7 +285,7 @@ void ui_keyboard_draw(uint8_t *fb, int top) {
             key_paint(fb, rect(600, 336, 56, 68, top), "⌫", 28, false, true);
         } else {
 #if KIIKO_BOARD_METALIO47
-            key_paint(fb, rect(24, 336, 80, 68, top), "⇧", 30, s_upper, true);
+            key_paint(fb, rect(24, 336, 80, 68, top), "⇧", 30, cap_on(), true);
 #else
             key_paint(fb, rect(24, 336, 80, 68, top), s_upper ? "A" : "a", 30, s_upper, true);
 #endif
@@ -320,9 +337,9 @@ static bool telex_key(char letter) {
 #endif
 static void letter_key(char letter) {
 #ifdef KIIKO_VI_PROFILE
-    if (s_telex && telex_key(s_upper ? (char)(letter - 32) : letter)) return;
+    if (s_telex && telex_key(cap_on() ? (char)(letter - 32) : letter)) return;
 #endif
-    if (!s_chinese) { char text[2] = {s_upper ? letter - 32 : letter, 0}; insert(text); return; }
+    if (!s_chinese) { char text[2] = {cap_on() ? letter - 32 : letter, 0}; insert(text); return; }
     size_t n = strlen(s_raw);
     if (n == UI_IME_RAW_MAX) { snprintf(s_notice, sizeof(s_notice), "拼音过长，请先选词"); return; }
     s_notice[0] = 0; s_raw[n] = letter; s_raw[n + 1] = 0; refresh();
@@ -379,7 +396,7 @@ static ui_keyboard_result_t tap(int x, int y, int top) {
                 s_raw[0] = s_preferred[0] = 0;
                 s_edit->text[0] = 0; ui_text_edit_place(s_edit, 0); refresh(); return UI_KEYBOARD_CHANGED;
             }
-            if (!s_panel && row == 2 && ui_rect_hit(rect(24, 336, 80, 68, top), x, y)) { s_upper = !s_upper; return UI_KEYBOARD_CHANGED; }
+            if (!s_panel && row == 2 && ui_rect_hit(rect(24, 336, 80, 68, top), x, y)) { shift_tap(); return UI_KEYBOARD_CHANGED; }
             if (!s_panel && row == 2 && ui_rect_hit(rect(578, 336, 82, 68, top), x, y)) { backspace(); return UI_KEYBOARD_CHANGED; }
             int left = s_panel || !row ? 24 : row == 1 ? 55 : 117;
             int len = s_panel ? 10 : (int)strlen(rows[row]);
@@ -496,12 +513,12 @@ ui_keyboard_result_t ui_keyboard_tap(int x, int y, int top, int64_t now_ms) {
     if (!s_edit) return UI_KEYBOARD_NONE;
     uint32_t text = stamp(s_edit->text), raw = stamp(s_raw), notice = stamp(s_notice), preferred = stamp(s_preferred);
     size_t cursor = s_edit->cursor; unsigned revision = s_candidates_revision;
-    bool nine = s_nine, chinese = s_chinese, upper = s_upper, pending = s_raw[0] != 0;
+    bool nine = s_nine, chinese = s_chinese, upper = cap_on(), pending = s_raw[0] != 0;
     unsigned panel = s_panel;
     ui_keyboard_result_t result = tap(x, y, top);
     if (result != UI_KEYBOARD_CHANGED) return result == UI_KEYBOARD_NONE && s_dirty ? UI_KEYBOARD_CHANGED : result;
     if (text != stamp(s_edit->text) || cursor != s_edit->cursor) s_dirty |= DIRTY_FIELD;
-    if (nine != s_nine || chinese != s_chinese || upper != s_upper || panel != s_panel) s_dirty |= DIRTY_LAYOUT;
+    if (nine != s_nine || chinese != s_chinese || upper != cap_on() || panel != s_panel) s_dirty |= DIRTY_LAYOUT;
     else {
         if (revision != s_candidates_revision || raw != stamp(s_raw) || notice != stamp(s_notice)) s_dirty |= DIRTY_WORDS;
         if (s_nine && s_chinese && (raw != stamp(s_raw) || preferred != stamp(s_preferred))) s_dirty |= DIRTY_SYLLABLES;

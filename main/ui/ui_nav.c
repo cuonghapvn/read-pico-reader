@@ -16,6 +16,11 @@
 #endif
 #include "ui_nav.h"
 #include "local_time.h"
+#ifdef KIIKO_VI_PROFILE
+#include "lunar_vi.h"
+#include "vi_prefs.h"
+#include <stdlib.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -135,9 +140,38 @@ static unsigned status_radios(void) {
     read_pico_transfer_get_status(&network);
     return (network.wifi_enabled ? 1u : 0u) | (app_settings_ble_turner() ? 2u : 0u);
 }
+#ifdef KIIKO_VI_PROFILE
+// Wave 9: lunar date text for the status bar ("12/10 ÂL"), empty when the toggle is off or the clock is not set.
+// The solar date is taken in local time (UTC+9); lunar_vi_from_solar then applies the Vietnamese UTC+7 rule itself.
+// One conversion per local day (a few dozen sin() calls), cached.
+static const char *status_lunar_text(void) {
+    static char text[24]; static int64_t cached_day = -1;
+    time_t now = time(NULL);
+    const pmu_snapshot_t *pmu = read_pico_pmu_get();
+    if (now < 1704067200 && pmu && pmu->time_synced && pmu->unix_sec >= 1704067200) now = pmu->unix_sec;
+    if (!vi_pref_get(VI_PREF_LUNAR) || now < 1704067200) return "";
+    int64_t day = ((int64_t)now + KIIKO_LOCAL_UTC_OFFSET) / 86400;
+    if (day != cached_day) {
+        time_t local = now + KIIKO_LOCAL_UTC_OFFSET; struct tm date;
+        text[0] = 0;
+        if (gmtime_r(&local, &date)) {
+            lunar_date_t lunar = lunar_vi_from_solar(date.tm_mday, date.tm_mon + 1, date.tm_year + 1900);
+            lunar_vi_short(&lunar, text, sizeof(text));
+        }
+        cached_day = day;
+    }
+    return text;
+}
+static int lunar_signature(void) { const char *t = status_lunar_text(); return t[0] ? atoi(t) * 100 + 1 : 0; }
+#define STATUS_LUNAR_PX 22
+#endif
 static int power_signature(unsigned radios) {
     const pmu_snapshot_t *pmu=read_pico_pmu_get();
-    return (pmu_battery_percent(pmu)+1)*8+(pmu_battery_charging(pmu)?4:0)+(int)radios;
+    int signature=(pmu_battery_percent(pmu)+1)*8+(pmu_battery_charging(pmu)?4:0)+(int)radios;
+#ifdef KIIKO_VI_PROFILE
+    signature+=lunar_signature()*1000+(vi_pref_get(VI_PREF_BATTERY_PCT)?0:500);  // a new day or a changed toggle repaints the bar
+#endif
+    return signature;
 }
 
 EpdRect ui_nav_status_area(void) { return (EpdRect){0,12,UI_LOCK_WIDTH,56}; }
@@ -235,14 +269,28 @@ void ui_nav_status(uint8_t *fb) {
     char percent[8] = "--%";
     int gauge_percent = pmu_battery_percent(pmu);
     if (gauge_percent >= 0) snprintf(percent, sizeof(percent), "%u%%", (unsigned)gauge_percent);
+#ifdef KIIKO_VI_PROFILE
+    const bool percent_shown = vi_pref_get(VI_PREF_BATTERY_PCT);  // wave 9: the toggle hides the number, the icon stays
+    if (!percent_shown) percent[0] = 0;
+#else
+    const bool percent_shown = true;
+#endif
     // 按实际百分比宽度排列网络图标，留 10 像素间隔；墨色与电池相同。
     // Place the network marks 10 px before the measured percentage, using the battery ink.
-    const int percent_left = 595 - status_number_width(percent);
+    const int percent_left = percent_shown ? 595 - status_number_width(percent) : 606 - 4;
     const int network_right = percent_left - 10;
     const int wifi_center = network_right - UI_NAV_NETWORK_ICON_PX / 2;
     const int bluetooth_center = wifi_center - (wifi_visible ? UI_NAV_NETWORK_ICON_PX + 8 : 0);
     int signature_width = 280;
-    const int clock_right = 36 + status_number_width(clock);
+    int clock_right = 36 + status_number_width(clock);
+#ifdef KIIKO_VI_PROFILE
+    const char *lunar = status_lunar_text();
+    if (lunar[0]) {
+        const int lunar_x = clock_right + 16;
+        ui_text_fixed_vc(fb, lunar_x, status_center_y, STATUS_LUNAR_PX, lunar, EPD_DRAW_ALIGN_LEFT, false);
+        clock_right = lunar_x + ui_text_fixed_width_px(STATUS_LUNAR_PX, lunar);
+    }
+#endif
     int available = 2 * (UI_LOCK_WIDTH / 2 - clock_right - 12);
     if (available < signature_width) signature_width = available > 0 ? available : 0;
     int group_left = percent_left;
@@ -275,7 +323,7 @@ void ui_nav_status(uint8_t *fb) {
         ui_draw_icon(fb, 627, status_center_y, 22, UI_ICON_ZAP, UI_GRAY_WHITE);
 
     }
-    status_text(fb, 595, status_center_y, UI_STATUS_PERCENT_PX, percent, EPD_DRAW_ALIGN_RIGHT);
+    if (percent_shown) status_text(fb, 595, status_center_y, UI_STATUS_PERCENT_PX, percent, EPD_DRAW_ALIGN_RIGHT);
     ui_status_mark_visible(fb);
     s_power_signature=power_signature(radios);
 }
