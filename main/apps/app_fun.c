@@ -35,7 +35,7 @@ static const fun_view_t *const s_views[HUB_N] = {&fun_pomodoro_view, &fun_habit_
                                                  &fun_sudoku_view, &fun_mines_view, &fun_caro_view, &fun_nonogram_view,
                                                  &fun_sea_view, &fun_ttt_view, &fun_2048_view, &fun_dice_view, &fun_notes_view, &fun_streak_view};
 static const fun_view_t *s_view;          /* NULL = hub */
-static bool s_open_streak, s_direct;      /* wave 8: opened from the reader, Back returns there */
+static bool s_open_streak, s_open_notes, s_direct;      /* wave 8: opened from the reader, Back returns there */
 static bool s_editing, s_save_failed;
 static char s_edit_buf[FUN_EDIT_MAX], s_edit_title[48], s_edit_hint[96];
 static ui_text_edit_t s_edit;
@@ -300,8 +300,10 @@ static void fun_enter(app_ctx_t *ctx) {
     s_view = NULL; s_editing = false; s_save_failed = false; s_direct = false;
     fun_pomodoro_load();
     if (s_open_streak) { s_open_streak = false; s_view = &fun_streak_view; s_direct = true; s_view->enter(); }
+    if (s_open_notes) { s_open_notes = false; s_view = &fun_notes_view; s_direct = true; s_view->enter(); }   /* wave 12: home shortcut */
 }
 void app_fun_open_streak(int tab) { app_fun_streak_start_tab(tab); s_open_streak = true; }
+void app_fun_open_notes(void) { s_open_notes = true; }
 static void fun_stop(app_ctx_t *ctx) {
     (void)ctx;
     if (s_editing) { ui_keyboard_end(); s_editing = false; memset(s_edit_buf, 0, sizeof(s_edit_buf)); }

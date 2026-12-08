@@ -94,7 +94,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 
 | Chức năng TSM | Mình |
 |---|---|
-| 4 kiểu: Cổ điển, Giá sách (kệ gỗ, cây, mèo đen), Bàn đọc, Đơn giản (bìa to, số liệu, phím tắt/trích dẫn; mặc định khi cài mới) | ~ (upstream có kiểu trang chủ riêng) |
+| 4 kiểu: Cổ điển, Giá sách (kệ gỗ, cây, mèo đen), Bàn đọc, Đơn giản (bìa to, số liệu, phím tắt/trích dẫn; mặc định khi cài mới) | ~ Đơn giản: có (đợt 12, `main/apps/home_simple.[ch]` + `app_dashboard.c`: bìa to, phút hôm nay/mục tiêu, chuỗi đọc, 4 phím tắt, trích dẫn ghim; mặc định khi cài mới, bộ chọn kiểu trang chủ có thêm lựa chọn). Cổ điển/Giá sách/Bàn đọc: không, giữ các kiểu đồng hồ/thư mục của upstream |
 
 ## 11. Màn hình khoá
 

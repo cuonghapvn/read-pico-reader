@@ -178,7 +178,7 @@ if(METALIO_VI_PROFILE)
         "fun/minesweeper.c" "fun/caro_ai.c" "fun/nonogram.c" "fun/seabattle.c" "fun/tictactoe.c" "fun/g2048.c" "fun/dice.c"
         "notes/notes_store.c" "notes/notes_text.c" "notes/lock_note.c" "notes/lock_plate.c" "notes/lock_plate_store.c" "notes/lock_plate_draw.c" "apps/app_fun_notes.c"
         "fun/streak.c" "fun/streak_data.c" "apps/app_fun_streak.c" "app/lunar_vi.c" "app/vi_prefs.c" "apps/app_vi_prefs.c"
-        "apps/app_fun.c" "apps/app_fun_tools.c" "apps/app_fun_games.c" "apps/app_fun_games2.c")
+        "apps/home_simple.c" "apps/app_fun.c" "apps/app_fun_tools.c" "apps/app_fun_games.c" "apps/app_fun_games2.c")
     list(APPEND kiiko_selected_sources ${kiiko_fun_sources})
     # Wave 10a own OTA channel (private Cloudflare Worker + signed manifest): pure core, NVS/TF import/PSA verify, build number.
     set(kiiko_ota_vi_sources "ota_vi/ota_vi_core.c" "ota_vi/ota_vi_store.c" "ota_vi/ota_vi_build.c")

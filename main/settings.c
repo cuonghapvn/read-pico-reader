@@ -22,6 +22,9 @@
 #endif
 #include "settings.h"
 #include "setup_state.h"
+#ifdef KIIKO_VI_PROFILE
+#include "apps/home_simple.h"
+#endif
 #include "kiiko_board_config.h"
 #define READER_TURN_EFFECT_MAX KIIKO_BOARD_READER_TURN_EFFECT_MAX
 static bool reader_full_pages_valid(uint8_t pages) {
@@ -283,7 +286,11 @@ void app_settings_init(void) {
     // 缺省与读取失败采用新默认，随后仅由有效的已保存选择覆盖。
     // Use current defaults on missing/failed reads, then apply valid saved preferences.
     s_home_full_refresh = true;
+#ifdef KIIKO_VI_PROFILE
+    s_home_component = (app_home_component_t)HOME_SIMPLE_ID;   // wave 12: fresh-install default; overwritten below by a saved choice
+#else
     s_home_component = APP_HOME_MOON;
+#endif
     s_shelf_style = 6;
     s_fast_charge = true;
     esp_err_t err = nvs_flash_init();
@@ -324,8 +331,13 @@ void app_settings_init(void) {
     raw = 0;
     if (nvs_get_u8(h, NVS_KEY_LOW_GHOST, &raw) == ESP_OK) s_low_ghost = raw != 0;
     raw = 0;
+#ifdef KIIKO_VI_PROFILE
+    // vi profile wave 12: a fresh install (no saved key) starts on "Đơn giản"; a saved choice is never replaced.
+    s_home_component = (app_home_component_t)hs_initial_component(nvs_get_u8(h, NVS_KEY_HOME_COMPONENT, &raw) == ESP_OK, raw, APP_HOME_CLOCK);
+#else
     s_home_component = nvs_get_u8(h, NVS_KEY_HOME_COMPONENT, &raw) == ESP_OK && raw < APP_HOME_COMPONENT_COUNT
         ? (raw == 3 ? APP_HOME_CLOCK : (app_home_component_t)raw) : APP_HOME_MOON;
+#endif
     raw = 30;
     s_home_goal_minutes = nvs_get_u8(h, NVS_KEY_HOME_GOAL, &raw) == ESP_OK && raw >= 5 && raw <= 180 && raw % 5 == 0 ? raw : HOME_GOAL_DEFAULT_MIN;
     raw = 0;

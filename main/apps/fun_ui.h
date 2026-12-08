@@ -28,6 +28,8 @@ extern const fun_view_t fun_notes_view;                                         
 extern const fun_view_t fun_streak_view;                                                           /* wave 8 */
 /// Wave 8: the next entry of the page opens the streak view directly (tab 0 = Chuỗi, 1 = Mục tiêu); Back then leaves the page.
 void app_fun_open_streak(int tab);
+/// Wave 12: the next entry of the page opens Ghi chú directly (home shortcut); Back leaves the page.
+void app_fun_open_notes(void);
 
 #define FUN_EDIT_MAX 640
 #define FUN_W 684

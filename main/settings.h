@@ -71,7 +71,13 @@ void app_settings_set_home_full_refresh(bool enabled);
 typedef enum {
     APP_HOME_FOLDER = 0, APP_HOME_CLOCK = 1, APP_HOME_ASTERISK = 2,
     // 3为旧组件的保留编号，不能重排已有配置。/ ID 3 is retired; preserve existing persisted IDs.
-    APP_HOME_MOON = 4, APP_HOME_KEHAI = 5, APP_HOME_DALI = 6, APP_HOME_CAT = 7, APP_HOME_HOUSE = 8, APP_HOME_COMPONENT_COUNT = 9
+    APP_HOME_MOON = 4, APP_HOME_KEHAI = 5, APP_HOME_DALI = 6, APP_HOME_CAT = 7, APP_HOME_HOUSE = 8,
+#ifdef KIIKO_VI_PROFILE
+    // vi profile wave 12: whole-page home style "Đơn giản" (apps/home_simple.h); the default only when nothing was saved.
+    APP_HOME_SIMPLE = 9, APP_HOME_COMPONENT_COUNT = 10
+#else
+    APP_HOME_COMPONENT_COUNT = 9
+#endif
 } app_home_component_t;
 app_home_component_t app_settings_home_component(void);
 esp_err_t app_settings_set_home_component(app_home_component_t component);
