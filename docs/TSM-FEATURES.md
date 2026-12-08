@@ -1,4 +1,4 @@
-# TSM Reader 1.0.18: danh sách chức năng và đối chiếu
+# TSM Reader: danh sách chức năng và đối chiếu (1.0.18, bổ sung 1.3.4)
 
 Nguồn: https://anhnm.github.io/tsm-reader/, `firmware/manifest.json` (1.0.18, 06/12/2026), `notices.html`. Đọc ngày 07/12/2026.
 TSM đóng mã, giấy phép Personal-Study: chỉ học tính năng, tự viết lại.
@@ -148,3 +148,33 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 | Nạp qua web (esptool-js): Cập nhật ứng dụng / Cài mới toàn phần | ✓ (đợt 15: https://eink.cuongn.com; chưa nạp thử với máy) |
 | Khôi phục cổng USB trong Cài đặt | ✓ (upstream) |
 | Sửa % pin kẹt rồi nhảy | ? (cần kiểm) |
+
+## 15. Bổ sung theo TSM 1.3.4 (manifest 08/12/2026, đọc 09/12/2026)
+
+Mục mới so với 1.0.18 mà mình chưa có hoặc mới có một phần. "Đợt" = đợt dự kiến trong `docs/ROADMAP.md`.
+
+| Chức năng TSM 1.3.4 | Mình | Đợt |
+|---|---|---|
+| Tra từ khi đọc: chọn chữ → Tra từ, từ điển Việt‑Việt / Anh‑Việt tải về thẻ | ✗ | 20 |
+| Bôi đen theo chữ (không chỉ theo câu) để trích dẫn / tra từ | ~ (theo câu) | 20 |
+| Xoay màn hình khi đọc: dọc, ngang trái, ngang phải; nhớ theo từng sách | ✗ | 21 |
+| 5 kiểu khung trang trong Hiển thị đọc | ~ (1 kiểu, 9b) | 21 |
+| Trang chủ Tự chọn: 8 bố cục, hơn 40 khối (sách, đồng hồ lật số, lịch, trích dẫn, lời nhắn, bầu trời đêm...), 3 kiểu khung khối, giữ ô để đổi khối | ✗ | 22 |
+| Trang chủ Giá sách (kệ gỗ, gáy sách cao thấp, chậu cây, mèo đen) và Bàn đọc | ✗ | 16 |
+| Thư viện dạng ô: Đang đọc, số sách, thời gian đọc tuần, bộ sưu tập, thư mục | ✗ | 23 |
+| Font Be Vietnam Pro (giao diện) + Bokerlam (tên sách, tiêu đề lớn, Ghi chú, Việc cần làm) | ✗ | 18 |
+| Chữ to ở nhập sách, Cài đặt con, OPDS chi tiết | ~ (13) | 17 |
+| Đồng hồ có thời tiết; app Thời tiết theo giờ + 7 ngày, độ ẩm, gió, UV (Open-Meteo) | ✗ | 19 |
+| Ghi chú ghim 4 khung trang trí (vé xé, kẹp giấy, sổ lò xo, giấy nhớ), chạm để đổi khung | ~ (1 khung) | 24 |
+| Thẻ ID: ảnh đại diện, mã vạch | ~ (chưa ảnh, chưa mã vạch) | 24 |
+| Tắt máy tự động sau 10/30/60/120 phút | ? (cần kiểm upstream) | 25 |
+| Trang Thông tin pin | ✗ | 25 |
+| Gán phím: đổi chức năng phím cứng, phím cảm ứng, nút AI khi đọc và ngoài sách | ~ (phím cam, 14) | 25 |
+| Cài đặt nhanh dạng ô chữ to: Ngủ ngay, xoay màn, chụp màn hình, đèn +/− | ~ (upstream) | 25 |
+| Ghi nhật ký khởi động lại bất thường `.metalio_s31/recovery.log` | ~ | 25 |
+| Màn Cập nhật: nút Dọn bộ nhớ và thử lại; tự khởi động lại rồi kiểm tra | ~ | 25 |
+| Trang web Chuyển tệp kiểu điện thoại, 5 tab (Máy, Sách, Giao diện, Màn chờ, Cài đặt), lưu ngay | ~ (upstream có trang web) | 26 |
+| Kho ứng dụng và trò chơi: Tải thêm / Gỡ (giữ dữ liệu) | ✗ | gác |
+| Đọc thành tiếng, màn Nghe sách, phím lật trang thành âm lượng | ✗ | gác: cần xác nhận phần cứng loa |
+| Ghi âm (ghi, nghe lại, xoá); tai nghe Bluetooth cho sách nói, ghi âm, chuông | ✗ | gác: upstream không có driver âm thanh, chưa rõ chân codec/loa/mic trên máy |
+| Truyện tranh XTC/XTCH; thẻ exFAT; nuôi thỏ ảo | ✗ | gác (như cũ) |
