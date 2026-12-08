@@ -1261,10 +1261,13 @@ void app_loop_run(const app_loop_config_t* config) {
                 app_book_pause_auto();
                 if(s_ai.open)ai_dismiss(&ctx,current,true);
 #ifdef KIIKO_VI_PROFILE
-                else if(ai_event==METALIO_AI_LONG){   /* wave 14: long press = Home (the chooser stays reachable only in the default build) */
+                else if(ai_event==METALIO_AI_LONG){   /* wave 14: long press = Home; on Home = upstream's action menu */
                     orange_ctx_t oc={current==app_at(0),current->navigation_enabled&&!current->navigation_enabled(&ctx),
                         ui_keyboard_active(),app_fun_editing()};
                     orange_action_t oa=orange_key_decide(ai_event,&oc);
+                    if(oa==ORANGE_MENU&&ui_ai_menu_begin(&s_ai,ctx.fb,app_settings_ai_short(),false)){
+                        (void)metalio_haptic_click();ai_push(&ctx,current,s_ai.rect);
+                    }
                     if(oa==ORANGE_SAVE_HOME)(void)app_fun_save_draft();
                     if(oa==ORANGE_HOME||oa==ORANGE_SAVE_HOME){(void)metalio_haptic_click();ui_nav_request(&ctx,0);}
                 }

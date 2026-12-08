@@ -12,6 +12,7 @@ enum { ORANGE_EV_NONE = 0, ORANGE_EV_SHORT = 1, ORANGE_EV_LONG = 2 };
 typedef enum {
     ORANGE_PASS,        /* leave to the upstream short-press action */
     ORANGE_IGNORE,      /* do nothing, no redraw */
+    ORANGE_MENU,        /* on Home: open upstream's short-press action menu (ui_ai_menu) */
     ORANGE_HOME,        /* go to Home; the app's on_exit saves its state */
     ORANGE_SAVE_HOME    /* the Tiện ích keyboard editor is open: save its text as Xong would, then Home */
 } orange_action_t;

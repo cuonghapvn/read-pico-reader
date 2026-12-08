@@ -49,7 +49,7 @@ int main(void) {
     c = (orange_ctx_t){0};
     assert(orange_key_decide(ORANGE_EV_LONG, &c) == ORANGE_HOME);  /* reader, settings, files...: Home through on_exit */
     c = (orange_ctx_t){.at_home = true};
-    assert(orange_key_decide(ORANGE_EV_LONG, &c) == ORANGE_IGNORE);/* already Home: nothing, no redraw */
+    assert(orange_key_decide(ORANGE_EV_LONG, &c) == ORANGE_MENU);  /* already Home: upstream action menu */
     c = (orange_ctx_t){.nav_blocked = true};
     assert(orange_key_decide(ORANGE_EV_LONG, &c) == ORANGE_IGNORE);/* OTA write etc. */
     c = (orange_ctx_t){.keyboard_open = true, .fun_editing = true};

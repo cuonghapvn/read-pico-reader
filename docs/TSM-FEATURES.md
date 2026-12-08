@@ -88,7 +88,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 | Telex, tự viết hoa đầu câu | ✓ (wave 9; tắt/bật ở Cài đặt › Giao diện & bàn phím) |
 | Phím to viền đậm, Shift chỉ làm mới hàng phím | ~ (upstream) |
 | Có số, dấu chấm, Xoá sạch | ~ |
-| Phím cam góc dưới trái: giữ về Home mọi nơi, bấm ngắn tuỳ màn | ✓ giữ về Home (wave 14, vi profile); bấm ngắn = hành động upstream (mặc định làm mới) |
+| Phím cam góc dưới trái: giữ về Home mọi nơi, bấm ngắn tuỳ màn | ✓ giữ về Home (wave 14, vi profile; giữ ở Home mở menu chọn hành động của upstream); bấm ngắn = hành động upstream (mặc định làm mới) |
 
 ## 10. Trang chủ
 

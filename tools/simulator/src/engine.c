@@ -90,10 +90,12 @@ void sim_init(void){setvbuf(stdout,NULL,_IOLBF,0);memset(framebuffer,255,sizeof(
 #include "orange_key.h"
 #include "ui_keyboard.h"
 #include "fun_ui.h"
+#include "ui_ai_menu.h"
 static void sim_orange(int event){
  orange_ctx_t oc={current==app_at(0),current->navigation_enabled&&!current->navigation_enabled(&ctx),ui_keyboard_active(),app_fun_editing()};
  orange_action_t oa=orange_key_decide(event,&oc);
  if(oa==ORANGE_PASS){app_ai_action_t a=app_settings_ai_short();if(a==APP_AI_REFRESH)paint(APP_REDRAW_FULL);else if(a==APP_AI_HOME&&current!=app_at(0))ctx.request_app=app_at(0);settle(APP_REDRAW_NONE);return;}
+ if(oa==ORANGE_MENU){static ui_ai_menu_t menu;if(!menu.open)ui_ai_menu_begin(&menu,framebuffer,app_settings_ai_short(),false);return;}   // draws the upstream menu over the page
  if(oa==ORANGE_SAVE_HOME)app_fun_save_draft();
  if(oa==ORANGE_HOME||oa==ORANGE_SAVE_HOME){ctx.request_app=app_at(0);settle(APP_REDRAW_NONE);}
 }
