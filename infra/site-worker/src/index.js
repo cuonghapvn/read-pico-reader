@@ -46,7 +46,7 @@ function withHeaders(response, extra) {
 
 export async function handle(request, env) {
   if (!['GET', 'HEAD'].includes(request.method)) return withHeaders(new Response('method not allowed', { status: 405 }), { Allow: 'GET, HEAD' });
-  if (!(await authorized(request, env))) {
+  if (env.SITE_PUBLIC !== "1" && !(await authorized(request, env))) { // SITE_PUBLIC=1: owner chose an open site (09/12/2026)
     return withHeaders(new Response('Cần mật khẩu.', { status: 401 }), {
       'WWW-Authenticate': 'Basic realm="lab-eink", charset="UTF-8"',
       'Content-Type': 'text/plain; charset=utf-8',

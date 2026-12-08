@@ -11,3 +11,7 @@ routes = [{ pattern = "eink.cuongn.com", custom_domain = true }]
 directory = "../../build/site"
 binding = "ASSETS"
 run_worker_first = true
+
+# Owner decision 09/12/2026: site open without password. Set to "0" to require the password again (secret SITE_PASS_SHA256 stays).
+[vars]
+SITE_PUBLIC = "1"

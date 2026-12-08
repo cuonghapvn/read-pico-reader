@@ -1,6 +1,6 @@
 # lab-eink-site
 
-Private intro + Web Serial installer at https://eink.cuongn.com (wave 15). Not for distribution: every path needs the password.
+Intro + Web Serial installer at https://eink.cuongn.com (wave 15). Open without password since 09/12/2026 (`SITE_PUBLIC = "1"` in wrangler.toml); set "0" and redeploy to require the password again.
 
 - Build the files: `sh hq/build.sh` then `python3 hq/site_build.py` (writes `build/site/`).
 - Deploy: `cd infra/site-worker && npx -y wrangler@4 deploy` (uploads `build/site/` as static assets).

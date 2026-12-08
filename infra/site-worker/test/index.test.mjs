@@ -50,3 +50,9 @@ test('constantTimeEqual', () => {
   assert.equal(constantTimeEqual('ab', 'ac'), false);
   assert.equal(constantTimeEqual('ab', 'abc'), false);
 });
+
+test('SITE_PUBLIC=1 serves without credentials', async () => {
+  const r = await handle(req('/'), { ...env, SITE_PUBLIC: '1' });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+});
