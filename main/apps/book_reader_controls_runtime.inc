@@ -125,8 +125,11 @@ static app_redraw_t rc_panel_action(app_ctx_t*ctx,int x,int y,bool*handled){
         return APP_REDRAW_NONE;
     }
     if(s_reader_panel==READER_PANEL_READING_DISPLAY){
-        *handled=true;if(y<740||ui_rect_hit((EpdRect){32,765,64,64},x,y)||ui_rect_hit(rc_done_rect(),x,y))return rc_to_root(ctx,0);
-        for(int i=0;i<4;++i)if(ui_rect_hit(rc_display_rect(i),x,y)){
+        *handled=true;if(y<RC_DISPLAY_TOP||ui_rect_hit((EpdRect){32,RC_DISPLAY_TOP+25,64,64},x,y)||ui_rect_hit(rc_done_rect(),x,y))return rc_to_root(ctx,0);
+        for(int i=0;i<RC_DISPLAY_N;++i)if(ui_rect_hit(rc_display_rect(i),x,y)){
+#ifdef KIIKO_VI_PROFILE
+            if(i==4){s_rot_pref=rr_next_orient(s_rot_pref);if(!vi_book_rot_set(s_path,s_rot_pref))rc_notice(ctx,"Không lưu được hướng xoay");return rc_open(ctx,READER_PANEL_NONE);}
+#endif
             if(!i){if(!app_settings_set_reader_default_fullscreen(!app_settings_reader_default_fullscreen()))rc_notice(ctx,"保存失败，请重试");return APP_REDRAW_PAGE;}
             return apply_reader_option(ctx,i);
         }
@@ -252,8 +255,8 @@ static int rc_hit_target(int x,int y){
         return -1;
     }
     if(s_reader_panel==READER_PANEL_READING_DISPLAY){
-        if(y<826||ui_rect_hit(rc_done_rect(),x,y))return 999;
-        for(int i=0;i<4;++i)if(ui_rect_hit(rc_display_rect(i),x,y))return 100+i;
+        if(y<RC_DISPLAY_TOP+86||ui_rect_hit(rc_done_rect(),x,y))return 999;
+        for(int i=0;i<RC_DISPLAY_N;++i)if(ui_rect_hit(rc_display_rect(i),x,y))return 100+i;
         return -1;
     }
     if (s_reader_panel == READER_PANEL_HEADING_SETTINGS) {

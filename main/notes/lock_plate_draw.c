@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "lock_avatar.h"
 #include "lock_plate_store.h"
 #include "ui_kit.h"
 
@@ -109,6 +110,32 @@ static bool qr_block(uint8_t *fb, const lock_plate_t *p, lp_rect_t area) {
     return ok;
 }
 
+/* wave 24: Code 128 barcode (bars + the number under it) centred in `a`; module width = as wide as fits, quiet zone 10 modules */
+static void barcode(uint8_t *fb, const char *id, lp_rect_t a) {
+    uint8_t m[LE_C128_MAX_MODULES];
+    const int n = le_c128_encode(id, m, sizeof(m));
+    if (!n) return;
+    int scale = a.w / (n + 20);
+    if (scale < 1) scale = 1;
+    const int x0 = a.x + (a.w - n * scale) / 2;
+    int bh = a.h - 44;
+    if (bh > 110) bh = 110;
+    for (int i = 0; i < n;) {
+        if (!m[i]) { ++i; continue; }
+        int j = i;
+        while (j < n && m[j]) ++j;
+        rect(fb, x0 + i * scale, a.y, (j - i) * scale, bh, UI_GRAY_BLACK);
+        i = j;
+    }
+    ui_text_box(fb, (EpdRect){a.x, a.y + bh + 8, a.w, 34}, 24, id, EPD_DRAW_ALIGN_CENTER, false);
+}
+/* wave 24: the cached 2-bit photo, 1:1, with a frame */
+static void avatar(uint8_t *fb, const uint8_t *packed, int x, int y) {
+    for (int py = 0; py < LE_AV; ++py)
+        for (int px = 0; px < LE_AV; ++px) epd_draw_pixel(x + px, y + py, le_avatar_gray(le_avatar_px(packed, px, py)), fb);
+    ui_draw_control_frame(fb, (EpdRect){x - 5, y - 5, LE_AV + 10, LE_AV + 10}, 8, UI_GRAY_BLACK);
+}
+
 static void card_empty(uint8_t *fb, lp_rect_t in) {
     ui_text_box(fb, (EpdRect){in.x, in.y + in.h / 2 - 70, in.w, 70}, 40, "Thẻ ID", EPD_DRAW_ALIGN_CENTER, false);
     ui_text_box(fb, (EpdRect){in.x, in.y + in.h / 2 + 10, in.w, 40}, 26, "Chưa nhập thông tin", EPD_DRAW_ALIGN_CENTER, false);
@@ -120,7 +147,7 @@ static void card(uint8_t *fb, const lock_plate_t *p, int W, int H) {
     lp_layout(W, H, 2, false, &fr, &mr, &lr);
     draw_frame(fb, fr, 2);
     const lp_rect_t in = mr;
-    const bool any = p->name[0] || p->phone[0] || p->email[0] || p->note[0];
+    const bool any = p->name[0] || p->phone[0] || p->email[0] || p->note[0] || p->idnum[0] || p->avatar_rev;
     if (!any) { card_empty(fb, in); return; }
     if (p->card_back) {
         const bool wide = W > H;
@@ -136,28 +163,50 @@ static void card(uint8_t *fb, const lock_plate_t *p, int W, int H) {
         ui_text_box(fb, (EpdRect){hint.x, hint.y, hint.w, hint.h}, 24, "Quét để lưu danh bạ", EPD_DRAW_ALIGN_CENTER, false);
         return;
     }
-    /* front: name, rule, phone, email, note; the stack is centred vertically */
+    /* front: [photo], name, rule, phone, email, note, [barcode]; the text stack is centred in what the photo and barcode leave */
+    const bool wide = W > H;
+    uint8_t *av = NULL;
+    if (p->avatar_rev && (av = malloc(LE_AV_BYTES)) != NULL && !lock_avatar_load(av)) { free(av); av = NULL; }
+    const bool bar = p->idnum[0] && le_c128_valid(p->idnum);
+    lp_rect_t tr = in;
+    if (av) {
+        if (wide) {
+            avatar(fb, av, in.x + 5, in.y + (in.h - LE_AV) / 2);
+            tr.x += LE_AV + 46; tr.w -= LE_AV + 46;
+        } else {
+            avatar(fb, av, in.x + (in.w - LE_AV) / 2, in.y + 8);
+            tr.y += LE_AV + 36; tr.h -= LE_AV + 36;
+        }
+        free(av);
+    }
+    if (bar) {
+        barcode(fb, p->idnum, (lp_rect_t){tr.x, in.y + in.h - 160, tr.w, 160});
+        tr.h -= 176;
+    }
     const int pitch_s = ui_text_effective_px(30) * 14 / 10;
     text_span_t sp[MAX_LINES];
     int px = 28, nn = 0, name_px = NAME[N(NAME) - 1], name_lines = 0;
     bool fits;
-    if (p->name[0]) name_lines = lp_fit(p->name, in.w, in.h / 4, NAME, N(NAME), &METRICS, NULL, sp, MAX_LINES, &name_px, &fits);
+    if (p->name[0]) name_lines = lp_fit(p->name, tr.w, tr.h / 4, NAME, N(NAME), &METRICS, NULL, sp, MAX_LINES, &name_px, &fits);
     if (name_lines > 2) name_lines = 2;
     const int name_h = name_lines * (ui_text_effective_px(name_px) * 14 / 10);
-    if (p->note[0]) nn = lp_fit(p->note, in.w, in.h / 5, NOTE, N(NOTE), &METRICS, NULL, sp, MAX_LINES, &px, &fits);
-    const int note_h = nn * (ui_text_effective_px(px) * 14 / 10) > in.h / 5 ? in.h / 5 : nn * (ui_text_effective_px(px) * 14 / 10);
-    int total = name_h + (name_h ? 48 : 0) + (p->phone[0] ? pitch_s + 12 : 0) + (p->email[0] ? pitch_s + 12 : 0) + (note_h ? note_h + 24 : 0);
-    int y = in.y + (in.h - total) / 2;
-    if (y < in.y) y = in.y;
+    if (p->note[0]) nn = lp_fit(p->note, tr.w, tr.h / 5, NOTE, N(NOTE), &METRICS, NULL, sp, MAX_LINES, &px, &fits);
+    int note_h = nn * (ui_text_effective_px(px) * 14 / 10) > tr.h / 5 ? tr.h / 5 : nn * (ui_text_effective_px(px) * 14 / 10);
+    bool show_email = p->email[0] != 0;
+    int total = name_h + (name_h ? 48 : 0) + (p->phone[0] ? pitch_s + 12 : 0) + (show_email ? pitch_s + 12 : 0) + (note_h ? note_h + 24 : 0);
+    if (total > tr.h && note_h) { total -= note_h + 24; note_h = 0; }                /* never overflow: drop the note, then the email */
+    if (total > tr.h && show_email) { total -= pitch_s + 12; show_email = false; }
+    int y = tr.y + (tr.h - total) / 2;
+    if (y < tr.y) y = tr.y;
     if (name_h) {
-        draw_block(fb, (lp_rect_t){in.x, y, in.w, name_h}, p->name, NAME, N(NAME), false, false);
+        draw_block(fb, (lp_rect_t){tr.x, y, tr.w, name_h}, p->name, NAME, N(NAME), false, false);
         y += name_h + 20;
-        ui_hairline(fb, y, in.x + in.w / 6, in.w * 2 / 3, UI_GRAY_BLACK);
+        ui_hairline(fb, y, tr.x + tr.w / 6, tr.w * 2 / 3, UI_GRAY_BLACK);
         y += 28;
     }
-    if (p->phone[0]) { ui_text_box(fb, (EpdRect){in.x, y, in.w, pitch_s}, 34, p->phone, EPD_DRAW_ALIGN_CENTER, false); y += pitch_s + 12; }
-    if (p->email[0]) { ui_text_box(fb, (EpdRect){in.x, y, in.w, pitch_s}, 28, p->email, EPD_DRAW_ALIGN_CENTER, false); y += pitch_s + 12; }
-    if (note_h) draw_block(fb, (lp_rect_t){in.x, y + 12, in.w, note_h}, p->note, NOTE, N(NOTE), false, false);
+    if (p->phone[0]) { ui_text_box(fb, (EpdRect){tr.x, y, tr.w, pitch_s}, 34, p->phone, EPD_DRAW_ALIGN_CENTER, false); y += pitch_s + 12; }
+    if (show_email) { ui_text_box(fb, (EpdRect){tr.x, y, tr.w, pitch_s}, 28, p->email, EPD_DRAW_ALIGN_CENTER, false); y += pitch_s + 12; }
+    if (note_h) draw_block(fb, (lp_rect_t){tr.x, y + 12, tr.w, note_h}, p->note, NOTE, N(NOTE), false, false);
 }
 
 bool lock_plate_draw(uint8_t *fb, int style) {

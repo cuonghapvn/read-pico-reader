@@ -102,7 +102,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 |---|---|
 | Thẻ ID (xoay ngang, mặt sau QR danh thiếp) | ✓ (11: kiểu khóa "Thẻ ID", mặt sau QR vCard, dọc/ngang) |
 | Bảng tên / biển Đang họp, Đi vắng, Không làm phiền; ngang/dọc; 4 khung | ✓ (11) |
-| Ghi chú ghim (4 khung) | ✓ (7b, một khung) |
+| Ghi chú ghim (4 khung) | ✓ (7b một khung; 24: vé xé, kẹp giấy, sổ lò xo, giấy nhớ, chạm ghi chú để đổi khung) |
 | Cuống vé đọc | ✓ (upstream) |
 | Ghép bìa kệ sách 3 bố cục | ✓ (upstream) |
 | Bìa sách toàn màn / PNG trong suốt | ✓ (upstream) |
@@ -116,7 +116,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 | Thời tiết theo giờ và 7 ngày, độ ẩm, gió, UV (Open-Meteo) | ✓ wave 19: tab Hôm nay (24 giờ) + 7 ngày, chọn thành phố hoặc tìm tên, cache TF |
 | Pomodoro 25/5, 50/10, tự đặt; đếm phiên trong ngày; hẹn giờ đếm ngược có chuông; nút +/− | ✓ (5b-2: 25/5, 50/10, tự đặt, số phút to, đếm phiên hôm nay; "chuông" = rung ngắn vì S31 không có loa) |
 | Thói quen: tích ngày, chuỗi, xem tháng | ✓ (5b-2: xem tháng trong 64 ngày lưu, sửa 7 ngày gần nhất) |
-| Thẻ ID: ảnh đại diện, mã vạch | ~ |
+| Thẻ ID: ảnh đại diện, mã vạch | ✓ (24: ảnh từ TF xử lý một lần rồi lưu bitmap 192x192 4 mức xám, Code 128 B của mã số ≤ 20 ký tự) |
 | Ghi chú: Telex, trích dẫn từ sách, ghim lên màn khoá | ✓ (7a–7b) |
 | Việc cần làm: chạm một lần để xong | ✓ |
 | Kho ứng dụng và trò chơi: Tải thêm / Gỡ (giữ dữ liệu) | ✗ |
@@ -157,16 +157,16 @@ Mục mới so với 1.0.18 mà mình chưa có hoặc mới có một phần. "
 |---|---|---|
 | Tra từ khi đọc: chọn chữ → Tra từ, từ điển Việt‑Việt / Anh‑Việt tải về thẻ | ✗ | 20 |
 | Bôi đen theo chữ (không chỉ theo câu) để trích dẫn / tra từ | ~ (theo câu) | 20 |
-| Xoay màn hình khi đọc: dọc, ngang trái, ngang phải; nhớ theo từng sách | ✗ | 21 |
-| 5 kiểu khung trang trong Hiển thị đọc | ~ (1 kiểu, 9b) | 21 |
+| Xoay màn hình khi đọc: dọc, ngang trái, ngang phải; nhớ theo từng sách | ✓ (đợt 21, vi profile; chạm giữa trang trả về dọc để mở thanh công cụ; chưa thử trên máy) | 21 |
+| 5 kiểu khung trang trong Hiển thị đọc | ✓ (đợt 21: Tắt, Mép giấy, Viền mảnh, Viền đôi, Góc; chọn ở Giao diện & bàn phím) | 21 |
 | Trang chủ Tự chọn: 8 bố cục, hơn 40 khối (sách, đồng hồ lật số, lịch, trích dẫn, lời nhắn, bầu trời đêm...), 3 kiểu khung khối, giữ ô để đổi khối | ✗ | 22 |
 | Trang chủ Giá sách (kệ gỗ, gáy sách cao thấp, chậu cây, mèo đen) và Bàn đọc | ✓ (đợt 16, vi profile; chưa thử trên máy) | 16 |
-| Thư viện dạng ô: Đang đọc, số sách, thời gian đọc tuần, bộ sưu tập, thư mục | ✗ | 23 |
+| Thư viện dạng ô: Đang đọc, số sách, thời gian đọc tuần, bộ sưu tập, thư mục | ✓ (đợt 23, vi profile; "Bộ sưu tập" = sách yêu thích vì upstream chưa có bộ sưu tập; chưa thử trên máy) | 23 |
 | Font Be Vietnam Pro (giao diện) + Bokerlam (tên sách, tiêu đề lớn, Ghi chú, Việc cần làm) | ✗ | 18 |
 | Chữ to ở nhập sách, Cài đặt con, OPDS chi tiết | ~ (17: Cài đặt con + OPDS chi tiết xong; còn nhập sách, Bluetooth) | – |
 | Đồng hồ có thời tiết; app Thời tiết theo giờ + 7 ngày, độ ẩm, gió, UV (Open-Meteo) | ✓ (wave 19) | 19 |
-| Ghi chú ghim 4 khung trang trí (vé xé, kẹp giấy, sổ lò xo, giấy nhớ), chạm để đổi khung | ~ (1 khung) | 24 |
-| Thẻ ID: ảnh đại diện, mã vạch | ~ (chưa ảnh, chưa mã vạch) | 24 |
+| Ghi chú ghim 4 khung trang trí (vé xé, kẹp giấy, sổ lò xo, giấy nhớ), chạm để đổi khung | ✓ | 24 |
+| Thẻ ID: ảnh đại diện, mã vạch | ✓ | 24 |
 | Tắt máy tự động sau 10/30/60/120 phút | ? (cần kiểm upstream) | 25 |
 | Trang Thông tin pin | ✗ | 25 |
 | Gán phím: đổi chức năng phím cứng, phím cảm ứng, nút AI khi đọc và ngoài sách | ~ (phím cam, 14) | 25 |

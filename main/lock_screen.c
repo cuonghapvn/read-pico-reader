@@ -48,7 +48,7 @@ static uint32_t checksum(const uint8_t *bytes){uint32_t h=2166136261u;for(unsign
 static uint64_t wallpaper_key(void){
 #ifdef KIIKO_VI_PROFILE
     // 铭牌/名片样式：缓存帧随内容变化失效。/ Name plate / ID card: a cached frame is stale once its settings change.
-    if(app_settings_lock_style()==5||app_settings_lock_style()==6)return lock_plate_key();
+    if(app_settings_lock_style()>=4&&app_settings_lock_style()<=6)return lock_plate_key();   // wave 24: style 4 too (note frame)
 #endif
     if(app_settings_lock_style()!=1 && app_settings_lock_style()!=3)return 0;
     const char *path=app_settings_lock_style()==3?app_settings_bookmark_path():app_settings_wallpaper_path();

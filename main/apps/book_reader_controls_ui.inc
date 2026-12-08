@@ -43,7 +43,16 @@ static EpdRect rc_interval_rect(unsigned plus) {
     EpdRect card = rc_auto_card(1);
     return (EpdRect){card.x+(plus?220:16),card.y+card.height-56,62,48};
 }
+#ifdef KIIKO_VI_PROFILE
+/* wave 21: 5 cards, the sheet is 130 px taller (top 610) so the extra "Xoay" row fits above "Về bố cục" */
+#define RC_DISPLAY_TOP 610
+#define RC_DISPLAY_N 5
+static EpdRect rc_display_rect(int i){return i==4?(EpdRect){36,1010,612,110}:(EpdRect){36+(i%2)*314,750+(i/2)*130,298,110};}
+#else
+#define RC_DISPLAY_TOP 740
+#define RC_DISPLAY_N 4
 static EpdRect rc_display_rect(int i){return(EpdRect){36+(i%2)*314,880+(i/2)*130,298,110};}
+#endif
 static EpdRect rc_touch_rect(int target){
     switch(target){
     case RC_TAP_CENTER:return(EpdRect){210,934,264,52};
@@ -128,11 +137,16 @@ static void rc_draw_settings(uint8_t*fb){
     rc_done(fb,"完成");ui_text_set_system_scale(false);
 }
 static void rc_draw_display(uint8_t*fb){
-    ui_text_set_system_scale(true);draw_sheet(fb,740,"阅读显示");draw_sheet_back(fb,740);
+    ui_text_set_system_scale(true);draw_sheet(fb,RC_DISPLAY_TOP,"阅读显示");draw_sheet_back(fb,RC_DISPLAY_TOP);
     rc_toggle_card(fb,rc_display_rect(0),"默认全屏",app_settings_reader_default_fullscreen());
     rc_toggle_card(fb,rc_display_rect(1),"关闭上下状态栏",app_settings_reader_immersive());
     rc_toggle_card(fb,rc_display_rect(2),"显示书内图片",!app_settings_reader_hide_images());
     rc_toggle_card(fb,rc_display_rect(3),"竖排（右至左）",app_settings_book_vertical());
+#ifdef KIIKO_VI_PROFILE
+    {static const char*const names[]={"Dọc","Ngang trái","Ngang phải"};EpdRect r=rc_display_rect(4);rc_card(fb,r);
+     rc_text(fb,(EpdRect){r.x+21,r.y+8,r.width-42,38},23,"Xoay màn hình (chạm để đổi)",false,false);
+     rc_text(fb,(EpdRect){r.x+21,r.y+r.height-54,r.width-42,44},26,names[rr_clamp_orient(s_rot_pref)],false,false);}
+#endif
     rc_done(fb,"返回排版");ui_text_set_system_scale(false);
 }
 static void rc_draw_heading_settings(uint8_t *fb) {

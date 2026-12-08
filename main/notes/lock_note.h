@@ -9,3 +9,7 @@
 #include <stdint.h>
 
 bool lock_note_draw(uint8_t *framebuffer);
+
+/// Wave 24: the same picture scaled by num/den with its top-left at (ox, oy) (settings preview). `frame` 0..3, `text` the note.
+/// Draws only inside the scaled 684x1216 canvas.
+void lock_note_preview(uint8_t *framebuffer, int frame, int ox, int oy, int num, int den, const char *text);

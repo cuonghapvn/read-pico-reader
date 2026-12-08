@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0
  * vi profile wave 11: see lock_plate.h. */
 #include "lock_plate.h"
+#include "lock_extra.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -13,7 +14,7 @@ extern bool qrcodegen_getModule(const uint8_t qrcode[], int x, int y);
 #define QR_MASK_AUTO (-1)
 
 #define BLOB_MAGIC UINT32_C(0x4C504C31)   /* "LPL1" */
-#define BLOB_VERSION 1
+#define BLOB_VERSION 2
 static const char *const PRESETS[3] = {"Đang họp", "Đi vắng", "Không làm phiền"};
 
 void lp_defaults(lock_plate_t *p) { memset(p, 0, sizeof(*p)); }
@@ -61,13 +62,21 @@ void lp_sanitize(lock_plate_t *p) {
     if (p->card_orient >= LP_ORIENTS) p->card_orient = 0;
     if (p->frame >= LP_FRAMES) p->frame = 0;
     p->card_back = p->card_back ? 1 : 0;
-    memset(p->pad, 0, sizeof(p->pad));
+    if (p->note_frame >= LE_NOTE_FRAMES) p->note_frame = 0;
+    p->reserved = 0;
     clean_in_place(p->custom, sizeof(p->custom), LP_CHARS);
     clean_in_place(p->line2, sizeof(p->line2), LP_CHARS);
     clean_in_place(p->name, sizeof(p->name), LP_CHARS);
     clean_in_place(p->phone, sizeof(p->phone), LP_PHONE_CHARS);
     clean_in_place(p->email, sizeof(p->email), LP_EMAIL_CHARS);
     clean_in_place(p->note, sizeof(p->note), LP_CHARS);
+    p->idnum[sizeof(p->idnum) - 1] = 0;
+    char id[LP_ID_BUF];                                  /* Code 128 B: printable ASCII only, kept as typed (spaces too) */
+    size_t k = 0;
+    for (const char *c = p->idnum; *c && k < LP_ID_CHARS; ++c) if ((unsigned char)*c >= 32 && (unsigned char)*c <= 126) id[k++] = *c;
+    id[k] = 0;
+    memset(p->idnum, 0, sizeof(p->idnum));
+    strcpy(p->idnum, id);
 }
 
 static uint32_t fnv(const uint8_t *b, size_t n) {
@@ -76,7 +85,9 @@ static uint32_t fnv(const uint8_t *b, size_t n) {
     return h;
 }
 #define BODY_AT 5
+#define V1_BODY (sizeof(lock_plate_t) - LP_ID_BUF)       /* wave 11 struct = the same fields without idnum, same offsets */
 #define BLOB_SIZE (BODY_AT + sizeof(lock_plate_t) + 4)
+#define BLOB_SIZE_V1 (BODY_AT + V1_BODY + 4)
 size_t lp_encode(const lock_plate_t *p, uint8_t *out, size_t cap) {
     if (cap < BLOB_SIZE) return 0;
     uint32_t m = BLOB_MAGIC;
@@ -88,14 +99,19 @@ size_t lp_encode(const lock_plate_t *p, uint8_t *out, size_t cap) {
     return BLOB_SIZE;
 }
 bool lp_decode(lock_plate_t *p, const uint8_t *in, size_t len) {
-    if (len != BLOB_SIZE) return false;
+    const bool v1 = len == BLOB_SIZE_V1;
+    if (len != BLOB_SIZE && !v1) return false;
+    const size_t body = v1 ? V1_BODY : sizeof(*p);
     uint32_t m, c;
     memcpy(&m, in, 4);
-    memcpy(&c, in + BODY_AT + sizeof(*p), 4);
-    if (m != BLOB_MAGIC || in[4] != BLOB_VERSION || c != fnv(in, BODY_AT + sizeof(*p))) return false;
+    memcpy(&c, in + BODY_AT + body, 4);
+    if (m != BLOB_MAGIC || in[4] != (v1 ? 1 : BLOB_VERSION) || c != fnv(in, BODY_AT + body)) return false;
     lock_plate_t t, u;
-    memcpy(&t, in + BODY_AT, sizeof(t));
-    if (t.text_sel > LP_TEXT_CUSTOM || t.orient >= LP_ORIENTS || t.card_orient >= LP_ORIENTS || t.frame >= LP_FRAMES) return false;
+    memset(&t, 0, sizeof(t));
+    memcpy(&t, in + BODY_AT, body);
+    if (v1) t.note_frame = t.avatar_rev = t.reserved = 0;      /* wave 11 kept these bytes as zero padding */
+    if (t.text_sel > LP_TEXT_CUSTOM || t.orient >= LP_ORIENTS || t.card_orient >= LP_ORIENTS || t.frame >= LP_FRAMES ||
+        t.note_frame >= LE_NOTE_FRAMES) return false;
     u = t;
     lp_sanitize(&u);                                     /* refuse a blob whose strings are not already clean */
     if (memcmp(&u, &t, sizeof(t))) return false;

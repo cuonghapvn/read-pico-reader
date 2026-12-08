@@ -254,6 +254,24 @@ extern const app_desc_t app_device_settings;
 #include "ui_nav.h"
 #include "ui_click_feedback.h"
 #include "app_transfer_mode.h"
+#ifdef KIIKO_VI_PROFILE
+#include "reader_rotate.h"
+#include "vi_prefs.h"
+/* wave 21: in this file the logical screen size follows the epd rotation, because the reader can run in a landscape frame
+ * (portrait: 684x1216, unchanged). Pages other than the reader never leave the system rotation. */
+#undef UI_LOCK_WIDTH
+#undef UI_LOCK_HEIGHT
+#define UI_LOCK_WIDTH epd_rotated_display_width()
+#define UI_LOCK_HEIGHT epd_rotated_display_height()
+static int s_rot_pref;                 /* orientation remembered for the open book (0 portrait, 1 left, 2 right) */
+static int s_rot_cur;                  /* orientation the layout and the epd rotation are in right now */
+static enum EpdRotation s_rot_sys;     /* system rotation to give back (the real board is INVERTED_PORTRAIT) */
+static bool s_rot_saved_fs;            /* reader fullscreen flag to give back when the sheet returns to portrait */
+static bool s_rot_flash;               /* a rotation change happened: the next present is a full refresh */
+static bool rd_immersive(void) { return s_rot_cur || app_settings_reader_immersive(); }   /* landscape = immersive layout */
+#else
+#define rd_immersive() app_settings_reader_immersive()
+#endif
 
 // 阅读工具栏图标盒边长；行内图标在 1096..1216 的工具条里以 1138 为中心。
 // Reader toolbar icon box; the row centres on y=1138 inside the 1096..1216 bar.
@@ -747,6 +765,13 @@ static int s_turn_direction=1;
 #define s_toolbar (s_reader_panel != READER_PANEL_NONE)
 
 static void render(app_ctx_t* ctx, uint8_t* fb);
+#ifdef KIIKO_VI_PROFILE
+static void rot_sync(void);
+static void rot_restore(void);
+#else
+static inline void rot_sync(void) {}
+static inline void rot_restore(void) {}
+#endif
 static void draw_reader_panel(uint8_t* fb);
 static EpdRect reader_slider_rect(int slider);
 static void scan_shelf(app_ctx_t* ctx);
@@ -767,6 +792,9 @@ static void invalidate_prep(void);
 static void prepare_inline_image(void);
 static void release_page_images(void);
 static void sort_shelf(app_ctx_t* ctx);
+#ifdef KIIKO_VI_PROFILE
+static bool tiles_active(void);   /* wave 23, book_library_tiles.inc */
+#endif
 static void prepare_covers(app_ctx_t* ctx);
 static void library_restore_import_selection(void);
 static app_redraw_t toggle_reader_fullscreen(app_ctx_t* ctx);
@@ -846,14 +874,14 @@ static enum EpdDrawError reader_present_crop(EpdiyHighlevelState *hl,const EpdWa
 static bool reader_tools_visible(void) {
     return !s_reader_fullscreen&&(s_reader_panel==READER_PANEL_TOOLS||s_reader_panel==READER_PANEL_NONE);
 }
-static EpdRect reader_area(void) { return ui_reader_area(s_reader_fullscreen,app_settings_reader_immersive()); }
+static EpdRect reader_area(void) { return ui_reader_area(s_reader_fullscreen,rd_immersive()); }
 // 页首插图与脚注固定在内容顶部，不随可见刷新裁剪下移。
 // Page-start images and notes stay at the layout top, independently of the visible refresh crop.
-static int reader_image_top(void) { return ui_reader_area(true,app_settings_reader_immersive()).y + s_margin_y; }
+static int reader_image_top(void) { return ui_reader_area(true,rd_immersive()).y + s_margin_y; }
 static EpdRect reader_fullscreen_progress_area(void) { return ui_reader_fullscreen_footer(); }
 static EpdRect body_rect_for_tracking(int tracking_index) {
     (void)tracking_index;
-    return ui_reader_body(s_reader_fullscreen,app_settings_reader_immersive(),s_margin,s_margin_y);
+    return ui_reader_body(s_reader_fullscreen,rd_immersive(),s_margin,s_margin_y);
 }
 static EpdRect body_rect(void) {
     return body_rect_for_tracking(app_settings_book_tracking());
@@ -897,7 +925,7 @@ static int reader_margin_for_level(int level, int current, int px, int tracking_
     if (level >= count) level = count - 1;
     return level == reader_margin_level_for(current, px, tracking_px) ? current : values[level];
 }
-static EpdRect progress_rect(void) { return ui_reader_footer_for(s_reader_fullscreen,app_settings_reader_immersive()); }
+static EpdRect progress_rect(void) { return ui_reader_footer_for(s_reader_fullscreen,rd_immersive()); }
 // 搜索只覆盖当前显示样式，不写用户已保存的书架样式。
 // Search overrides the current presentation without changing the saved shelf preference.
 static int shelf_display_style(void) { return s_query[0]?5:app_settings_shelf_style(); }
@@ -2288,6 +2316,9 @@ static app_redraw_t shelf_key_paint(app_ctx_t *ctx) {
 }
 static bool shelf_main_key(app_ctx_t *ctx,int key,app_redraw_t *redraw) {
     if(s_view!=SHELF || s_sort_menu || s_clear_confirm || s_batch_confirm)return false;
+#ifdef KIIKO_VI_PROFILE
+    if(tiles_active())return false;
+#endif
     if(key==UI_KEY_2){
         s_shelf_key_mode=!s_shelf_key_mode;s_shelf_key_delta=s_shelf_key_pressed=0;
         s_category_menu=false;*redraw=shelf_key_paint(ctx);return true;
@@ -2865,6 +2896,9 @@ static void library_scan_again(app_ctx_t *ctx);
 #include "apps/book_directory_ui.inc"
 #include "book_manage_ui.h"
 #include "apps/book_library_ui.inc"
+#ifdef KIIKO_VI_PROFILE
+#include "apps/book_library_tiles.inc"   /* wave 23: tile overview of the Kệ sách tab */
+#endif
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC pop_options
 #endif
@@ -5027,7 +5061,7 @@ static void draw_reader_footer(uint8_t *fb,size_t page) {
     EpdRect footer=progress_rect();
     ui_fill_rect_fast(footer,UI_GRAY_WHITE,fb);
     ui_reader_background_paint(fb,footer,true);
-    if (s_reader_fullscreen && app_settings_reader_immersive()) {
+    if (s_reader_fullscreen && rd_immersive()) {
         EpdRect track=ui_reader_fullscreen_progress();
         ui_fill_round_rect(fb,track,1,0x90);
         track.width=track.width*(int)percent(page)/100;
@@ -5050,7 +5084,7 @@ static void draw_reader_footer(uint8_t *fb,size_t page) {
     }
 }
 static void draw_reader_metadata(uint8_t *fb,size_t page) {
-    if (s_reader_fullscreen && !app_settings_reader_immersive()) {
+    if (s_reader_fullscreen && !rd_immersive()) {
         ui_fill_rect_fast(ui_reader_header(),UI_GRAY_WHITE,fb);
         draw_reader_header(fb);
         ui_reader_background_paint(fb,ui_reader_header(),true);
@@ -5061,14 +5095,11 @@ static void draw_reader_metadata(uint8_t *fb,size_t page) {
 // wave 9b: thin paper-edge border with a folded corner at the bottom right. It stays between the header chrome and the
 // footer (painted later, so they cover any overlap) and never reaches the chapter/percent line.
 static void draw_page_frame(uint8_t *fb) {
-    if (!vi_page_frame_inset()) return;
-    const int l=6,r=UI_LOCK_WIDTH-7,fold=22;
-    const int t=UI_READER_FRAME_TOP,b=UI_READER_FRAME_BOTTOM;   // same sheet in every mode, see ui_reader_body
-    const uint8_t c=0x60;
-    epd_draw_line(l,t,r,t,c,fb);epd_draw_line(l,t,l,b,c,fb);
-    epd_draw_line(r,t,r,b-fold,c,fb);epd_draw_line(l,b,r-fold,b,c,fb);
-    epd_draw_line(r,b-fold,r-fold,b,c,fb);
-    epd_draw_line(r-fold,b,r-fold,b-fold,c,fb);epd_draw_line(r-fold,b-fold,r,b-fold,c,fb);
+    const int style=vi_page_frame_style();
+    if (!style) return;
+    rr_seg_t seg[RR_SEG_MAX];   // wave 21: geometry of every style lives in reader_rotate.c (tested)
+    const int n=rr_frame_lines(s_rot_cur,style,seg,RR_SEG_MAX);
+    for (int i=0;i<n;++i) epd_draw_line(seg[i].x0,seg[i].y0,seg[i].x1,seg[i].y1,seg[i].gray,fb);
 }
 #endif
 static void draw_reader_outer(uint8_t *fb,size_t page) {
@@ -5307,11 +5338,15 @@ static size_t current_toc_position(void) {
     return selected;
 }
 static void render(app_ctx_t* ctx, uint8_t* fb) {
+    rot_sync();
     lock_draw();
 #if KIIKO_BOARD_METALIO47
 #endif
     ui_text_set_system_scale(s_view != READING);
     if((s_view==SHELF&&s_library_setup_pending)||s_rescan_prompt){library_draw_setup(fb);unlock_draw();return;}
+#ifdef KIIKO_VI_PROFILE
+    if(tiles_active()){tiles_draw(fb);unlock_draw();return;}
+#endif
     if (s_view == EDIT) { draw_editor(fb); unlock_draw(); return; }
     if (s_view == SEARCH) { draw_search(fb); unlock_draw(); return; }
     if (s_view == IMPORT) { draw_import(fb); unlock_draw(); return; }
@@ -5356,6 +5391,9 @@ static void render(app_ctx_t* ctx, uint8_t* fb) {
     ui_nav_status(fb);
     char category_title[BOOK_STORE_PATH_MAX];
     copy_text(category_title,sizeof(category_title),s_category_selected ? shelf_category_name(s_category_selected) : "书架");
+#ifdef KIIKO_VI_PROFILE
+    if(s_filter==3)copy_text(category_title,sizeof(category_title),"Bộ sưu tập");
+#endif
     fit_text(category_title,52,244);
     ui_text(fb, 36, 90, 52, category_title, EPD_DRAW_ALIGN_LEFT, false);
     int title_width=ui_text_fixed_width_px(ui_text_effective_px(52),category_title);
@@ -5407,7 +5445,7 @@ bool app_book_status_bar_visible(void){return s_view!=READING||(s_reader_panel!=
 static bool reader_status_visible(void) {
     // 标准与非沉浸全屏共用状态栏；沉浸全屏不接受分钟覆盖。
     // Standard and nonimmersive fullscreen share the status row; immersive fullscreen rejects minute overwrites.
-    return app_book_status_bar_visible() && s_view==READING && s_text && (!s_reader_fullscreen || !app_settings_reader_immersive());
+    return app_book_status_bar_visible() && s_view==READING && s_text && (!s_reader_fullscreen || !rd_immersive());
 }
 static void reader_status_paint(uint8_t *fb) {
     EpdRect area=reader_status_area();
@@ -5537,6 +5575,9 @@ static enum EpdDrawError reader_image_present(app_ctx_t* ctx,EpdRect area) {
 #endif
 
 static bool present(app_ctx_t* ctx, app_redraw_t redraw) {
+#ifdef KIIKO_VI_PROFILE
+    if (s_rot_flash) { s_rot_flash = false; s_presented_view = -1; redraw = APP_REDRAW_FULL; }   // wave 21: new orientation = full refresh
+#endif
     bool rc_full=s_view==READING&&(s_reader_panel==READER_PANEL_TOUCH_SETTINGS||s_reader_panel==READER_PANEL_TOUCH_MORE);
     bool rc_transition=rc_full||s_rc_full_was_visible;s_rc_full_was_visible=rc_full;
     const bool rc_modal = rc_transition || rc_custom_modal();
@@ -6381,6 +6422,9 @@ static bool open_book_impl(app_ctx_t* ctx, const char* path) {
         return false;
     }
     copy_text(s_path, sizeof(s_path), path);
+#ifdef KIIKO_VI_PROFILE
+    s_rot_pref = vi_book_rot_get(path);
+#endif
 #if KIIKO_BOARD_METALIO47
     s_ticket_cover_started=s_ticket_cover_done=false;
 #endif
@@ -6707,7 +6751,11 @@ static void draw_category_menu(uint8_t *fb) {
     }
 }
 static bool shelf_matches(const shelf_entry_t* item) {
-    return shelf_category_matches(item->path) && item->search_match && (s_filter == 0 || (s_filter == 1 && !item->is_flash) || (s_filter == 2 && item->is_flash));
+    return shelf_category_matches(item->path) && item->search_match && (s_filter == 0 || (s_filter == 1 && !item->is_flash) || (s_filter == 2 && item->is_flash)
+#ifdef KIIKO_VI_PROFILE
+        || (s_filter == 3 && item->favorite)   /* wave 23: tile "Bộ sưu tập" = favourite books */
+#endif
+        );
 }
 // Shelf discovery and ordering are cold paths; keep reader turn code at its existing optimization.
 #if !KIIKO_BOARD_METALIO47 && defined(__GNUC__) && !defined(__clang__)
@@ -9362,6 +9410,67 @@ static app_redraw_t action_at(app_ctx_t* ctx, uint16_t x, uint16_t y) {
     }
     return APP_REDRAW_NONE;
 }
+#ifdef KIIKO_VI_PROFILE
+/* ---- wave 21: reader rotation. The reader's chrome (header, tool bar, sheets) is portrait-only, so the page is rotated only
+ * while the book is being read with nothing open on top of it; opening the tool bar or any panel turns the screen back to
+ * the system rotation for as long as it is open. The orientation is remembered per book (vi_book_rot_*). ---- */
+static enum EpdRotation rot_epd(int o) {
+    return o == RR_LAND_A ? EPD_ROT_LANDSCAPE : o == RR_LAND_B ? EPD_ROT_INVERTED_LANDSCAPE : s_rot_sys;
+}
+static bool rot_inverted(void) { return s_rot_sys == EPD_ROT_INVERTED_PORTRAIT; }
+static bool rot_supported(void) { return s_rot_sys == EPD_ROT_PORTRAIT || s_rot_sys == EPD_ROT_INVERTED_PORTRAIT; }
+static int rot_want(void) {
+    if (!rot_supported() || s_view != READING || !s_text || s_reader_panel != READER_PANEL_NONE || s_toolbar ||
+        s_clear_confirm || s_footnote_note >= 0) return RR_PORTRAIT;
+    return s_rot_pref;
+}
+static void rot_sync(void) {
+    if (s_rot_cur == RR_PORTRAIT) s_rot_sys = epd_get_rotation();   /* remember what the system uses before touching it */
+    const int want = rot_want();
+    if (want == s_rot_cur) {
+        if (s_rot_cur && epd_get_rotation() != rot_epd(s_rot_cur)) epd_set_rotation(rot_epd(s_rot_cur));   /* after a lock */
+        return;
+    }
+    lock_draw();
+    const size_t off = s_text ? book_layout_page_start_offset(s_page) : 0;
+    invalidate_prep();
+#if KIIKO_BOARD_METALIO47
+    reader_page_cache_clear();
+#endif
+    if (want && !s_rot_cur) { s_rot_saved_fs = s_reader_fullscreen; s_reader_fullscreen = true; }
+    if (!want && s_rot_cur) s_reader_fullscreen = s_rot_saved_fs;
+    s_rot_cur = want;
+    epd_set_rotation(rot_epd(want));
+    book_layout_set_image_bleed_width(epd_rotated_display_width());
+    if (s_text) {
+        refresh_chapter_lead();
+        if (book_layout_build_blocks(s_text, s_text_len, s_blocks, s_block_count, body_rect(), s_px))
+            s_page = book_layout_page_for_offset(off);
+    }
+    s_rot_flash = true;
+    unlock_draw();
+}
+/* Touch and swipes arrive in the system portrait frame; give the reader the rotated frame it draws in. */
+static bool rot_map_event(const ui_gesture_event_t *in, ui_gesture_event_t *out) {
+    *out = *in;
+    if (!s_rot_cur) return true;
+    int x0, y0, x, y;
+    if (!rr_touch(rot_inverted(), s_rot_cur, in->x0, in->y0, &x0, &y0) ||
+        !rr_touch(rot_inverted(), s_rot_cur, in->x, in->y, &x, &y)) return false;
+    out->x0 = (uint16_t)x0; out->y0 = (uint16_t)y0; out->x = (uint16_t)x; out->y = (uint16_t)y;
+    static const ui_gesture_type_t dir[4] = {UI_GESTURE_SWIPE_L, UI_GESTURE_SWIPE_R, UI_GESTURE_SWIPE_U, UI_GESTURE_SWIPE_D};
+    for (int i = 0; i < 4; ++i) if (in->type == dir[i]) out->type = dir[rr_swipe(rot_inverted(), s_rot_cur, i)];
+    return true;
+}
+/* Give the system rotation back (leaving the page, before the lock screen). The layout is rebuilt on the next sync. */
+static void rot_restore(void) {
+    if (!s_rot_cur) return;
+    epd_set_rotation(s_rot_sys);
+    s_rot_cur = RR_PORTRAIT;
+    s_reader_fullscreen = s_rot_saved_fs;
+    s_rot_flash = true;
+}
+#endif
 static void on_enter(app_ctx_t* ctx) {
     const bool from_files=s_manage_files_return&&!s_requested_open[0];
     s_manage_files_return=false;
@@ -9439,6 +9548,9 @@ static void on_enter(app_ctx_t* ctx) {
     clear_selection();
     s_view = s_requested_manage ? BULK : SHELF;
     s_bulk_selecting=false;s_filter=0;
+#ifdef KIIKO_VI_PROFILE
+    tiles_enter();
+#endif
     s_reader_return_home = false;
     s_requested_manage = false;
     s_presented_view = -1;
@@ -9529,7 +9641,9 @@ static void on_enter(app_ctx_t* ctx) {
 
 }
 static void book_on_exit(app_ctx_t* ctx) {
+  rot_restore();
 #ifdef KIIKO_VI_PROFILE
+    tiles_leave();
     ks_on_close();
 #endif
     s_editor_from_bulk=false;
@@ -10050,12 +10164,23 @@ static app_redraw_t shelf_sort_gesture(app_ctx_t*ctx,const ui_gesture_event_t*ev
         if(ui_rect_hit(r,ev->x0,ev->y0)&&ui_rect_hit(r,ev->x,ev->y)){(void)shelf_order_apply(ctx,shelf_order_mode(),i==1);return APP_REDRAW_PAGE;}}
     s_sort_menu=false;return APP_REDRAW_PAGE;
 }
-static app_redraw_t gesture_event(app_ctx_t* ctx, const ui_gesture_event_t* ev) {
+static app_redraw_t gesture_event(app_ctx_t* ctx, const ui_gesture_event_t* ev_raw) {
+#ifdef KIIKO_VI_PROFILE
+    ui_gesture_event_t ev_rot;   // wave 21: the reader may be rotated; every handler below sees the rotated frame
+    if (!rot_map_event(ev_raw, &ev_rot)) return APP_REDRAW_NONE;
+    const ui_gesture_event_t* ev = &ev_rot;
+#else
+    const ui_gesture_event_t* ev = ev_raw;
+#endif
     if((s_view==SHELF&&s_library_setup_pending)||s_rescan_prompt){
         if(ev->type==UI_GESTURE_TAP)return library_setup_action(ctx,ev->x0,ev->y0);
         return APP_REDRAW_NONE;
     }
     if (s_view == COVER_LOOKUP) return cover_lookup_gesture(ev);
+#ifdef KIIKO_VI_PROFILE
+    if(tiles_active())return tiles_gesture(ctx,ev);
+    if(s_view==SHELF&&ev->type==UI_GESTURE_TAP&&!s_sort_menu&&tiles_return_requested(ctx,ui_nav_hit(ev->x0,ev->y0)))return APP_REDRAW_PAGE;
+#endif
     if(s_view==SHELF&&s_sort_menu)return shelf_sort_gesture(ctx,ev);
     app_redraw_t pager_redraw;
     if (shelf_pager_event(ctx, ev, &pager_redraw)) return pager_redraw;
@@ -10319,6 +10444,9 @@ bool app_book_volume_key(app_ctx_t *ctx, int direction, app_redraw_t *redraw) {
 static app_redraw_t on_key(app_ctx_t* ctx, int key) {
     if(key==UI_KEY_2&&(s_view==BULK||s_rescan_prompt))return bulk_return_shelf(ctx);
     if((s_view==SHELF&&s_library_setup_pending)||s_rescan_prompt){return key==UI_KEY_1?library_setup_action(ctx,601,460):APP_REDRAW_NONE;}
+#ifdef KIIKO_VI_PROFILE
+    if(tiles_active()&&key!=UI_KEY_2)return APP_REDRAW_NONE;   /* page keys have no pages to turn on the overview */
+#endif
     if (s_view == COVER_LOOKUP) {
         if (key == UI_KEY_2) return cover_lookup_back();
         if (key == UI_KEY_1) return cover_lookup_page(-1);
@@ -10586,6 +10714,13 @@ static app_redraw_t shelf_cover_tick(app_ctx_t *ctx) {
     return APP_REDRAW_AREA;
 }
 
+#ifdef KIIKO_VI_PROFILE
+#define SHELF_COVER_TICK(ctx) (tiles_active() ? tiles_tick(ctx) : shelf_cover_tick(ctx))   /* wave 23: the overview loads its own covers */
+#define TILES_ACTIVE() tiles_active()
+#else
+#define SHELF_COVER_TICK(ctx) shelf_cover_tick(ctx)
+#define TILES_ACTIVE() false
+#endif
 static app_redraw_t on_tick(app_ctx_t* ctx) {
     if(s_import_candidates&&book_import_running())return library_import_tick(ctx);
     if((s_view==SHELF&&s_library_setup_pending)||s_rescan_prompt)return APP_REDRAW_NONE;
@@ -10686,10 +10821,10 @@ static app_redraw_t on_tick(app_ctx_t* ctx) {
     // 缓存索引上屏后先让封面任务占住 SD，再后台核对目录；最多等 8 秒。
     // After painting from the cached index let the cover jobs own the card first; cap the wait at 8 s.
 #if KIIKO_BOARD_METALIO47
-    app_redraw_t cover_redraw = shelf_cover_tick(ctx);
+    app_redraw_t cover_redraw = SHELF_COVER_TICK(ctx);
     if (cover_redraw != APP_REDRAW_NONE || ctx->request_app) return cover_redraw;
 #endif
-    const bool cover_busy = s_view == SHELF && (s_cover_pending_mask != 0
+    const bool cover_busy = s_view == SHELF && !TILES_ACTIVE() && (s_cover_pending_mask != 0
 #if KIIKO_BOARD_METALIO47
                                                 || s_cover_dirty_mask != 0
 #endif
@@ -10728,8 +10863,11 @@ static app_redraw_t on_tick(app_ctx_t* ctx) {
     }
 #if KIIKO_BOARD_METALIO47
 #else
-    app_redraw_t cover_redraw = shelf_cover_tick(ctx);
+    app_redraw_t cover_redraw = SHELF_COVER_TICK(ctx);
     if (cover_redraw != APP_REDRAW_NONE || ctx->request_app) return cover_redraw;
+#endif
+#ifdef KIIKO_VI_PROFILE
+    if(tiles_active())return APP_REDRAW_NONE;
 #endif
     if(s_view==SHELF&&!ctx->consumed&&!ctx->request_app&&!ctx->request_menu&&!ctx->request_return&&!(ctx->touch&&ctx->touch->touched)){
 #if KIIKO_BOARD_METALIO47
@@ -10788,7 +10926,9 @@ static app_redraw_t on_tick(app_ctx_t* ctx) {
     return clock;
 }
 static void before_lock(app_ctx_t* ctx) {
+  rot_restore();
 #ifdef KIIKO_VI_PROFILE
+    tiles_free_covers();
     ks_on_close();
 #endif
     if(s_import_candidates&&book_import_running()){book_import_cancel();copy_text(s_batch_message,sizeof(s_batch_message),"导入已取消，原书架已保留");}

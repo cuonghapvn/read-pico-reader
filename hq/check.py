@@ -38,6 +38,7 @@ TESTS = [
     'tools/fun2_host_test.py',
     'tools/notes_host_test.py',
     'tools/lock_plate_host_test.py',
+    'tools/lock_extra_host_test.py',
     'tools/streak_host_test.py',
     'tools/home_simple_host_test.py',
     'tools/home_shelf_host_test.py',
@@ -46,6 +47,8 @@ TESTS = [
     'tools/ota_vi_host_test.py',
     'tools/orange_key_host_test.py',
     'tools/weather_host_test.py',
+    'tools/library_tiles_host_test.py',
+    'tools/reader_rotate_host_test.py',
 ]
 
 

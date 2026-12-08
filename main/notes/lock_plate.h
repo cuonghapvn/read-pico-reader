@@ -22,11 +22,17 @@
 #define LP_VCARD_MAX 768
 #define LP_QR_BUF 1180         /* qrcodegen_BUFFER_LEN_FOR_VERSION(20) */
 #define LP_QR_MAX_VERSION 20
+#define LP_ID_CHARS 20         /* wave 24: ID number printed as a Code 128 barcode on the card front */
+#define LP_ID_BUF 24
 
 typedef struct {
-    uint8_t text_sel, orient, frame, card_orient, card_back, pad[3];
+    uint8_t text_sel, orient, frame, card_orient, card_back;
+    uint8_t note_frame;     /* wave 24: pinned-note frame 0..3 (lock_extra.h); v1 blobs read it as 0 */
+    uint8_t avatar_rev;     /* wave 24: 0 = no photo on the card, 1..255 = photo cached on TF; bumped by every "Chọn ảnh" so a cached lock frame goes stale */
+    uint8_t reserved;       /* wave 24: always 0 (the barcode shows whenever idnum is not empty) */
     char custom[LP_BUF], line2[LP_BUF];
     char name[LP_BUF], phone[24], email[64], note[LP_BUF];
+    char idnum[LP_ID_BUF];  /* wave 24, v2 blob only; printable ASCII, empty = none */
 } lock_plate_t;
 
 void lp_defaults(lock_plate_t *p);
@@ -35,8 +41,9 @@ void lp_defaults(lock_plate_t *p);
 size_t lp_clean(char *dst, size_t cap, size_t max_chars, const char *src);
 /// Clamps every enum and cleans every string (used after load and before save).
 void lp_sanitize(lock_plate_t *p);
-/// Versioned blob (magic, version, FNV-1a trailer). encode returns the size (0 if cap is too small); decode refuses a
-/// wrong size/magic/version/checksum and leaves *p untouched.
+/// Versioned blob (magic, version, FNV-1a trailer). encode writes version 2 and returns the size (0 if cap is too small);
+/// decode also reads a version 1 blob (wave 11, no idnum: new fields zero) and refuses a wrong size/magic/version/checksum,
+/// leaving *p untouched.
 size_t lp_encode(const lock_plate_t *p, uint8_t *out, size_t cap);
 bool lp_decode(lock_plate_t *p, const uint8_t *in, size_t len);
 

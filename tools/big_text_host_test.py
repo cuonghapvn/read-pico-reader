@@ -36,6 +36,7 @@ int main(void) {
     layout(640, 5, 120, 104, 1);   /* OPDS catalogs */
     layout(646, 6, 106, 96, 1);    /* OPDS feed */
     layout(5 * 145, 5, 116, 100, 0);  /* vi prefs cards: all five must still be there */
+    layout(6 * 125, 6, 100, 88, 0);   /* vi prefs cards since wave 23: six, pitch 125 big */
     layout(4 * 145, 4, 116, 100, 0);  /* OPDS add/edit form (wave 17): four fields still all there, pitch 145 */
     assert(big_rows(true, 4 * 145, 4, 116, 100).h == 129);
     assert(big_rows(true, 2 * 145, 2, 116, 100).rows == 2);  /* login form: two fields */
@@ -60,6 +61,7 @@ esp_err_t nvs_get_u8(nvs_handle_t h, const char *k, uint8_t *out) { (void)h; (vo
 esp_err_t nvs_set_u8(nvs_handle_t h, const char *k, uint8_t v) { (void)h; (void)k; g_written = v; return ESP_OK; }
 esp_err_t nvs_commit(nvs_handle_t h) { (void)h; return ESP_OK; }
 void nvs_close(nvs_handle_t h) { (void)h; }
+esp_err_t nvs_erase_key(nvs_handle_t h, const char *k) { (void)h; (void)k; return ESP_OK; }
 int main(int argc, char **argv) {
     int mode = atoi(argv[1]);
     if (mode == 0) {                      /* nothing stored: defaults, big text off */
@@ -89,6 +91,8 @@ NVS_H = '''#pragma once
 #include <stdint.h>
 typedef int esp_err_t; typedef int nvs_handle_t;
 #define ESP_OK 0
+#define ESP_ERR_NVS_NOT_FOUND 0x1102
+esp_err_t nvs_erase_key(nvs_handle_t h, const char *k);
 #define NVS_READONLY 0
 #define NVS_READWRITE 1
 esp_err_t nvs_open(const char *ns, int mode, nvs_handle_t *h);
@@ -115,7 +119,7 @@ with tempfile.TemporaryDirectory() as t:
     flags = ['-std=c11', '-Wall', '-Werror', '-fsanitize=address,undefined', '-g']
     run(['cc', *flags, f'-I{ROOT}/main/ui', str(t / 'math.c'), '-o', str(t / 'math')])
     run([str(t / 'math')])
-    run(['cc', *flags, f'-I{t}', f'-I{ROOT}/main/app', str(t / 'prefs.c'), str(ROOT / 'main/app/vi_prefs.c'), '-o', str(t / 'prefs')])
+    run(['cc', *flags, f'-I{t}', f'-I{ROOT}/main/app', str(t / 'prefs.c'), str(ROOT / 'main/app/vi_prefs.c'), str(ROOT / 'main/app/reader_rotate.c'), '-o', str(t / 'prefs')])
     for mode in range(4):
         run([str(t / 'prefs'), str(mode)])
 print('big_text host test ok')

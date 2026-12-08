@@ -7,13 +7,22 @@
 #include "epdiy.h"
 #ifdef KIIKO_VI_PROFILE
 #include "vi_prefs.h"
+#include "reader_rotate.h"
 #endif
 enum { UI_READER_STANDARD_TOP=176, UI_READER_STANDARD_HEADER_HEIGHT=152, UI_READER_STANDARD_BOTTOM=1048,
        UI_READER_METADATA_TOP=80, UI_READER_METADATA_BOTTOM=1168,
        UI_READER_FULLSCREEN_TOP=0, UI_READER_FULLSCREEN_BOTTOM=1204,
        UI_READER_FOOTER_TEXT_Y=1180, UI_READER_FOOTER_TEXT_PX=21,
        UI_READER_HEADER_TEXT_PX=25, UI_READER_TOOLS_TOP=1096 };
+#ifdef KIIKO_VI_PROFILE
+// wave 21: the reader may run in a landscape frame (1216x684); it then always uses the immersive layout (no header, no
+// tool bar, a 12 px progress strip). Portrait values are the originals below.
+static inline bool ui_reader_landscape(void){return epd_rotated_display_width()!=RR_PORTRAIT_W;}
+#endif
 static inline EpdRect ui_reader_area(bool fullscreen,bool immersive) {
+#ifdef KIIKO_VI_PROFILE
+    if(ui_reader_landscape())return (EpdRect){0,0,epd_rotated_display_width(),epd_rotated_display_height()-12};
+#endif
     int top=!fullscreen?UI_READER_STANDARD_TOP:immersive?UI_READER_FULLSCREEN_TOP:UI_READER_METADATA_TOP;
     int bottom=!fullscreen?UI_READER_STANDARD_BOTTOM:immersive?UI_READER_FULLSCREEN_BOTTOM:UI_READER_METADATA_BOTTOM;
     return (EpdRect){0,top,684,bottom-top};
@@ -34,9 +43,11 @@ static inline EpdRect ui_reader_body(bool fullscreen,bool immersive,int margin,i
     // wave 9b: with the paper-edge frame on, the page is a fixed sheet between the standard header and footer
     // (UI_READER_FRAME_TOP..BOTTOM), the same in every mode, so no line is ever hidden under chrome or cut by the
     // border. Off (inset 0) = the layout below, unchanged.
-    const int frame=vi_page_frame_inset();
-    if (frame) return (EpdRect){margin+frame, UI_READER_FRAME_TOP+frame+margin_y, 684-2*(margin+frame),
-                                UI_READER_FRAME_BOTTOM-UI_READER_FRAME_TOP-2*(frame+margin_y)};
+    // wave 21: styles + landscape geometry live in reader_rotate.c (portrait paper edge = the 9b numbers).
+    if (ui_reader_landscape() || vi_page_frame_inset()) {
+        const rr_rect_t b=rr_body(ui_reader_landscape()?RR_LAND_A:RR_PORTRAIT,vi_page_frame_style(),margin,margin_y);
+        return (EpdRect){b.x,b.y,b.w,b.h};
+    }
     return (EpdRect){margin, r.y + margin_y, 684 - 2 * margin, r.height - 2 * margin_y};
 #else
     return (EpdRect){margin, r.y + margin_y, 684 - 2 * margin, r.height - 2 * margin_y};
@@ -48,8 +59,13 @@ static inline EpdRect ui_reader_favorite_control(void){return (EpdRect){520,80,6
 static inline EpdRect ui_reader_fullscreen_control(void){return (EpdRect){588,80,64,70};}
 static inline EpdRect ui_reader_footer(void){return (EpdRect){0,1168,684,48};}
 static inline EpdRect ui_reader_progress(void){return (EpdRect){18,1194,648,6};}
+#ifdef KIIKO_VI_PROFILE
+static inline EpdRect ui_reader_fullscreen_footer(void){const int w=epd_rotated_display_width(),h=epd_rotated_display_height();return (EpdRect){0,h-12,w,12};}
+static inline EpdRect ui_reader_fullscreen_progress(void){const int w=epd_rotated_display_width(),h=epd_rotated_display_height();return (EpdRect){36,h-9,w-72,3};}
+#else
 static inline EpdRect ui_reader_fullscreen_footer(void){return (EpdRect){0,1204,684,12};}
 static inline EpdRect ui_reader_fullscreen_progress(void){return (EpdRect){36,1207,612,3};}
+#endif
 static inline EpdRect ui_reader_footer_for(bool fullscreen,bool immersive){return !fullscreen?(EpdRect){0,UI_READER_STANDARD_BOTTOM,684,48}:immersive?ui_reader_fullscreen_footer():ui_reader_footer();}
 _Static_assert(UI_READER_METADATA_BOTTOM+48==1216,"Reader metadata stays on screen");
 _Static_assert(UI_READER_FULLSCREEN_BOTTOM+12==1216,"Fullscreen keeps only the release progress strip");

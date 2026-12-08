@@ -155,6 +155,7 @@ typedef enum { SETTINGS_MAIN, SETTINGS_WIFI, SETTINGS_TIME,
 #endif
                SETTINGS_SYSTEM_SIZE, SETTINGS_SYSTEM_CONTRAST, SETTINGS_MAIN_REFRESH, SETTINGS_LOCK_STYLE,
                SETTINGS_LOCK_PLATE,    /* vi profile wave 11: Bảng tên / Thẻ ID settings (never entered in the default build) */
+               SETTINGS_LOCK_NOTE,     /* vi profile wave 24: Ghi chú ghim frame picker */
                SETTINGS_WALLPAPER, SETTINGS_WALLPAPER_PREVIEW,
                SETTINGS_CONFIG, SETTINGS_UPGRADE, SETTINGS_BOOT, SETTINGS_FACTORY_RESET,
 #if KIIKO_BOARD_METALIO47
@@ -684,10 +685,13 @@ static void wallpaper_scan(void) {
 #define PLATE_BACK(page) (page)
 #endif
 #ifdef KIIKO_VI_PROFILE
+#include "lock_avatar.h"
+#include "lock_note.h"
 #include "lock_plate_store.h"
+#include "notes_store.h"
 /* Wave 11: settings of lock styles 5 "Bảng tên" and 6 "Thẻ ID". The page edits one NVS blob (lock_plate_store.h); text fields
  * reuse the TEXT_EDIT page (Telex keyboard) with s_plate_field >= 0 as the target. */
-static int s_plate_field = -1;      /* 0 custom text, 1 second line, 2 name, 3 phone, 4 email, 5 note; -1 = device name/signature */
+static int s_plate_field = -1;      /* 0 custom text, 1 second line, 2 name, 3 phone, 4 email, 5 note, 6 ID number; -1 = device name/signature */
 #define PLATE_BACK(page) (s_plate_field >= 0 ? SETTINGS_LOCK_PLATE : (page))
 static bool s_plate_card;           /* the page edits the ID card (style 6) instead of the plate (style 5) */
 static char *plate_field(lock_plate_t *p, int f, size_t *cap, size_t *chars, const char **title) {
@@ -697,6 +701,7 @@ static char *plate_field(lock_plate_t *p, int f, size_t *cap, size_t *chars, con
     case 2: *cap = sizeof(p->name); *chars = LP_CHARS; *title = "Tên"; return p->name;
     case 3: *cap = sizeof(p->phone); *chars = LP_PHONE_CHARS; *title = "Số điện thoại"; return p->phone;
     case 4: *cap = sizeof(p->email); *chars = LP_EMAIL_CHARS; *title = "Email"; return p->email;
+    case 6: *cap = sizeof(p->idnum); *chars = LP_ID_CHARS; *title = "Mã số (mã vạch)"; return p->idnum;
     default: *cap = sizeof(p->note); *chars = LP_CHARS; *title = "Ghi chú"; return p->note;
     }
 }
@@ -732,7 +737,9 @@ static const char *plate_row_value(char *buf, size_t n, int row) {
         case 1: s = p->phone[0] ? p->phone : "Chưa nhập"; break;
         case 2: s = p->email[0] ? p->email : "Chưa nhập"; break;
         case 3: s = p->note[0] ? p->note : "Chưa nhập"; break;
-        case 4: s = ORIENT[p->card_orient % 3]; break;
+        case 4: s = p->idnum[0] ? p->idnum : "Chưa nhập"; break;
+        case 5: s = p->avatar_rev ? "Đã chọn · chạm để đổi" : "Chọn ảnh từ thẻ TF"; break;
+        case 6: s = ORIENT[p->card_orient % 3]; break;
         default: s = p->card_back ? "Bật" : "Tắt"; break;
         }
     } else {
@@ -750,13 +757,14 @@ static const char *plate_row_value(char *buf, size_t n, int row) {
 #define PLATE_ROW_Y 272
 #define PLATE_ROW_PITCH_BASE 92
 #define PLATE_ROW_PITCH_BIG 108      /* wave 13 "Chữ to": 6 card rows must still end above the tab bar with the hint lines */
-#define PLATE_ROW_PITCH (ui_big_text_pref() ? PLATE_ROW_PITCH_BIG : PLATE_ROW_PITCH_BASE)
+/* wave 24: the card has 8 rows, so they sit closer (the 5-row plate keeps its pitch) */
+#define PLATE_ROW_PITCH (s_plate_card ? (ui_big_text_pref() ? 92 : 80) : (ui_big_text_pref() ? PLATE_ROW_PITCH_BIG : PLATE_ROW_PITCH_BASE))
 static const char *plate_row_label(int row) {
     static const char *const PLATE[] = {"Nội dung", "Chữ tự viết", "Dòng nhỏ", "Hướng", "Khung"};
-    static const char *const CARD[] = {"Tên", "Số điện thoại", "Email", "Ghi chú", "Hướng", "Hiện mặt sau (mã QR)"};
+    static const char *const CARD[] = {"Tên", "Số điện thoại", "Email", "Ghi chú", "Mã số (mã vạch)", "Ảnh đại diện", "Hướng", "Hiện mặt sau (mã QR)"};
     return s_plate_card ? CARD[row] : PLATE[row];
 }
-static int plate_rows(void) { return s_plate_card ? 6 : 5; }
+static int plate_rows(void) { return s_plate_card ? 8 : 5; }
 #endif
 
 static void profile_editor_open(bool signature) {
@@ -1441,8 +1449,8 @@ static void plate_page_draw(uint8_t *fb) {
     const int hy = PLATE_ROW_Y + plate_rows() * PLATE_ROW_PITCH + 20;
     const int step = big ? 44 : 34;
     if (s_plate_card) {
-        plate_line(fb, 54, hy, 21, "Mặt sau: mã QR danh bạ (vCard), quét bằng điện thoại.");
-        plate_line(fb, 54, hy + step, 21, "Mọi ô đều có thể để trống.");
+        plate_line(fb, 54, hy, 21, "Ảnh: chép avatar.png/.jpg vào TF .readpico/id");
+        if (!big) plate_line(fb, 54, hy + step, 21, "Mặt sau: mã QR danh bạ. Mọi ô có thể để trống.");
     } else {
         plate_line(fb, 54, hy, 21, "Dòng nhỏ: tên, hoặc «Quay lại lúc 15:00».");
         plate_line(fb, 54, hy + step, 21, "Khóa máy bằng phím nguồn để xem.");
@@ -1458,7 +1466,18 @@ static app_redraw_t plate_page_tap(int y) {
     s_notice[0] = 0;
     if (s_plate_card) {
         if (r <= 3) { plate_editor_open(2 + r); return APP_REDRAW_PAGE; }
-        if (r == 4) t.card_orient = (uint8_t)((t.card_orient + 1) % LP_ORIENTS);
+        if (r == 4) { plate_editor_open(6); return APP_REDRAW_PAGE; }
+        if (r == 5) {                                    /* decode the picture once, cache a small bitmap (lock_avatar.h) */
+            const lock_av_result_t res = lock_avatar_import();
+            if (res == LOCK_AV_OK) t.avatar_rev = (uint8_t)(t.avatar_rev % 255 + 1);
+            else if (res == LOCK_AV_NO_FILE && t.avatar_rev) { lock_avatar_remove(); t.avatar_rev = 0; snprintf(s_notice, sizeof(s_notice), "Đã gỡ ảnh (không còn avatar.* trong TF)"); }
+            else {
+                snprintf(s_notice, sizeof(s_notice), res == LOCK_AV_NO_FILE ? "Chưa thấy avatar.png/.jpg trong TF .readpico/id" :
+                         res == LOCK_AV_BAD_IMAGE ? "Không đọc được ảnh, thử PNG hoặc JPG khác" : "Không lưu được ảnh, kiểm tra thẻ TF");
+                return APP_REDRAW_PAGE;
+            }
+        }
+        else if (r == 6) t.card_orient = (uint8_t)((t.card_orient + 1) % LP_ORIENTS);
         else t.card_back = !t.card_back;
     } else {
         if (r == 1 || r == 2) { plate_editor_open(r - 1); return APP_REDRAW_PAGE; }
@@ -1466,6 +1485,37 @@ static app_redraw_t plate_page_tap(int y) {
         else if (r == 3) t.orient = (uint8_t)((t.orient + 1) % LP_ORIENTS);
         else t.frame = (uint8_t)((t.frame + 1) % LP_FRAMES);
     }
+    if (!lock_plate_set(&t)) snprintf(s_notice, sizeof(s_notice), "Lưu thất bại, kiểm tra bộ nhớ cài đặt");
+    return APP_REDRAW_PAGE;
+}
+
+/* Wave 24: Ghi chú ghim frame picker: a half-size preview of the lock screen (tap it to cycle the frame) + a "Khung" row. */
+#define NOTE_PV_X 171
+#define NOTE_PV_Y 270
+#define NOTE_PV_BOTTOM (NOTE_PV_Y + 304 * 2)
+#define NOTE_ROW_Y 900
+static void note_page_draw(uint8_t *fb) {
+    static const char *const NAMES[] = {"Vé xé", "Kẹp giấy", "Sổ lò xo", "Giấy nhớ"};
+    const int frame = lock_plate_get()->note_frame % LE_NOTE_FRAMES;
+    back_header(fb, "Ghi chú ghim");
+    section(fb, 232, "Chạm vào ghi chú để đổi khung");
+    note_list_t l;
+    note_list_init(&l, NOTES_KIND_NOTE);
+    const char *text = "Ghi chú mẫu: mua sữa, gọi cho mẹ, đọc tiếp Truyện Kiều.";
+    if (note_list_load(&l, NOTES_DIR, NOTE_PINNED_NAME) && l.count > 0) text = l.items[0]->text;
+    lock_note_preview(fb, frame, NOTE_PV_X, NOTE_PV_Y, 1, 2, text);
+    note_list_free(&l);
+    row(fb, NOTE_ROW_Y, "Khung", NAMES[frame]);
+    ui_text(fb, 54, NOTE_ROW_Y + 80, 21, "Khóa máy bằng phím nguồn để xem ghi chú đã ghim.", EPD_DRAW_ALIGN_LEFT, false);
+    if (s_notice[0]) ui_text(fb, 54, NOTE_ROW_Y + 114, 22, s_notice, EPD_DRAW_ALIGN_LEFT, false);
+    settings_navigation(fb);
+}
+static app_redraw_t note_page_tap(int y) {
+    if (y < 190) { s_page = SETTINGS_LOCK_STYLE; s_notice[0] = 0; return APP_REDRAW_PAGE; }
+    if (!((y >= NOTE_PV_Y && y < NOTE_PV_BOTTOM) || (y >= NOTE_ROW_Y && y < NOTE_ROW_Y + 70))) return APP_REDRAW_NONE;
+    lock_plate_t t = *lock_plate_get();
+    t.note_frame = (uint8_t)((t.note_frame + 1) % LE_NOTE_FRAMES);
+    s_notice[0] = 0;
     if (!lock_plate_set(&t)) snprintf(s_notice, sizeof(s_notice), "Lưu thất bại, kiểm tra bộ nhớ cài đặt");
     return APP_REDRAW_PAGE;
 }
@@ -1588,6 +1638,7 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
     }
 #ifdef KIIKO_VI_PROFILE
     if (s_page == SETTINGS_LOCK_PLATE) { plate_page_draw(fb); return; }
+    if (s_page == SETTINGS_LOCK_NOTE) { note_page_draw(fb); return; }
 #endif
     if (s_page == SETTINGS_TEXT_EDIT) {
 #ifdef KIIKO_VI_PROFILE
@@ -3397,6 +3448,7 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
     }
 #ifdef KIIKO_VI_PROFILE
     if (s_page == SETTINGS_LOCK_PLATE) return plate_page_tap(y);
+    if (s_page == SETTINGS_LOCK_NOTE) return note_page_tap(y);
 #endif
     if (s_page == SETTINGS_WALLPAPER && y < 190) {
         s_page = SETTINGS_LOCK_STYLE;
@@ -3530,6 +3582,8 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
 #ifdef KIIKO_VI_PROFILE
         if (y >= LS_Y(4) && y < LS_Y(4) + LS_H) {
             app_settings_set_lock_style(4);
+            s_notice[0] = 0;
+            s_page = SETTINGS_LOCK_NOTE;
             return APP_REDRAW_PAGE;
         }
         for (int k = 5; k <= 6; ++k)
@@ -3898,7 +3952,7 @@ static app_redraw_t on_key(app_ctx_t *ctx, int key) {
     }
     if (s_page == SETTINGS_WALLPAPER) { s_page = SETTINGS_LOCK_STYLE; return APP_REDRAW_PAGE; }
 #ifdef KIIKO_VI_PROFILE
-    if (s_page == SETTINGS_LOCK_PLATE) { s_page = SETTINGS_LOCK_STYLE; s_notice[0] = 0; return APP_REDRAW_PAGE; }
+    if (s_page == SETTINGS_LOCK_PLATE || s_page == SETTINGS_LOCK_NOTE) { s_page = SETTINGS_LOCK_STYLE; s_notice[0] = 0; return APP_REDRAW_PAGE; }
 #endif
     if (s_page == SETTINGS_AVATAR) { s_page = SETTINGS_PROFILE; return APP_REDRAW_PAGE; }
     if (s_page == SETTINGS_TEXT_EDIT) { ui_keyboard_end(); s_page = PLATE_BACK(s_editor_signature ? SETTINGS_MAIN : SETTINGS_PROFILE); return APP_REDRAW_PAGE; }
