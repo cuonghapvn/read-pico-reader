@@ -27,13 +27,15 @@
 #include "ui_menu.h"
 #include "ui_nav.h"
 #include "ui_text_input.h"
+#include "weather_icons.h"
 
 #define EDIT_FIELD ((EpdRect){36, 242, 612, 82})
 
-#define HUB_N 13
+#define HUB_N 14
 static const fun_view_t *const s_views[HUB_N] = {&fun_pomodoro_view, &fun_habit_view, &fun_todo_view,
                                                  &fun_sudoku_view, &fun_mines_view, &fun_caro_view, &fun_nonogram_view,
-                                                 &fun_sea_view, &fun_ttt_view, &fun_2048_view, &fun_dice_view, &fun_notes_view, &fun_streak_view};
+                                                 &fun_sea_view, &fun_ttt_view, &fun_2048_view, &fun_dice_view, &fun_notes_view, &fun_streak_view,
+                                                 &fun_weather_view};
 static const fun_view_t *s_view;          /* NULL = hub */
 static bool s_open_streak, s_open_notes, s_direct;      /* wave 8: opened from the reader, Back returns there */
 static bool s_editing, s_save_failed;
@@ -89,12 +91,13 @@ bool g_fun_pomo_loaded;
 
 /* ---------- hub ---------- */
 static const char *const s_names[HUB_N] = {"Pomodoro", "Thói quen", "Việc cần làm", "Sudoku", "Dò mìn", "Cờ caro",
-                                           "Nonogram", "Bắn tàu", "Cờ 3x3", "2048", "Xúc xắc", "Ghi chú", "Chuỗi đọc"};
+                                           "Nonogram", "Bắn tàu", "Cờ 3x3", "2048", "Xúc xắc", "Ghi chú", "Chuỗi đọc", "Thời tiết"};
 static const char *const s_details[HUB_N] = {"Hẹn giờ", "Mỗi ngày", "Ghi việc",
                                              "Ba mức, có ghi chú", "9x9 hoặc 16x16", "Năm quân thắng",
-                                             "Tô ô theo số", "Đấu với máy", "Hai mức", "Gộp số", "1 đến 6 viên", "Sổ ghi chú", "Mục tiêu ngày"};
+                                             "Tô ô theo số", "Đấu với máy", "Hai mức", "Gộp số", "1 đến 6 viên", "Sổ ghi chú", "Mục tiêu ngày", "Open-Meteo"};
 /* one row of 3 tools, then the games in rows of 3 (wave 5b-1: 8 games, 3 rows) */
 static EpdRect hub_rect(int i) {
+    if (i == 13) return (EpdRect){36 + 2 * 208, 470 + 2 * 210, 196, 196};   /* wave 19: the free slot after the 8 games */
     if (i < 3 || i >= 11) return (EpdRect){36 + (i < 3 ? i : i - 8) * 125, 214, 114, 196};   /* wave 7a/8: 5 tool tiles */
     return (EpdRect){36 + (i - 3) % 3 * 208, 470 + (i - 3) / 3 * 210, 196, 196};
 }
@@ -103,6 +106,7 @@ static void hub_icon(uint8_t *fb, int i, int cx, int cy) {
     else if (i == 1) ui_draw_icon(fb, cx, cy, 52, UI_ICON_BOOKMARK_CHECK, 0x20);
     else if (i == 2) ui_draw_icon(fb, cx, cy, 52, UI_ICON_LIST, 0x20);
     else if (i == 11) ui_draw_icon(fb, cx, cy, 52, UI_ICON_FILE, 0x20);
+    else if (i == 13) weather_icon_draw(fb, cx, cy, 70, WX_ICON_PARTLY, 0x20);   /* wave 19 */
     else if (i == 12) for (int k = 0; k < 4; ++k) ui_fill_round_rect(fb, (EpdRect){cx - 28 + k * 15, cy + 26 - (14 + k * 12), 11, 14 + k * 12}, 3, 0x20);   /* wave 8: rising bars */
     else if (i == 3) ui_draw_icon(fb, cx, cy, 52, UI_ICON_LAYOUT_GRID, 0x20);
     else if (i == 4) {                                   /* mine: disc with spikes */

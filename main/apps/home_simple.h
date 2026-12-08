@@ -11,7 +11,7 @@
 
 /* Persisted widget id of the style (settings.h app_home_component_t) and the total after it was added. */
 #define HOME_SIMPLE_ID 9
-#define HOME_SIMPLE_COUNT 10
+#define HOME_SIMPLE_COUNT 12   /* every id up to wave 16: 10 = Giá sách, 11 = Bàn đọc */
 #define HOME_SIMPLE_MAX_TITLE_LINES 3
 #define HOME_SIMPLE_MAX_QUOTE_LINES 4
 #define HOME_SIMPLE_TILES 4

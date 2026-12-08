@@ -112,3 +112,7 @@ SOFTWARE.
 ## CrossPoint Reader (KOSync protocol logic, MIT)
 
 main/kosync/ ports the KOReader sync logic of CrossPoint Reader (lib/KOReaderSync) to C. Copyright (c) 2025 CrossPoint Reader organization. License text: main/kosync/LICENSE-CrossPoint.txt.
+
+## Open-Meteo (weather data, CC BY 4.0)
+
+The "Thời tiết" app (main/weather/, vi profile) shows forecasts and place search from Open-Meteo.com (https://open-meteo.com), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit shown in the app: "Dữ liệu: Open-Meteo.com (CC BY 4.0)". No API key; free tier is for non-commercial use. Fixtures in tools/fixtures/weather/ are captured API answers.

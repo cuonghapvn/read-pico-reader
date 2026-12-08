@@ -92,10 +92,23 @@
 // vi profile wave 12: home style "Đơn giản" (whole-page layout, apps/home_simple.[ch]).
 #include "home_simple.h"
 #include "streak_data.h"
+#include "fun_ui.h"
+#include "weather_icons.h"
+#include "weather_store.h"
 #include "notes_store.h"
+// vi profile wave 16: home styles "Giá sách" and "Bàn đọc" (apps/home_shelf.[ch], home_desk.[ch], drawing in home_scenes.inc).
+#include "home_shelf.h"
+#include "home_desk.h"
+#include "lunar_vi.h"
 #define HOME_IS_SIMPLE() (app_settings_home_component()==APP_HOME_SIMPLE)
+#define HOME_IS_SHELF() (app_settings_home_component()==APP_HOME_SHELF)
+#define HOME_IS_DESK() (app_settings_home_component()==APP_HOME_DESK)
+#define HOME_IS_PAGE() (HOME_IS_SIMPLE()||HOME_IS_SHELF()||HOME_IS_DESK())
 #else
 #define HOME_IS_SIMPLE() false
+#define HOME_IS_SHELF() false
+#define HOME_IS_DESK() false
+#define HOME_IS_PAGE() false
 #endif
 
 typedef struct {
@@ -147,14 +160,14 @@ static bool s_component_pending;
 static EpdRect s_component_dirty;
 static const app_home_component_t s_components[]={
 #ifdef KIIKO_VI_PROFILE
-    APP_HOME_SIMPLE,
+    APP_HOME_SIMPLE,APP_HOME_SHELF,APP_HOME_DESK,
 #endif
     APP_HOME_MOON,APP_HOME_CLOCK,APP_HOME_KEHAI,APP_HOME_CAT,APP_HOME_DALI,APP_HOME_ASTERISK,APP_HOME_HOUSE,APP_HOME_FOLDER};
 #define HOME_COMPONENT_OPTIONS (sizeof(s_components)/sizeof(s_components[0]))
 // A folder or the whole-page "Đơn giản" style has no clock widget in the bottom-left panel.
 static bool widget_style(app_home_component_t c){
 #ifdef KIIKO_VI_PROFILE
-    if(c==APP_HOME_SIMPLE)return false;
+    if(c==APP_HOME_SIMPLE||c==APP_HOME_SHELF||c==APP_HOME_DESK)return false;
 #endif
     return c!=APP_HOME_FOLDER;
 }
@@ -191,6 +204,7 @@ static bool continue_card_pressed(void) { return s_press_pending && s_pressed.wi
 static EpdRect cover_area(void) {
 #ifdef KIIKO_VI_PROFILE
     if (HOME_IS_SIMPLE()) { hs_layout_t L; hs_layout(&L,false); return hs_to_rect(L.cover.x-4,L.cover.y-8,L.cover.w+8,L.cover.h+16); }
+    if (HOME_IS_DESK()) { hd_layout_t D; hd_layout(&D); return hs_to_rect(D.cover.x-4,D.cover.y-8,D.cover.w+8,D.cover.h+16); }
 #endif
     return (EpdRect){60,278,176,240};
 }
@@ -529,6 +543,8 @@ static void clock_draw_region(uint8_t *fb,EpdRect bounds,const struct tm *date,b
 static const char *component_name(app_home_component_t component) {
 #ifdef KIIKO_VI_PROFILE
     if(component==APP_HOME_SIMPLE)return "Đơn giản";
+    if(component==APP_HOME_SHELF)return "Giá sách";
+    if(component==APP_HOME_DESK)return "Bàn đọc";
 #endif
     return component==APP_HOME_FOLDER?"最近阅读书夹":ui_home_clock_name(clock_style(component));
 }
@@ -711,7 +727,7 @@ static int s_hs_streak;
 static unsigned s_hs_today;
 static void simple_refresh_cache(void) {
     s_hs_streak=0;s_hs_today=0;s_hs_quote_valid=false;s_hs_quote[0]=s_hs_meta[0]=0;
-    if(!HOME_IS_SIMPLE())return;
+    if(!HOME_IS_SIMPLE()&&!HOME_IS_DESK())return;
     int32_t today=streak_data_today();
     if(today!=INT32_MIN){const streak_log_t *l=streak_data();s_hs_streak=streak_current(l,today);s_hs_today=streak_seconds(l,today);}
     note_list_t n;note_list_init(&n,NOTES_KIND_NOTE);
@@ -823,12 +839,15 @@ static void simple_preview(uint8_t *fb,EpdRect b) {
     EpdRect q={b.x+24,b.y+354,b.width-48,82};ui_fill_round_rect(fb,q,12,0xe8);ui_draw_control_frame(fb,q,12,0xa0);
     ui_fill_round_rect(fb,(EpdRect){q.x+18,q.y+16,q.width-36,9},4,0x80);ui_fill_round_rect(fb,(EpdRect){q.x+18,q.y+34,q.width-80,9},4,0x80);ui_fill_round_rect(fb,(EpdRect){q.x+q.width-130,q.y+56,112,8},4,0xb0);
 }
+#include "home_scenes.inc"
 #else
 #define simple_refresh_cache() ((void)0)
 #endif
 static void render_root(uint8_t *fb) {
 #ifdef KIIKO_VI_PROFILE
     if(HOME_IS_SIMPLE()){render_root_simple(fb);return;}
+    if(HOME_IS_SHELF()){render_root_shelf(fb);return;}
+    if(HOME_IS_DESK()){render_root_desk(fb);return;}
 #endif
 #ifdef KIIKO_LOCAL_LATENCY
     int64_t probe_home=esp_timer_get_time();
@@ -945,6 +964,8 @@ static void render_component_controls(uint8_t *fb) {
 static void render_components_body(uint8_t *fb) {
 #ifdef KIIKO_VI_PROFILE
     if(s_component_browse==APP_HOME_SIMPLE)simple_preview(fb,(EpdRect){141,294,420,460});else
+    if(s_component_browse==APP_HOME_SHELF)shelf_preview(fb,(EpdRect){141,294,420,460});else
+    if(s_component_browse==APP_HOME_DESK)desk_preview(fb,(EpdRect){141,294,420,460});else
 #endif
     if(s_component_browse==APP_HOME_FOLDER)ui_home_folder_draw(fb,s_folder,s_folder_fast,(EpdRect){132,282,420,459});
     else {
@@ -959,6 +980,8 @@ static void render_components_body(uint8_t *fb) {
     static const char *const details[]={
 #ifdef KIIKO_VI_PROFILE
 "Bìa sách lớn, số liệu đọc, phím tắt",
+"Sách đang đọc xếp trên kệ gỗ, có cây và mèo",
+"Bìa sách, đồng hồ, mục tiêu và ghi chú ghim",
 #endif
 "圆形表盘，十二个月相刻度","圆滑短底座，清晰数字表盘","短时针、长分针，圆点为秒针","猫眼左右转动，没有尾巴","柔软轮廓，弯曲的罗马数字","深灰放射图案，白色指针配细描边","尖屋顶、圆形开口，四个数字刻度","三本最近阅读，透过磨砂书夹显示"};
     label(fb,342,838,23,details[selected],EPD_DRAW_ALIGN_CENTER,0x60);
@@ -978,10 +1001,26 @@ static void render_time_value(uint8_t *fb,const struct tm *date) {
     int px=72;while(px>36&&ui_text_fixed_width_px(px,value)>540)--px;
     ui_fill_rect_fast((EpdRect){72,840,540,98},0xff,fb);label(fb,342,884,px,value,EPD_DRAW_ALIGN_CENTER,0);
 }
+#ifdef KIIKO_VI_PROFILE
+// vi profile wave 19: today's temperature + icon under the date of the time page, only with cached weather younger than 3 h.
+// It sits above the clock box, so the per-second clock updates never touch it.
+static void time_weather_chip(uint8_t *fb) {
+    const wx_loc_t *loc=weather_loc();const wx_data_t *d=weather_cache();
+    if(!d||!wx_data_matches(d,loc->lat_e4,loc->lon_e4)||!wx_fresh(d,fun_now(),WX_FRESH_CLOCK_SEC))return;
+    char text[48];snprintf(text,sizeof(text),"%d°C · %s",wx_round(d->cur_temp_x10),wx_code_text(d->cur_code));
+    int px=24;while(px>18&&ui_text_fixed_width_px(px,text)>380)--px;
+    int left=342-(50+ui_text_fixed_width_px(px,text))/2;
+    weather_icon_draw(fb,left+20,254,40,wx_code_icon(d->cur_code),0x30);
+    label(fb,left+50,254,px,text,EPD_DRAW_ALIGN_LEFT,0x30);
+}
+#endif
 static void render_time(uint8_t *fb) {
     header(fb,"时间");char value[64];
     if(s_reading_days_valid)snprintf(value,sizeof(value),"%d年%d月%d日",s_date.tm_year+1900,s_date.tm_mon+1,s_date.tm_mday);else snprintf(value,sizeof(value),"请先设置日期与时间");
     label(fb,342,219,30,value,EPD_DRAW_ALIGN_CENTER,0x50);
+#ifdef KIIKO_VI_PROFILE
+    time_weather_chip(fb);
+#endif
     clock_draw_region(fb,time_clock_bounds(),&s_date,app_settings_main_fast_refresh(),clock_style(app_settings_home_component()),time_clock_bounds(),s_time_phase);
     label(fb,342,804,32,component_name(app_settings_home_component()),EPD_DRAW_ALIGN_CENTER,0x30);
     render_time_value(fb,&s_date);label(fb,342,975,23,"北京时间 · 24小时制",EPD_DRAW_ALIGN_CENTER,0x60);
@@ -992,8 +1031,8 @@ static void render(app_ctx_t *ctx,uint8_t *fb) {
     (void)ctx;ui_clear_page(fb);ui_fill_rect_fast((EpdRect){0,0,UI_LOCK_WIDTH,UI_LOCK_HEIGHT},0xff,fb);
     if(s_view==HOME_GOAL){s_widget_trail.valid=s_time_trail.valid=false;}
     s_widget_phase=s_time_phase=clock_phase_now(&s_date);
-    if(s_view==HOME_ROOT){ui_root_background(fb);if(!HOME_IS_SIMPLE()){ui_fill_round_rect(fb,(EpdRect){24,632,320,374},24,UI_GRAY_WHITE);ui_fill_round_rect(fb,(EpdRect){354,632,300,374},24,UI_GRAY_WHITE);}render_root(fb);}else if(s_view==HOME_GOAL)render_goal(fb);else if(s_view==HOME_TIME)render_time(fb);else render_components(fb);
-    if(s_press_pending && !continue_card_pressed())ui_draw_selected_round_rect(fb,s_pressed,s_pressed.width==60?30:s_pressed.width==64?32:s_pressed.width==86?43:s_pressed.height==76?38:20);
+    if(s_view==HOME_ROOT){ui_root_background(fb);if(!HOME_IS_PAGE()){ui_fill_round_rect(fb,(EpdRect){24,632,320,374},24,UI_GRAY_WHITE);ui_fill_round_rect(fb,(EpdRect){354,632,300,374},24,UI_GRAY_WHITE);}render_root(fb);}else if(s_view==HOME_GOAL)render_goal(fb);else if(s_view==HOME_TIME)render_time(fb);else render_components(fb);
+    if(s_press_pending && !continue_card_pressed())ui_draw_selected_round_rect(fb,s_pressed,HOME_IS_SHELF()?8:s_pressed.width==60?30:s_pressed.width==64?32:s_pressed.width==86?43:s_pressed.height==76?38:20);
     if(s_view!=HOME_ROOT)ui_nav_draw(fb,0);
 }
 static enum EpdDrawError present_clock_area(app_ctx_t *ctx,EpdRect area) {
@@ -1065,6 +1104,9 @@ static bool present(app_ctx_t *ctx,app_redraw_t redraw) {
                 clock_draw_region(ctx->fb,(EpdRect){24,640,320,350},&s_date,app_settings_main_fast_refresh(),style,(EpdRect){24,640,320,326},s_widget_phase);
                 dirty=ui_rect_union(dirty,style==UI_HOME_CLOCK_PS1995?(EpdRect){78,684,198,198}:component_clock_graphics());
             }
+#ifdef KIIKO_VI_PROFILE
+            else if(s_view==HOME_ROOT&&HOME_IS_DESK()){hd_layout_t D;hd_layout(&D);date_now(&s_date);desk_clock_draw(ctx->fb);dirty=ui_rect_union(dirty,hs_to_rect(D.clock.x,D.clock.y,D.clock.w,D.clock.h));}
+#endif
             enum EpdDrawError result=present_clock_area(ctx,dirty);
             guard_draw_result(ctx->hl,result);if(result==EPD_DRAW_SUCCESS)s_clock_minute=minute;return true;
         }
@@ -1075,6 +1117,9 @@ static bool present(app_ctx_t *ctx,app_redraw_t redraw) {
             clock_draw_region(ctx->fb,(EpdRect){24,640,320,350},&s_date,app_settings_main_fast_refresh(),style,(EpdRect){24,640,320,326},s_widget_phase);
             result=present_clock_area(ctx,style==UI_HOME_CLOCK_PS1995?(EpdRect){78,684,198,198}:component_clock_graphics());
         }
+#ifdef KIIKO_VI_PROFILE
+        if(result==EPD_DRAW_SUCCESS&&s_view==HOME_ROOT&&HOME_IS_DESK()){hd_layout_t D;hd_layout(&D);date_now(&s_date);desk_clock_draw(ctx->fb);result=present_clock_area(ctx,hs_to_rect(D.clock.x,D.clock.y,D.clock.w,D.clock.h));}
+#endif
         guard_draw_result(ctx->hl,result);if(result==EPD_DRAW_SUCCESS)s_clock_minute=minute;return true;
     }
     s_clock_pending=s_widget_pending=s_component_pending=false;render(ctx,ctx->fb);enum EpdDrawError result;
@@ -1211,13 +1256,13 @@ static app_redraw_t on_tick(app_ctx_t *ctx) {
             return APP_REDRAW_PAGE;
         }remember_scan_state(&info);
     }
-    if(s_view==HOME_ROOT&&s_avatar_pending&&!HOME_IS_SIMPLE()) {
+    if(s_view==HOME_ROOT&&s_avatar_pending&&!HOME_IS_PAGE()) {
         ui_avatar_state_t state=ui_avatar_poll(s_avatar_path,60,s_avatar);
         s_avatar_pending=state==UI_AVATAR_PENDING;
         s_avatar_ready=state==UI_AVATAR_READY;
         if(s_avatar_ready&&s_view==HOME_ROOT){s_area=(EpdRect){588,88,60,60};return APP_REDRAW_AREA;}
     }
-        if(s_view==HOME_ROOT&&s_cover_next==0){
+        if(s_view==HOME_ROOT&&s_cover_next==0&&!HOME_IS_SHELF()){
             s_cover_next=1;home_book_t *b=featured();
             if(b->path[0]&&!b->cover){int slot=b==&s_current?0:(int)(b-s_recent)+1;if(load_cover(b,slot)){
 #if KIIKO_BOARD_METALIO47
@@ -1257,7 +1302,7 @@ static app_redraw_t on_tick(app_ctx_t *ctx) {
     }
     if(s_view==HOME_GOAL)return APP_REDRAW_NONE;
     home_book_t *books[3];unsigned n=folder_books(books);
-    if(s_cover_next<n+1) {
+    if(s_cover_next<n+1&&!(HOME_IS_SHELF()&&s_view==HOME_ROOT)) {
         unsigned i=s_cover_next++;home_book_t *b=i?books[i-1]:featured();
         if(b->path[0]&&!b->cover) {
             int slot=b==&s_current?0:(int)(b-s_recent)+1;
@@ -1329,6 +1374,8 @@ static EpdRect control(int x,int y) {
     if(s_view==HOME_ROOT) {
 #ifdef KIIKO_VI_PROFILE
         if(HOME_IS_SIMPLE())return simple_control(x,y);
+        if(HOME_IS_SHELF())return shelf_control(x,y);
+        if(HOME_IS_DESK())return desk_control(x,y);
 #endif
         if(featured()->path[0] && hit(continue_card_hit_rect(),x,y))return continue_card_rect();
         if(hit((EpdRect){510,88,60,60},x,y))return(EpdRect){510,88,60,60};
@@ -1364,7 +1411,7 @@ static app_redraw_t on_gesture(app_ctx_t *ctx,const ui_gesture_event_t *ev) {
 #if KIIKO_BOARD_METALIO47
     s_component_warm_after_ms=ctx->now_ms+600;
 #endif
-    if(ev->type==UI_GESTURE_LONG_PRESS&&s_view==HOME_ROOT&&hit(HOME_IS_SIMPLE()?(EpdRect){0,150,684,900}:(EpdRect){24,640,320,365},ev->x0,ev->y0)) {
+    if(ev->type==UI_GESTURE_LONG_PRESS&&s_view==HOME_ROOT&&hit(HOME_IS_PAGE()?(EpdRect){0,150,684,900}:(EpdRect){24,640,320,365},ev->x0,ev->y0)) {
         s_component_browse=app_settings_home_component();s_view=HOME_COMPONENT;s_save_error=false;return APP_REDRAW_PAGE;
     }
     if(s_view==HOME_COMPONENT&&ev->y0>=250&&ev->y0<970){
@@ -1414,6 +1461,8 @@ static app_redraw_t on_gesture(app_ctx_t *ctx,const ui_gesture_event_t *ev) {
     }else {
 #ifdef KIIKO_VI_PROFILE
         if(HOME_IS_SIMPLE())return simple_tap(ctx,x,y,restore);
+        if(HOME_IS_SHELF())return shelf_tap(ctx,x,y,restore);
+        if(HOME_IS_DESK())return desk_tap(ctx,x,y,restore);
 #endif
         int tab=ui_nav_hit(x,y);if(tab>=0){ui_nav_request(ctx,tab);return APP_REDRAW_NONE;}
 #ifdef KIIKO_VI_PROFILE

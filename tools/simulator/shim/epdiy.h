@@ -33,6 +33,7 @@ EpdRect epd_full_screen(void);
 void epd_draw_hline(int,int,int,uint8_t,uint8_t*);
 void epd_draw_vline(int,int,int,uint8_t,uint8_t*);
 void epd_fill_circle(int,int,int,uint8_t,uint8_t*);
+void epd_fill_triangle(int x0, int y0, int x1, int y1, int x2, int y2, uint8_t color, uint8_t *fb);   /* wave 16: shim of the real epdiy call */
 void epd_draw_rect(EpdRect,uint8_t,uint8_t*);
 void epd_draw_image(EpdRect,const uint8_t*,uint8_t*);
 void epd_set_rotation(enum EpdRotation);

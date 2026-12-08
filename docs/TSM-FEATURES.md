@@ -94,7 +94,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 
 | Chức năng TSM | Mình |
 |---|---|
-| 4 kiểu: Cổ điển, Giá sách (kệ gỗ, cây, mèo đen), Bàn đọc, Đơn giản (bìa to, số liệu, phím tắt/trích dẫn; mặc định khi cài mới) | ~ Đơn giản: có (đợt 12, `main/apps/home_simple.[ch]` + `app_dashboard.c`: bìa to, phút hôm nay/mục tiêu, chuỗi đọc, 4 phím tắt, trích dẫn ghim; mặc định khi cài mới, bộ chọn kiểu trang chủ có thêm lựa chọn). Cổ điển/Giá sách/Bàn đọc: không, giữ các kiểu đồng hồ/thư mục của upstream |
+| 4 kiểu: Cổ điển, Giá sách (kệ gỗ, cây, mèo đen), Bàn đọc, Đơn giản (bìa to, số liệu, phím tắt/trích dẫn; mặc định khi cài mới) | ~ Đợt 16 thêm Giá sách + Bàn đọc (`home_shelf`/`home_desk`, `home_scenes.inc`). Đơn giản: có (đợt 12, `main/apps/home_simple.[ch]` + `app_dashboard.c`: bìa to, phút hôm nay/mục tiêu, chuỗi đọc, 4 phím tắt, trích dẫn ghim; mặc định khi cài mới, bộ chọn kiểu trang chủ có thêm lựa chọn). Cổ điển/Giá sách/Bàn đọc: không, giữ các kiểu đồng hồ/thư mục của upstream |
 
 ## 11. Màn hình khoá
 
@@ -112,8 +112,8 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 
 | Chức năng TSM | Mình |
 |---|---|
-| Đồng hồ để bàn số to + ngày + thời tiết; 7 mặt đồng hồ | ~ (upstream có 7 kiểu đồng hồ, chưa có thời tiết) |
-| Thời tiết theo giờ và 7 ngày, độ ẩm, gió, UV (Open-Meteo) | ✗ (gác) |
+| Đồng hồ để bàn số to + ngày + thời tiết; 7 mặt đồng hồ | ✓ (wave 19: trang Giờ có nhiệt độ + biểu tượng khi dữ liệu < 3 giờ; chưa có chữ số to) |
+| Thời tiết theo giờ và 7 ngày, độ ẩm, gió, UV (Open-Meteo) | ✓ wave 19: tab Hôm nay (24 giờ) + 7 ngày, chọn thành phố hoặc tìm tên, cache TF |
 | Pomodoro 25/5, 50/10, tự đặt; đếm phiên trong ngày; hẹn giờ đếm ngược có chuông; nút +/− | ✓ (5b-2: 25/5, 50/10, tự đặt, số phút to, đếm phiên hôm nay; "chuông" = rung ngắn vì S31 không có loa) |
 | Thói quen: tích ngày, chuỗi, xem tháng | ✓ (5b-2: xem tháng trong 64 ngày lưu, sửa 7 ngày gần nhất) |
 | Thẻ ID: ảnh đại diện, mã vạch | ~ |
@@ -160,11 +160,11 @@ Mục mới so với 1.0.18 mà mình chưa có hoặc mới có một phần. "
 | Xoay màn hình khi đọc: dọc, ngang trái, ngang phải; nhớ theo từng sách | ✗ | 21 |
 | 5 kiểu khung trang trong Hiển thị đọc | ~ (1 kiểu, 9b) | 21 |
 | Trang chủ Tự chọn: 8 bố cục, hơn 40 khối (sách, đồng hồ lật số, lịch, trích dẫn, lời nhắn, bầu trời đêm...), 3 kiểu khung khối, giữ ô để đổi khối | ✗ | 22 |
-| Trang chủ Giá sách (kệ gỗ, gáy sách cao thấp, chậu cây, mèo đen) và Bàn đọc | ✗ | 16 |
+| Trang chủ Giá sách (kệ gỗ, gáy sách cao thấp, chậu cây, mèo đen) và Bàn đọc | ✓ (đợt 16, vi profile; chưa thử trên máy) | 16 |
 | Thư viện dạng ô: Đang đọc, số sách, thời gian đọc tuần, bộ sưu tập, thư mục | ✗ | 23 |
 | Font Be Vietnam Pro (giao diện) + Bokerlam (tên sách, tiêu đề lớn, Ghi chú, Việc cần làm) | ✗ | 18 |
 | Chữ to ở nhập sách, Cài đặt con, OPDS chi tiết | ~ (13) | 17 |
-| Đồng hồ có thời tiết; app Thời tiết theo giờ + 7 ngày, độ ẩm, gió, UV (Open-Meteo) | ✗ | 19 |
+| Đồng hồ có thời tiết; app Thời tiết theo giờ + 7 ngày, độ ẩm, gió, UV (Open-Meteo) | ✓ (wave 19) | 19 |
 | Ghi chú ghim 4 khung trang trí (vé xé, kẹp giấy, sổ lò xo, giấy nhớ), chạm để đổi khung | ~ (1 khung) | 24 |
 | Thẻ ID: ảnh đại diện, mã vạch | ~ (chưa ảnh, chưa mã vạch) | 24 |
 | Tắt máy tự động sau 10/30/60/120 phút | ? (cần kiểm upstream) | 25 |
