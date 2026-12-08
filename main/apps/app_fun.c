@@ -183,6 +183,14 @@ static void close_editor(bool commit) {
     if (commit && s_edit_commit) { fun_trim(s_edit_buf); if (s_edit_buf[0]) s_edit_commit(s_edit_buf); }
     memset(s_edit_buf, 0, sizeof(s_edit_buf));
 }
+bool app_fun_editing(void) { return s_editing; }
+bool app_fun_save_draft(void) {
+    if (!s_editing) return false;
+    ui_keyboard_end(); s_editing = false;
+    if (s_edit_commit) { fun_trim(s_edit_buf); if (s_edit_buf[0]) s_edit_commit(s_edit_buf); }
+    memset(s_edit_buf, 0, sizeof(s_edit_buf));
+    return true;
+}
 static void render_edit(uint8_t *fb) {
     fun_header(fb, s_edit_title, "Xong");
     ui_text(fb, 36, 202, 22, "Gõ Telex được", EPD_DRAW_ALIGN_LEFT, false);

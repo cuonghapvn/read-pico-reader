@@ -43,6 +43,7 @@ TESTS = [
     'tools/big_text_host_test.py',
     'tools/lunar_host_test.py',
     'tools/ota_vi_host_test.py',
+    'tools/orange_key_host_test.py',
 ]
 
 

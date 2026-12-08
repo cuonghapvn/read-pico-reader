@@ -97,6 +97,7 @@ static void refresh(void) {
         s_best_consume = s_candidates->items[0].consume;
     }
 }
+bool ui_keyboard_active(void) { return s_edit != NULL; }   /* wave 14: orange key long press must not drop typed text */
 void ui_keyboard_end(void) {
     ui_keyboard_hold_cancel();
     s_pressed = s_probe = s_keys_only = false; s_feedback_area = (EpdRect){0};

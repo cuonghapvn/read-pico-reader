@@ -10,6 +10,8 @@ typedef enum { UI_KEYBOARD_NONE, UI_KEYBOARD_CHANGED, UI_KEYBOARD_DONE } ui_keyb
 /// 绑定编辑缓冲区；九宫格只输入拼音，密码模式只用英文全键盘、数字和符号。
 /// Bind the editor; T9 is Pinyin-only, passwords use English QWERTY, digits and symbols.
 void ui_keyboard_begin(ui_text_edit_t *edit, bool ascii_only);
+/// True while an editor is bound (between begin and end).
+bool ui_keyboard_active(void);
 /// 清除拼音、候选与编辑指针。/ Clear composition, candidates and the editor pointer.
 void ui_keyboard_end(void);
 /// 固定 636×510 键盘，纯绘制，使用系统字体。/ Paint a fixed 636x510 keyboard using system typography only.

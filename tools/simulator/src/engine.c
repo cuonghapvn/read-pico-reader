@@ -85,6 +85,19 @@ static void feed(int x,int y,bool active){ctx.now_ms=esp_timer_get_time()/1000;c
 }
 static void emit(void){const char *root=getenv("PICO_SIM_DATA");char path[4096];snprintf(path,sizeof(path),"%s/frame.png",root?root:"Data");sim_frame_write(framebuffer,path);printf("{\"frame\":\"%s\",\"sequence\":%u,\"page\":\"%s\",\"locked\":%s,\"notice\":\"%s\",\"version\":\"0.3.3-rc97\",\"homePreview\":%s}\n",path,++frame_number,locked?"锁屏":current->title,locked?"true":"false",notice,home_preview?"true":"false");fflush(stdout);notice[0]=0;}
 void sim_init(void){setvbuf(stdout,NULL,_IOLBF,0);memset(framebuffer,255,sizeof(framebuffer));hl.front_fb=framebuffer;hl.back_fb=framebuffer;ctx=(app_ctx_t){.hl=&hl,.fb=framebuffer,.touch=&touch,.now_ms=esp_timer_get_time()/1000};app_settings_init();sim_board_init();nvs_handle_t host_nvs;uint8_t initialized=0;if(nvs_open("sim_host",NVS_READWRITE,&host_nvs)==ESP_OK){nvs_get_u8(host_nvs,"initialized",&initialized);if(!initialized){if(ttf_font_path_is_builtin(app_settings_font_path())&&access(sim_path("/sdcard/fonts/Hei.ttf"),R_OK)==0)app_settings_set_font_path("/sdcard/fonts/Hei.ttf");nvs_set_u8(host_nvs,"initialized",1);nvs_commit(host_nvs);}nvs_close(host_nvs);}app_font_activate_system();change(app_home_page(),false);for(int i=0;i<12;i++){ctx.now_ms=esp_timer_get_time()/1000;sim_pump_tasks();if(current->on_tick)settle(current->on_tick(&ctx));}}
+#ifdef KIIKO_VI_PROFILE
+// Wave 14 `key orange short|long`: same decision as the device loop (app_loop.c); short = upstream's default action (full refresh).
+#include "orange_key.h"
+#include "ui_keyboard.h"
+#include "fun_ui.h"
+static void sim_orange(int event){
+ orange_ctx_t oc={current==app_at(0),current->navigation_enabled&&!current->navigation_enabled(&ctx),ui_keyboard_active(),app_fun_editing()};
+ orange_action_t oa=orange_key_decide(event,&oc);
+ if(oa==ORANGE_PASS){app_ai_action_t a=app_settings_ai_short();if(a==APP_AI_REFRESH)paint(APP_REDRAW_FULL);else if(a==APP_AI_HOME&&current!=app_at(0))ctx.request_app=app_at(0);settle(APP_REDRAW_NONE);return;}
+ if(oa==ORANGE_SAVE_HOME)app_fun_save_draft();
+ if(oa==ORANGE_HOME||oa==ORANGE_SAVE_HOME){ctx.request_app=app_at(0);settle(APP_REDRAW_NONE);}
+}
+#endif
 void sim_command(const char *command){char line[2048];snprintf(line,sizeof(line),"%s",command);int x=0,y=0,n=0;ctx.now_ms=esp_timer_get_time()/1000;
  if(sscanf(line,"home %d",&n)==1){if(!locked){home_preview=n!=0;change(app_home_page(),false);}}
  else if(sscanf(line,"page %d",&n)==1){if(!locked)change(app_at(n),false);}
@@ -92,6 +105,9 @@ void sim_command(const char *command){char line[2048];snprintf(line,sizeof(line)
  else if(sscanf(line,"move %d %d",&x,&y)==2)feed(x,y,true);
  else if(sscanf(line,"up %d %d",&x,&y)==2)feed(x,y,false);
  else if(sscanf(line,"tap %d %d",&x,&y)==2){feed(x,y,true);vTaskDelay(35);feed(x,y,false);}
+#ifdef KIIKO_VI_PROFILE
+ else if(!strncmp(line,"key orange ",11)){if(!locked)sim_orange(!strncmp(line+11,"long",4)?ORANGE_EV_LONG:ORANGE_EV_SHORT);}
+#endif
  else if(sscanf(line,"key %d",&n)==1){if(locked)wake();else if(current->on_key)settle(current->on_key(&ctx,n));}
  else if(!strncmp(line,"suspend",7)){if(current&&current->on_before_lock)current->on_before_lock(&ctx);}
  else if(!strncmp(line,"power",5)){if(locked)wake();else lock();}

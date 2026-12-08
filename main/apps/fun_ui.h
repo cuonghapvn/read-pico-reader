@@ -54,6 +54,9 @@ app_redraw_t fun_repaint(app_ctx_t *ctx, EpdRect area);
 void fun_edit_open(const char *title, const char *hint, size_t cap, void (*commit)(const char *text));
 /// Same with starting text (at most cap-1 bytes kept); the shared buffer holds FUN_EDIT_MAX bytes (wave 7a notes).
 void fun_edit_open_with(const char *title, const char *hint, size_t cap, const char *initial, void (*commit)(const char *text));
+/// Wave 14 (orange key long press): true while the keyboard editor is open / save its text as "Xong" would (even with unconfirmed Pinyin) and close it.
+bool app_fun_editing(void);
+bool app_fun_save_draft(void);
 /// Seed for a new game (clock + timer).
 uint32_t fun_seed(void);
 /// Button header action rectangle test (top right).
