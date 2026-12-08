@@ -38,6 +38,10 @@ Estimates: app size added / effort in agent sessions. Order is the recommended o
 | D | **First device flash** ("Cài mới toàn phần"), owner checks waves 1–5b-2 on the device (checklist below) | — | owner | todo |
 | 6d | Leftovers: compile the default (non-vi) build once (owner runs `build_firmware.py`, hook blocks agents), TXT xpointer from a real KOReader sample, move XHTML streaming off the UI thread if the device shows lag | — | small | todo |
 | 10b | Deploy the Worker + R2 bucket + first signed publish (steps in `infra/ota-worker/README.md`), then first on-device OTA test. Done 08/12: signing key + token in `~/.config/lab-eink-reader/`, R2 bucket `lab-eink-ota`, Worker live at `https://ota-eink.cuongn.com` (401 without/wrong token, 404 with token until first publish), `ota.txt` ready. First release published 08/12: build 2612071736 (0.3.3-rc118 vi), downloaded back through the Worker, sha256 + signature verified on the Mac. Left: on-device test (wave D) | 0 | small | doing |
+| 11 | Lock screen: name plate / sign style (Đang họp, Đi vắng, Không làm phiền, custom text; portrait/landscape; 4 frames) + QR business card on the back of the ID card | small | 1 | todo |
+| 12 | Home style "Đơn giản" (TSM default): big cover of the current book, today's minutes + streak, shortcuts, pinned quote | medium | 1–2 | todo |
+| 13 | "Chữ to" switch: larger text on Ghi chú, Việc cần làm, Cài đặt, OPDS, Thẻ ID | medium | 1–2 | todo |
+| 14 | Orange key (bottom left): long press = Home from any screen, short press unchanged | small | 1 | todo |
 
 ## Parked (owner decision 2026-12-06/07)
 
