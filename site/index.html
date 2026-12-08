@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Firmware tiếng Việt cho máy đọc sách Metalio E-Ink 4 Plus: giới thiệu tính năng và cài đặt ngay từ trình duyệt qua cáp USB.">
+<title>Metalio Việt · Sách tiếng Việt trên màn mực</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./site.css">
+<script src="./flasher-integrity.js" defer></script>
+<script type="module" src="./site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua, tới nội dung</a>
+<header class="site-header"><div class="header-inner">
+  <a class="wordmark" href="./" aria-label="Metalio Việt, về đầu trang">Metalio<span>Việt</span></a>
+  <nav aria-label="Điều hướng chính">
+    <a href="#features">Tính năng</a><a href="#install">Cài đặt</a><a href="#update">Cập nhật</a><a href="#faq">Hỏi đáp</a>
+  </nav>
+</div></header>
+
+<main id="main">
+<section class="hero wrap" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <p class="eyebrow">Metalio E-Ink 4 Plus · ESP32-S31</p>
+    <h1 id="hero-title">Sách tiếng Việt<br>trên màn mực<span class="dot">.</span></h1>
+    <p class="lead">Bản firmware cá nhân dành cho máy đọc sách Metalio E-Ink 4 Plus: giao diện tiếng Việt đủ dấu, gõ Telex, ghi chú, trò chơi và trang chủ gọn. Cài ngay từ Chrome hoặc Edge, chỉ cần một sợi cáp USB.</p>
+    <p class="cta"><a class="button primary" href="#install">Cài lên máy</a><a class="button secondary" href="#features">Xem tính năng</a></p>
+    <p class="note">Ảnh trên trang là ảnh chụp từ trình mô phỏng trên máy tính, không phải ảnh chụp màn hình máy thật.</p>
+  </div>
+  <figure class="shot hero-shot">
+    <img src="./img/wave12-home-book.png" width="684" height="1216" alt="Trang chủ kiểu Đơn giản: bìa sách đang đọc, 12 trên 20 phút hôm nay, chuỗi đọc 12 ngày, bốn phím tắt và một câu trích dẫn.">
+    <figcaption>Trang chủ kiểu "Đơn giản"</figcaption>
+  </figure>
+</section>
+
+<section class="wrap" id="features" aria-labelledby="features-title">
+  <h2 id="features-title">Có gì trong bản này</h2>
+  <p class="section-lead">Mọi thứ nằm trên nền KiikoRead: giữ nguyên độ mượt khi lật trang và tiết kiệm pin của bản gốc, thêm phần dành cho người đọc tiếng Việt.</p>
+
+  <div class="group" id="g-read">
+    <h3>Đọc sách</h3>
+    <div class="group-body">
+      <ul class="ticks">
+        <li>Đọc EPUB và TXT; chữ có dấu hiển thị đúng, kể cả tệp dùng dấu rời (NFD).</li>
+        <li>Cỡ chữ 20–120, giãn dòng 100–300%, thêm font riêng chép vào thẻ TF.</li>
+        <li>Tìm sách không cần gõ dấu: "tieng viet" ra "Tiếng Việt".</li>
+        <li>Viền trang giấy tuỳ chọn, góc gấp ở dưới phải.</li>
+        <li>Trích dẫn: chạm một câu, chạm câu khác để chọn cả đoạn, lưu kèm tên sách và chương, mở lại đúng chỗ.</li>
+        <li>Gõ Telex ngay trên bàn phím của máy, có tự viết hoa đầu câu.</li>
+      </ul>
+      <div class="shots">
+        <figure class="shot"><img loading="lazy" src="./img/wave9b-frame-on.png" width="684" height="1216" alt="Trang sách Truyện Kiều có viền trang giấy và góc gấp, thanh công cụ ở dưới."><figcaption>Viền trang giấy</figcaption></figure>
+        <figure class="shot"><img loading="lazy" src="./img/wave7a-reader-selected.png" width="684" height="1216" alt="Bảng Trích dẫn liệt kê các câu của trang; hai câu đang được chọn."><figcaption>Chọn câu để trích</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="group" id="g-home">
+    <h3>Trang chủ</h3>
+    <div class="group-body">
+      <ul class="ticks">
+        <li>Kiểu "Đơn giản": bìa to của cuốn đang đọc, phút đọc hôm nay so với mục tiêu, chuỗi ngày đọc, bốn phím tắt và một câu trích dẫn ghim. Là kiểu mặc định khi cài mới.</li>
+        <li>Vẫn giữ các kiểu đồng hồ và lịch của bản gốc; đổi kiểu bằng cách nhấn giữ trang chủ.</li>
+        <li>Màn Chuỗi ngày đọc: chuỗi hiện tại, kỷ lục, tuần này, lịch tháng, mốc phút tuỳ chọn, bản đồ nhiệt 24 tuần.</li>
+        <li>Lịch âm trên thanh trạng thái, giờ theo múi Nhật Bản (UTC+9), ẩn/hiện % pin, công tắc Chữ to.</li>
+      </ul>
+      <div class="shots">
+        <figure class="shot"><img loading="lazy" src="./img/fun-home.png" width="684" height="1216" alt="Trang chủ kiểu đồng hồ mặt trăng kèm lịch tháng và nút Tiện ích và Trò chơi."><figcaption>Kiểu đồng hồ và lịch</figcaption></figure>
+        <figure class="shot"><img loading="lazy" src="./img/wave8-streak.png" width="684" height="1216" alt="Màn Chuỗi ngày đọc: chuỗi 12 ngày, kỷ lục 31, biểu đồ tuần và lịch tháng 12."><figcaption>Chuỗi ngày đọc</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="group" id="g-lock">
+    <h3>Màn khoá</h3>
+    <div class="group-body">
+      <ul class="ticks">
+        <li>Bảng tên: "Đang họp", "Đi vắng", "Không làm phiền" hoặc chữ tự viết, ngang hay dọc, bốn kiểu khung, chữ tự co để vừa màn hình.</li>
+        <li>Thẻ ID: tên, điện thoại, email; mặt sau là mã QR danh thiếp (vCard).</li>
+        <li>Ghi chú ghim: ghim một ghi chú hoặc trích dẫn lên màn khoá.</li>
+        <li>Giữ các kiểu của bản gốc: cuống vé đọc, ghép bìa kệ sách, bìa toàn màn, hình nền riêng, mã PIN.</li>
+      </ul>
+      <div class="shots">
+        <figure class="shot"><img loading="lazy" src="./img/wave11-plate-portrait-bold.png" width="684" height="1216" alt="Màn khoá kiểu Bảng tên, chữ lớn 'Đang ăn trưa, quay lại sau' trong khung đậm."><figcaption>Bảng tên</figcaption></figure>
+        <figure class="shot"><img loading="lazy" src="./img/wave7b-lock-pinned-note.png" width="684" height="1216" alt="Màn khoá hiển thị một ghi chú đã ghim trong khung bo tròn."><figcaption>Ghi chú ghim</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="group" id="g-tools">
+    <h3>Tiện ích</h3>
+    <div class="group-body">
+      <ul class="ticks">
+        <li>Pomodoro (25/5, 50/10 hoặc tự đặt, số phút to, đếm phiên trong ngày; hết giờ máy rung ngắn).</li>
+        <li>Thói quen: tích mỗi ngày, chuỗi, xem theo tháng.</li>
+        <li>Việc cần làm: chạm một lần là xong. Ghi chú: gõ Telex, xen trích dẫn từ sách.</li>
+        <li>Giữ phím cam ở bất kỳ màn nào để về Trang chủ; dữ liệu Ghi chú, Việc cần làm, Thói quen lưu trên thẻ TF nên không mất khi cập nhật.</li>
+      </ul>
+      <div class="shots">
+        <figure class="shot"><img loading="lazy" src="./img/wave7a-hub.png" width="684" height="1216" alt="Màn Tiện ích và Trò chơi: Pomodoro, Thói quen, Việc cần làm, Ghi chú và tám trò chơi."><figcaption>Tiện ích và Trò chơi</figcaption></figure>
+        <figure class="shot"><img loading="lazy" src="./img/pomodoro.png" width="684" height="1216" alt="Màn Pomodoro với số phút lớn và các mức hẹn giờ."><figcaption>Pomodoro</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="group" id="g-games">
+    <h3>Trò chơi</h3>
+    <div class="group-body">
+      <ul class="ticks">
+        <li>Sudoku (ba mức, có ghi chú nháp), Dò mìn (9x9 hoặc 16x16, giữ để cắm cờ), Cờ caro (đấu máy hoặc hai người, đi lại).</li>
+        <li>Nonogram 5x5, 8x8, 10x10 (đề giải được bằng suy luận), Bắn tàu với máy, Cờ 3x3 hai mức, 2048, Xúc xắc 1–6 viên.</li>
+        <li>Ván dở được lưu vào thẻ TF, mở lại chơi tiếp.</li>
+      </ul>
+      <div class="shots shots-3">
+        <figure class="shot"><img loading="lazy" src="./img/sudoku.png" width="684" height="1216" alt="Bàn Sudoku đang chơi."><figcaption>Sudoku</figcaption></figure>
+        <figure class="shot"><img loading="lazy" src="./img/nonogram.png" width="684" height="1216" alt="Bàn Nonogram với các con số gợi ý."><figcaption>Nonogram</figcaption></figure>
+        <figure class="shot"><img loading="lazy" src="./img/caro.png" width="684" height="1216" alt="Bàn cờ caro 15x15 đang chơi."><figcaption>Cờ caro</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="group" id="g-sync">
+    <h3>Đồng bộ KOSync và thư viện OPDS</h3>
+    <div class="group-body">
+      <ul class="ticks">
+        <li>KOSync: đồng bộ tiến độ đọc EPUB với KOReader (mặc định sync.koreader.rocks hoặc máy chủ riêng). Khi mở sách, máy hỏi có chuyển tới vị trí xa hơn trên thiết bị khác không.</li>
+        <li>Chỉ lưu mã băm của mật khẩu; mật khẩu chỉ gửi qua https hoặc IP trong mạng nhà.</li>
+        <li>Thư viện trực tuyến OPDS (Tệp → Chuyển tệp): có sẵn vài kho, tự thêm máy chủ Calibre, duyệt, tìm, tải thẳng vào kệ rồi "Đọc ngay".</li>
+        <li>Cần lưu mạng Wi-Fi một lần ở mục Chuyển tệp và có thẻ TF để chứa sách.</li>
+      </ul>
+      <div class="shots">
+        <figure class="shot"><img loading="lazy" src="./img/wave6a-kosync-page.png" width="684" height="1216" alt="Trang Đồng bộ KOReader: máy chủ, tên đăng nhập, mật khẩu và cách khớp sách."><figcaption>Đồng bộ KOReader</figcaption></figure>
+        <figure class="shot"><img loading="lazy" src="./img/opds-khosach-feed.png" width="684" height="1216" alt="Danh sách báo mới của một kho OPDS, mỗi dòng có nút tải."><figcaption>Thư viện OPDS</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="group" id="g-ota">
+    <h3>Cập nhật qua Wi-Fi</h3>
+    <div class="group-body">
+      <ul class="ticks">
+        <li>Cài đặt → Cập nhật hệ thống: kiểm tra, tải và cài bản mới ngay trên máy, không cần cáp.</li>
+        <li>Manifest có chữ ký số (ECDSA P-256); máy kiểm kích thước và SHA-256 trước khi đổi khe khởi động, tự thử lại tối đa 8 lần khi Wi-Fi vừa bật.</li>
+        <li>Khe cũ được giữ làm đường lui nếu bản mới không khởi động được.</li>
+      </ul>
+      <div class="shots">
+        <figure class="shot"><img loading="lazy" src="./img/wave10a-available.png" width="684" height="1216" alt="Trang Cập nhật hệ thống: phiên bản hiện tại, thông báo có bản mới và nút Cập nhật ngay."><figcaption>Cập nhật hệ thống</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="install" aria-labelledby="install-title">
+  <h2 id="install-title">Cài lần đầu</h2>
+  <p class="section-lead">Mất khoảng 5 phút. Chưa có thao tác nào ghi vào máy cho tới khi trình nạp kiểm tra xong.</p>
+  <ol class="steps-intro">
+    <li><span class="n" aria-hidden="true">1</span><div><h3>Chuẩn bị</h3><p>Dùng Chrome hoặc Edge trên máy tính, mở trang này qua HTTPS (hoặc localhost). Cắm cáp USB-C <strong>có truyền dữ liệu</strong> từ máy tính vào máy đọc. Sách trên thẻ TF không bị đụng tới.</p></div></li>
+    <li><span class="n" aria-hidden="true">2</span><div><h3>Đưa máy vào chế độ BOOT</h3><p>Trên màn hình: <strong>Cài đặt → Cập nhật &amp; khôi phục → Nạp BOOT</strong>, rồi chọn cổng tải xuống. Màn hình có thể đứng yên, đó là bình thường.</p></div></li>
+    <li><span class="n" aria-hidden="true">3</span><div><h3>Kết nối và nạp</h3><p>Bấm "Kết nối và nạp" bên dưới, chọn thiết bị Espressif (USB JTAG) trong hộp thoại của trình duyệt. Trình nạp tự kiểm tra rồi ghi; giữ nguyên trang và cáp cho tới khi báo xong.</p></div></li>
+  </ol>
+
+  <div class="flasher" id="flasher" data-state="loading" aria-labelledby="flasher-title">
+    <div class="flasher-head">
+      <h3 id="flasher-title">Trình nạp web</h3>
+      <span class="badge" data-badge>Đang đọc gói…</span>
+    </div>
+    <dl class="meta">
+      <div><dt>Phiên bản</dt><dd data-version>…</dd></div>
+      <div><dt>Dung lượng ứng dụng</dt><dd data-size>…</dd></div>
+      <div><dt>Build lúc</dt><dd><time data-built>…</time></dd></div>
+      <div><dt>Máy</dt><dd>Metalio E-Ink 4 Plus V1.5 · ESP32-S31 · 16 MB</dd></div>
+    </dl>
+
+    <details class="detail">
+      <summary>Bố cục phân vùng và mã SHA-256</summary>
+      <div class="table-wrap"><table>
+        <caption class="sr-only">Các phân vùng Flash của gói này</caption>
+        <thead><tr><th scope="col">Phân vùng</th><th scope="col">Địa chỉ</th><th scope="col">Kích thước</th></tr></thead>
+        <tbody data-layout></tbody>
+      </table></div>
+      <p class="small">Nạp ở bốn địa chỉ (khi cài mới toàn phần) với các tệp sau; trình nạp so SHA-256 từng tệp trước khi ghi và so MD5 ngay trên máy sau khi ghi.</p>
+      <ul class="hashes" data-hashes></ul>
+    </details>
+
+    <p class="browser-check" data-browser role="status"></p>
+
+    <fieldset class="modes">
+      <legend>Chế độ cài</legend>
+      <label class="mode"><input type="radio" name="mode" value="update" checked>
+        <span><strong>Cập nhật ứng dụng</strong> (mặc định)<small>Chỉ thay ứng dụng (và bootloader nếu gói yêu cầu). Giữ cài đặt trong máy: Wi-Fi, màn khoá, tuỳ chọn. Chỉ dùng được khi máy đã có bố cục phân vùng giống gói này.</small></span></label>
+      <label class="mode"><input type="radio" name="mode" value="full">
+        <span><strong>Cài mới toàn phần</strong><small>Bắt buộc khi máy còn firmware gốc hoặc bố cục phân vùng khác. Ghi cả bốn phần và <em>xoá cài đặt trong máy</em> (Wi-Fi, tuỳ chọn). Sách và dữ liệu trên thẻ TF vẫn được giữ.</small></span></label>
+    </fieldset>
+
+    <ol class="progress-steps" aria-label="Tiến trình cài đặt">
+      <li data-step="connect">Kết nối</li>
+      <li data-step="check">Kiểm tra máy</li>
+      <li data-step="write">Ghi</li>
+      <li data-step="verify">Xác minh</li>
+      <li data-step="reboot">Khởi động lại</li>
+    </ol>
+    <progress max="100" value="0" aria-label="Tiến độ cài đặt"></progress>
+    <p class="status" data-status role="status" aria-live="polite">Chưa kết nối thiết bị.</p>
+    <div class="actions"><button type="button" class="button primary" data-connect disabled>Kết nối và nạp</button></div>
+
+    <details class="detail log">
+      <summary>Nhật ký kết nối và kiểm tra</summary>
+      <p><button type="button" class="button small secondary" data-copy-log>Chép nhật ký</button></p>
+      <pre data-log tabindex="0" aria-label="Nhật ký"></pre>
+    </details>
+  </div>
+  <p class="small">Trình nạp dựa trên esptool-js của Espressif và trình nạp web của KiikoRead; xem <a href="./notices.html">giấy phép và ghi công</a>. Không có bản sao lưu trước khi nạp: nếu cần quay lại firmware gốc, hãy giữ sẵn ảnh Flash gốc của máy.</p>
+</section>
+
+<section class="wrap" id="update" aria-labelledby="update-title">
+  <h2 id="update-title">Cập nhật không cần cáp</h2>
+  <div class="cards">
+    <article class="card">
+      <h3>Qua Wi-Fi</h3>
+      <p>Vào <strong>Cài đặt → Cập nhật hệ thống</strong>, bấm kiểm tra rồi "Cập nhật ngay". Cần Wi-Fi đã lưu và kênh cập nhật đã nhập (mục "Nhập kênh" đọc tệp <code>.readpico/ota.txt</code> trên thẻ TF). Cài đặt và sách được giữ.</p>
+    </article>
+    <article class="card">
+      <h3>Qua thẻ TF</h3>
+      <p>Tải tệp ứng dụng này, <strong>giữ đúng tên</strong> <code>Metalio-S31-update.bin</code>, chép vào thư mục gốc thẻ TF. Trên máy: Cài đặt → Cập nhật hệ thống → "Quét thẻ".</p>
+      <p><a class="button secondary" data-tf-link href="./firmware/firmware.bin" download="Metalio-S31-update.bin" hidden>Tải Metalio-S31-update.bin</a></p>
+      <p class="small">Chỉ thay ứng dụng, không thể thay bootloader và bảng phân vùng. Thay những thứ đó cần cáp USB ở phần trên.</p>
+    </article>
+  </div>
+</section>
+
+<section class="wrap" id="news" aria-labelledby="news-title">
+  <h2 id="news-title">Có gì mới <small data-news-version></small></h2>
+  <ul class="news" data-news><li>Đang tải…</li></ul>
+</section>
+
+<section class="wrap" id="faq" aria-labelledby="faq-title">
+  <h2 id="faq-title">Hỏi đáp</h2>
+  <details><summary>Có làm mất sách của tôi không?</summary>
+    <p>Không. Sách, phông chữ riêng, ghi chú, trò chơi và nhật ký đọc nằm trên thẻ TF, trình nạp không ghi vào thẻ. Chế độ "Cài mới toàn phần" chỉ xoá phần cài đặt nhỏ trong bộ nhớ máy (Wi-Fi đã lưu, tuỳ chọn giao diện, tài khoản đã nhập).</p></details>
+  <details><summary>Vào chế độ BOOT như thế nào?</summary>
+    <p>Trên máy: <strong>Cài đặt → Cập nhật &amp; khôi phục → Nạp BOOT</strong>, chọn cổng tải xuống.</p></details>
+  <details><summary>Không thấy máy trong hộp thoại chọn cổng?</summary>
+    <p>Kiểm tra cáp (nhiều cáp chỉ để sạc), thử cổng USB khác, đóng mọi tab nạp khác và phần mềm đang giữ cổng serial, rồi vào lại BOOT và bấm kết nối lần nữa. Trình duyệt phải là Chrome hoặc Edge bản máy tính; Firefox, Safari và điện thoại không hỗ trợ Web Serial.</p></details>
+  <details><summary>Có mở Serial Monitor được không?</summary>
+    <p><strong>Không.</strong> Khi máy đang chạy ứng dụng mà có chương trình mở cổng serial, máy S31 có thể khởi động lại liên tục. Chỉ dùng cổng này để nạp, đừng mở Serial Monitor.</p></details>
+  <details><summary>Nạp xong màn hình đứng ở BOOT?</summary>
+    <p>Bấm nhanh nút reset của máy. Nếu vẫn không lên, vào lại BOOT và nạp lại bằng "Cài mới toàn phần".</p></details>
+  <details><summary>Tôi chọn chế độ nào?</summary>
+    <p>Lần đầu từ firmware gốc: "Cài mới toàn phần". Những lần sau, khi máy đã chạy bản này: "Cập nhật ứng dụng" để giữ cài đặt. Nếu chọn cập nhật mà phân vùng khác, trình nạp sẽ dừng lại và báo, chưa ghi gì.</p></details>
+  <details><summary>Dùng trang này cho máy khác được không?</summary>
+    <p>Không. Gói chỉ dành cho Metalio E-Ink 4 Plus V1.5 (ESP32-S31, Flash 16 MB). Trình nạp từ chối chip, dự án hoặc bố cục không khớp.</p></details>
+</section>
+</main>
+
+<footer class="site-footer"><div class="wrap">
+  <p><strong>Bản không chính thức, dùng cá nhân, phi thương mại.</strong> Dự án này không liên kết với và không được tài trợ hay xác nhận bởi KiikoRead, MindReset hay Metalio. Không bán, không phân phối lại.</p>
+  <p>Dựa trên mã nguồn KiikoRead (Apache-2.0 tới rc93; phần mới có đánh dấu theo giấy phép Personal-Study: chỉ dùng học tập cá nhân, không thương mại). Các thành phần bên thứ ba giữ giấy phép riêng. <a href="./notices.html">Giấy phép và ghi công</a></p>
+</div></footer>
+</body>
+</html>

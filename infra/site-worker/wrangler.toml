@@ -1,0 +1,13 @@
+# Private intro + web-flasher site (wave 15). Static files from build/site (made by hq/site_build.sh),
+# every request goes through src/index.js first: HTTP Basic password, sha256 kept in secret SITE_PASS_SHA256.
+# Project rule: with a Wrangler config here, deploy with wrangler (not the cf CLI).
+name = "lab-eink-site"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "eink.cuongn.com", custom_domain = true }]
+
+[assets]
+directory = "../../build/site"
+binding = "ASSETS"
+run_worker_first = true

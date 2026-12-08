@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<title>Metalio Việt · Giấy phép và ghi công</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./site.css">
+</head>
+<body>
+<header class="site-header"><div class="header-inner"><a class="wordmark" href="./">Metalio<span>Việt</span></a><nav aria-label="Điều hướng"><a href="./">← Về trang chính</a></nav></div></header>
+<main class="prose" id="main">
+<h1>Giấy phép và ghi công</h1>
+<p>Đây là bản firmware cá nhân, không chính thức, dựng từ mã nguồn KiikoRead (bản fork của firmware mẫu MindReset) cho máy Metalio E-Ink 4 Plus. Dự án không liên kết với KiikoRead, MindReset hay Metalio. Mỗi giấy phép dưới đây chỉ áp dụng cho phần tài liệu tương ứng; không thể gọi cả firmware bằng giấy phép của riêng một thành phần.</p>
+<p>Nội dung mới có đánh dấu rõ ràng áp dụng <a href="./licenses/kiikoread-Personal-Study-1.0.txt">giấy phép học tập cá nhân</a>: không dùng thương mại. Chính sách này không cấp phép lại mã hay firmware tới rc93, không thu hồi giấy phép Apache-2.0 đã có và không chồng lên giấy phép bên thứ ba. Phạm vi đầy đủ: <a href="./LICENSE">LICENSE</a>. Danh mục đầy đủ của dự án: <a href="./THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a> (văn bản gốc, song ngữ Trung/Anh).</p>
+<h2>Trong firmware</h2>
+<ul>
+<li><a href="https://github.com/MindReset/read_pico_firmware">Firmware mẫu MindReset</a>: <a href="./licenses/Apache-2.0.txt">Apache-2.0</a>.</li>
+<li><a href="https://lucide.dev/icons/">Lucide</a> (biểu tượng giao diện): <a href="./licenses/LUCIDE-ISC.txt">ISC</a>. AnimateIcons (một số biểu tượng): <a href="./licenses/AnimateIcons-MIT.txt">MIT</a>.</li>
+<li><a href="https://github.com/vroland/epdiy">epdiy</a> (trình điều khiển màn hình): LGPL-3.0-or-later, xem <a href="./licenses/LGPL-3.0.txt">LGPLv3</a> và <a href="./licenses/GPL-3.0.txt">GPLv3</a>.</li>
+<li>Dữ liệu từ điển pypinyin: MIT (chỉ dùng cho bản không thu gọn; ghi chú trong THIRD_PARTY_NOTICES.md).</li>
+<li>CrossMux (tay cầm Bluetooth, lật trang bằng chữ): <a href="./licenses/CrossMux-MIT.txt">MIT</a>. FreeInk SDK (ghép dạng sóng): <a href="./licenses/FreeInk-SDK-MIT.txt">MIT</a>.</li>
+<li>Metalio E-Ink4-Plus (mã mẫu cho S31 và mạch): <a href="./licenses/Metalio-MIT.txt">MIT</a>.</li>
+<li>libwebp 1.5.0: <a href="./licenses/WebP-BSD-3-Clause.txt">BSD-3-Clause</a>. lowzag 2.2.1: <a href="./licenses/lowzag-MIT.txt">MIT</a>. JPEGDEC: Apache-2.0.</li>
+<li>Noto Sans (tập con Latin và tiếng Việt nhúng trong bản này): <a href="./licenses/OFL-NotoSans.txt">SIL OFL 1.1</a>. Noto Sans SC (tập con của bản gốc): <a href="./licenses/OFL-Noto.txt">SIL OFL 1.1</a>.</li>
+<li>Dữ liệu Unicode: <a href="./licenses/Unicode-3.0.txt">Unicode License v3</a>.</li>
+</ul>
+<h2>Trình nạp trên trang này</h2>
+<ul>
+<li><a href="https://github.com/espressif/esptool-js">esptool-js 0.7.0</a> của Espressif, giữ nguyên: <a href="./vendor/metalio/ESPTOOL-LICENSE">giấy phép</a>; pako 2.1.0 đóng gói bên trong: <a href="./vendor/metalio/PAKO-LICENSE">giấy phép</a>.</li>
+<li><a href="https://github.com/satazor/js-spark-md5">SparkMD5 3.0.2</a> (kiểm MD5 đọc lại): <a href="./vendor/metalio/SPARK-MD5-LICENSE-MIT">MIT</a>.</li>
+<li>RAM stub S31 của Espressif (esptool 5.5.0, tệp gốc): <a href="./vendor/metalio/ESP-FLASHER-STUB-MIT">MIT</a>. Chi tiết nguồn và SHA-256: <a href="./vendor/metalio/README.txt">README</a>.</li>
+<li>Logic nạp và các bước kiểm tra an toàn lấy từ trình nạp web của KiikoRead (<code>flash/</code>); bản trên trang này chỉ dịch thông báo sang tiếng Việt, đổi giao diện và đường dẫn tệp.</li>
+</ul>
+</main>
+</body>
+</html>
