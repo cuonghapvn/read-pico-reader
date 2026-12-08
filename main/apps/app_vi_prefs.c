@@ -17,19 +17,21 @@
 #include "vi_prefs.h"
 #include "reader_rotate.h"
 
-#define CARDS 6
+#define CARDS 7
+#define CARD_KEYS 6    /* wave 25b: opens the "Gán phím" page */
+extern const app_desc_t app_vi_keys;
 #define CARD_TILES 5   /* wave 23: tile overview of Kệ sách (NVS byte in app_book.c, not a vi_prefs bit: all bits are used) */
 extern bool app_book_library_tiles_get(void);
 extern bool app_book_library_tiles_set(bool on);
 /* wave 13: with big text the cards are taller so the larger label + value fit; this page itself is drawn big
  * (render/gesture below), so the switch shows its effect at once. Wave 23: six cards, pitch 100 (125 big). */
-static big_rows_t card_layout(void) { return big_rows(ui_big_text_active(), 6 * 125, CARDS, 100, 88); }
+static big_rows_t card_layout(void) { return big_rows(ui_big_text_active(), 7 * 125, CARDS, 100, 88); }
 #define CARD_Y(i) (212 + (i) * card_layout().pitch)
 #define CARD_H (card_layout().h)
-static const vi_pref_t PREF[CARDS] = {VI_PREF_LUNAR, VI_PREF_BATTERY_PCT, VI_PREF_AUTOCAP, VI_PREF_PAGE_FRAME, VI_PREF_BIG_TEXT, VI_PREF_LUNAR};
+static const vi_pref_t PREF[CARDS] = {VI_PREF_LUNAR, VI_PREF_BATTERY_PCT, VI_PREF_AUTOCAP, VI_PREF_PAGE_FRAME, VI_PREF_BIG_TEXT, VI_PREF_LUNAR, VI_PREF_LUNAR};
 static const char *const LABEL[CARDS] = {"Âm lịch trên thanh trạng thái", "Hiện % pin trên thanh trạng thái",
                                          "Tự viết hoa đầu câu", "Viền trang khi đọc (chạm để đổi kiểu)", "Chữ to ở Ghi chú, Việc, Cài đặt…",
-                                         "Kệ sách dạng ô (Đang đọc, tuần này…)"};
+                                         "Kệ sách dạng ô (Đang đọc, tuần này…)", "Gán phím (phím trang, phím cam)"};
 static char s_msg[96];
 
 static void lunar_today(char *out, size_t cap) {
@@ -54,7 +56,7 @@ static void render_inner(uint8_t *fb) {
         EpdRect r = {36, CARD_Y(i), 612, CARD_H};
         ui_fill_round_rect(fb, r, 22, UI_GRAY_WHITE); ui_draw_control_frame(fb, r, 22, 0x70);
         ui_text_box(fb, (EpdRect){r.x + 24, r.y + big_len(big, 8), 520, big_len(big, 32)}, 20, LABEL[i], EPD_DRAW_ALIGN_LEFT, false);
-        ui_text_box(fb, (EpdRect){r.x + 24, r.y + big_len(big, 44), 520, big_len(big, 44)}, 24, i == CARD_TILES ? (app_book_library_tiles_get() ? "Bật" : "Tắt (kệ sách kiểu cũ)")
+        ui_text_box(fb, (EpdRect){r.x + 24, r.y + big_len(big, 44), 520, big_len(big, 44)}, 24, i == CARD_KEYS ? "Mở trang gán phím" : i == CARD_TILES ? (app_book_library_tiles_get() ? "Bật" : "Tắt (kệ sách kiểu cũ)")
                               : PREF[i] == VI_PREF_PAGE_FRAME ? rr_frame_name(vi_page_frame_style()) : vi_pref_get(PREF[i]) ? "Bật" : "Tắt", EPD_DRAW_ALIGN_LEFT, false);
         ui_draw_icon(fb, r.x + r.width - 30, r.y + r.height / 2, 22, UI_ICON_REFRESH_CW, 0x30);
     }
@@ -81,6 +83,7 @@ static app_redraw_t on_gesture_inner(app_ctx_t *ctx, const ui_gesture_event_t *e
     if (y < 160) { if (x < 120) ctx->request_return = true; return APP_REDRAW_NONE; }
     for (int i = 0; i < CARDS; ++i) if (ui_rect_hit((EpdRect){36, CARD_Y(i), 612, CARD_H}, x, y)) {
         s_msg[0] = 0;
+        if (i == CARD_KEYS) { ctx->request_app = &app_vi_keys; return APP_REDRAW_NONE; }
         const bool ok = i == CARD_TILES ? app_book_library_tiles_set(!app_book_library_tiles_get()) :
                         PREF[i] == VI_PREF_PAGE_FRAME ? vi_page_frame_set_style((vi_page_frame_style() + 1) % RR_FRAME_COUNT)
                                                       : vi_pref_set(PREF[i], !vi_pref_get(PREF[i]));

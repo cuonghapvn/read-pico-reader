@@ -34,6 +34,9 @@
 #include "ui_kit.h"
 
 #include "book/book_ticket_data.inc"
+#ifdef KIIKO_VI_PROFILE
+#include "ui_locale_format.h"   /* wave 25b: snprintf/strlcpy translate the zh literals through the vi catalog */
+#endif
 
 static void text_fit(char *text, int px, int width) {
     while (*text && ui_text_fixed_width_px(ui_text_effective_px(px), text) > width) {

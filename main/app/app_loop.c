@@ -111,6 +111,7 @@
 #include "ui_ai_menu.h"
 #ifdef KIIKO_VI_PROFILE
 #include "orange_key.h"
+#include "keymap25_store.h"
 #include "ui_keyboard.h"
 #include "../apps/fun_ui.h"
 _Static_assert((int)ORANGE_EV_SHORT==(int)METALIO_AI_SHORT&&(int)ORANGE_EV_LONG==(int)METALIO_AI_LONG&&(int)ORANGE_EV_NONE==(int)METALIO_AI_NONE,"orange key events");
@@ -201,11 +202,11 @@ static void quick_present(app_ctx_t *ctx, const app_desc_t *current, bool full) 
     if(full&&s_quick.open){
         // 复用合成帧，只还原按压键；不重排底页或重算玻璃。/ Reuse the composed frame, restoring pressed keys without re-rendering or reblurring.
 #if KIIKO_BOARD_METALIO47
-        static const unsigned bits[]={1u,2u,0u,8u};
+        static const unsigned bits[]={1u,2u,0u,8u,0u,0u};
 #else
         static const unsigned bits[]={1u,2u,0u,0u};
 #endif
-        for(int i=0;i<4;++i){
+        for(int i=0;i<UI_QUICK_KEYS;++i){
             bool active=(status&bits[i])!=0,was_active=(s_quick_status&bits[i])!=0;
             if(i==s_quick_pressed||active!=was_active){
                 EpdRect dirty;(void)ui_quick_menu_draw_button(ctx->fb,i,active,false,&dirty);
@@ -220,6 +221,9 @@ static void quick_present(app_ctx_t *ctx, const app_desc_t *current, bool full) 
             s_quick_slider_level[1]=metalio_frontlight_position(true);
             s_quick_slider_drawn[0]=ui_quick_brightness_position(s_quick_slider_level[0]);
             s_quick_slider_drawn[1]=metalio_frontlight_position(true);
+#ifdef KIIKO_VI_PROFILE
+            ui_quick_menu_set_rotate_ok(current==&app_book&&app_book_reader_body_visible());
+#endif
             ui_quick_menu_draw(ctx->fb,status&1u,status&2u,status&8u,metalio_frontlight_position(false),s_quick_slider_drawn[1],
                 current==&app_book&&app_book_reader_body_visible());
         }else{
@@ -303,8 +307,8 @@ static void quick_buttons_present(app_ctx_t *ctx,const app_desc_t *current) {
 #if KIIKO_BOARD_METALIO47
     unsigned status=quick_status(),changed=(status^s_quick_status)&11u;
     int pressed=ui_quick_menu_pressed(&s_quick);EpdRect dirty={0};
-    static const unsigned bits[]={1u,2u,0u,8u};
-    for(unsigned i=0;i<4;++i)if((changed&bits[i])||((pressed==(int)i)!=(s_quick_pressed==(int)i))) {
+    static const unsigned bits[]={1u,2u,0u,8u,0u,0u};
+    for(unsigned i=0;i<UI_QUICK_KEYS;++i)if((changed&bits[i])||((pressed==(int)i)!=(s_quick_pressed==(int)i))) {
         EpdRect r;if(ui_quick_menu_draw_button(ctx->fb,i,(status&bits[i])!=0,pressed==(int)i,&r))dirty=quick_join(dirty,r);
 #else
     unsigned status=quick_status();
@@ -689,6 +693,9 @@ static bool main_page_ready(app_ctx_t* ctx, const app_desc_t* app) {
 
 // 主页面左右键循环切页；中键短按交给页面，长按统一全刷。阅读及子页继续使用原映射。
 // Main roots cycle with side keys, delegate a middle tap, and share middle-hold full refresh. Reader/subpage mappings stay page-owned.
+#ifdef KIIKO_VI_PROFILE
+static bool s_km_sleep_req;   /* wave 25b */
+#endif
 static app_redraw_t main_key_action(app_ctx_t *ctx,const app_desc_t *current,int key,bool held) {
     if(held)return key==UI_KEY_2?APP_REDRAW_FULL:APP_REDRAW_NONE;
     app_redraw_t redraw=APP_REDRAW_NONE;
@@ -699,12 +706,40 @@ static app_redraw_t main_key_action(app_ctx_t *ctx,const app_desc_t *current,int
     return APP_REDRAW_NONE;
 }
 
+#if KIIKO_BOARD_METALIO47 && defined(KIIKO_VI_PROFILE)
+/* wave 25b: key map outside books (keymap25.[ch]). Returns true when the slot has a non-default action (then *out is the redraw). */
+static bool km_run(app_ctx_t *ctx, const app_desc_t *current, km_slot_t slot, app_redraw_t *out) {
+    km_action_t a = km_get(slot);
+    *out = APP_REDRAW_NONE;
+    if (a == KM_DEFAULT) return false;
+    const bool root = main_page_ready(ctx, current);
+    int tab = root ? app_index_of(current) : -1;
+    km_ctx_t c = {current == app_at(0), tab, current->navigation_enabled && !current->navigation_enabled(ctx), !root};
+    km_result_t r = km_dispatch(a, &c);
+    if (r.effect == KME_NOOP) return true;
+    (void)metalio_haptic_click();
+    switch (r.effect) {
+    case KME_HOME: ui_nav_request(ctx, 0); break;
+    case KME_BACK: ctx->request_return = true; break;
+    case KME_REFRESH: *out = APP_REDRAW_FULL; break;
+    case KME_TAB: ui_nav_request(ctx, r.tab); break;
+    case KME_LIGHT: metalio_frontlight_toggle(); break;
+    case KME_SLEEP: s_km_sleep_req = true; break;
+    default: break;
+    }
+    return true;
+}
+#endif
+
 #if KIIKO_BOARD_METALIO47
 // 同一主键路径保留书架分页模式与导航保护。/ Share root keys, including shelf paging and navigation guards.
 static app_redraw_t volume_key_action(app_ctx_t *ctx,const app_desc_t *current,int volume) {
     if(!volume || ctx->request_app || ctx->request_menu || ctx->request_return ||
        usb_storage_active() || pico_online_busy())return APP_REDRAW_NONE;
     int key=volume<0?UI_KEY_1:UI_KEY_3;
+#ifdef KIIKO_VI_PROFILE
+    if(main_page_ready(ctx,current)){app_redraw_t km_redraw;if(km_run(ctx,current,volume<0?KM_SLOT_PAGE_UP:KM_SLOT_PAGE_DOWN,&km_redraw))return km_redraw;}
+#endif
     if(main_page_ready(ctx,current))return main_key_action(ctx,current,key,false);
     app_redraw_t redraw = APP_REDRAW_NONE;
     if(current==&app_book && app_book_volume_key(ctx,volume<0?-1:1,&redraw))return redraw;
@@ -736,6 +771,9 @@ static void ai_dismiss(app_ctx_t *ctx,const app_desc_t *current,bool present){
     else if(present)ai_push(ctx,current,rect);
 }
 static app_redraw_t ai_short_action(app_ctx_t *ctx,const app_desc_t *current){
+#ifdef KIIKO_VI_PROFILE
+    if(!(current==&app_book&&app_book_reader_body_visible())){app_redraw_t km_redraw;if(km_run(ctx,current,KM_SLOT_ORANGE,&km_redraw))return km_redraw;}
+#endif
     app_ai_action_t action=app_settings_ai_short();
     if(action==APP_AI_NONE)return APP_REDRAW_NONE;
     if(action==APP_AI_BOOKMARK){
@@ -1200,7 +1238,12 @@ void app_loop_run(const app_loop_config_t* config) {
         ctx.request_back_ripple = false;
         bool selected_from_menu = false;
         const bool power_input_owned = power_dialog_open;
+#ifdef KIIKO_VI_PROFILE
+        bool quick_lock_requested = s_km_sleep_req;   /* wave 25b: "Ngủ ngay" from a mapped key */
+        s_km_sleep_req = false;
+#else
         bool quick_lock_requested = false;
+#endif
         bool quick_input_owned = false;
 
 #if KIIKO_BOARD_METALIO47
@@ -1382,6 +1425,12 @@ void app_loop_run(const app_loop_config_t* config) {
 #if KIIKO_BOARD_METALIO47
                 else if(action==UI_QUICK_FRONTLIGHT) {
                     metalio_frontlight_toggle();
+#ifdef KIIKO_VI_PROFILE
+                } else if(action==UI_QUICK_SLEEP) {
+                    quick_lock_requested=true;   /* wave 25b: "Ngủ ngay" */
+                } else if(action==UI_QUICK_ROTATE) {
+                    if(app_book_rotate_next()){quick_dismiss(&ctx,current,true);app_present(&ctx,current,APP_REDRAW_FULL);}
+#endif
                 } else if(action==UI_QUICK_BRIGHTNESS || action==UI_QUICK_WARMTH) {
                     const bool warm=action==UI_QUICK_WARMTH;
                     unsigned value=warm?(unsigned)s_quick.slider_position:ui_quick_brightness_value(s_quick.slider_position);

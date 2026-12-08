@@ -47,6 +47,9 @@
 #include "nimble/nimble_port_freertos.h"
 #include "os/os_mbuf.h"
 #include "store/config/ble_store_config.h"
+#ifdef KIIKO_VI_PROFILE
+#include "ui_locale_format.h"   /* wave 25b: snprintf/strlcpy translate the zh literals through the vi catalog */
+#endif
 
 // Keep Pico inside its existing 4 MiB OTA slots. Size optimization changes no HID,
 // lifecycle, radio or timing policy; S31 retains its normal compiler options.

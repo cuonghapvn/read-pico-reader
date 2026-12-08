@@ -179,7 +179,7 @@ if(METALIO_VI_PROFILE)
     set(kiiko_fun_sources "fun/fun_blob.c" "fun/fun_store.c" "fun/pomodoro.c" "fun/habit.c" "fun/todo.c" "fun/sudoku_gen.c"
         "fun/minesweeper.c" "fun/caro_ai.c" "fun/nonogram.c" "fun/seabattle.c" "fun/tictactoe.c" "fun/g2048.c" "fun/dice.c"
         "notes/notes_store.c" "notes/notes_text.c" "notes/lock_note.c" "notes/lock_extra.c" "notes/lock_avatar.c" "notes/lock_plate.c" "notes/lock_plate_store.c" "notes/lock_plate_draw.c" "apps/app_fun_notes.c"
-        "fun/streak.c" "fun/streak_data.c" "apps/app_fun_streak.c" "app/lunar_vi.c" "app/orange_key.c" "app/vi_prefs.c" "app/reader_rotate.c" "apps/app_vi_prefs.c" "app/system25.c" "app/system25_store.c" "apps/app_vi_system.c"
+        "fun/streak.c" "fun/streak_data.c" "apps/app_fun_streak.c" "app/lunar_vi.c" "app/orange_key.c" "app/vi_prefs.c" "app/reader_rotate.c" "apps/app_vi_prefs.c" "app/system25.c" "app/system25_store.c" "apps/app_vi_system.c" "app/keymap25.c" "app/keymap25_store.c" "apps/app_vi_keys.c"
         "apps/home_simple.c" "apps/home_shelf.c" "apps/home_desk.c" "apps/home_custom.c" "apps/home_custom_store.c" "apps/app_fun.c" "apps/app_fun_tools.c" "apps/app_fun_games.c" "apps/app_fun_games2.c"
         "weather/weather.c" "weather/weather_store.c" "weather/weather_job.c" "apps/weather_icons.c" "apps/app_fun_weather.c" "apps/library_tiles.c"
         "dict/dict.c" "apps/dict_ui.c" "apps/app_fun_dict.c"

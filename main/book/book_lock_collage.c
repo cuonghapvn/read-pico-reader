@@ -38,6 +38,9 @@
 #ifdef ESP_PLATFORM
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#ifdef KIIKO_VI_PROFILE
+#include "ui_locale_format.h"   /* wave 25b: snprintf/strlcpy translate the zh literals through the vi catalog */
+#endif
 #endif
 
 #define LOCK_BOOKS 15

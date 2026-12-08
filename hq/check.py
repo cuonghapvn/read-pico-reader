@@ -53,6 +53,8 @@ TESTS = [
     'tools/dict_host_test.py',
     'tools/web26_host_test.py',
     'tools/system25_host_test.py',
+    'tools/vi_hanzi_scan.py',
+    'tools/keymap25_host_test.py',
 ]
 
 

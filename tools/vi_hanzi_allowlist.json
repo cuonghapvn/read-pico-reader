@@ -1,0 +1,18 @@
+{
+ "files": [
+  {"path": "main/ui/ui_ime_phrases.h", "reason": "Chinese IME phrase data; the Chinese IME is empty under the vi profile"},
+  {"path": "main/book/book_chapter_label.h", "reason": "patterns that recognise Chinese chapter headings inside book text, never drawn"},
+  {"path": "main/book/book_epub.c", "reason": "matches Chinese section names in EPUB metadata, never drawn"},
+  {"path": "main/book/book_source.c", "reason": "Chinese front-matter keyword matching, never drawn"},
+  {"path": "main/book/book_title.c", "reason": "strips Chinese edition words from file names, never drawn"},
+  {"path": "main/book/book_txt.c", "reason": "Chinese numeral/heading parsing for TXT chapters, never drawn"},
+  {"path": "main/book/book_weread_cover.c", "reason": "Chinese title cleanup for cover lookup, never drawn"},
+  {"path": "main/font/ttf_font.c", "reason": "proper names of Chinese fonts used to match installed fonts"},
+  {"path": "main/font/online_font_names.h", "reason": "proper names of Chinese online fonts (cloud font list, not offered in vi)"},
+  {"path": "main/factory/pmu_selftest.c", "reason": "self-test probe names; the self-test page is not built into the S31 image"},
+  {"path": "main/factory/debug_panel.c", "reason": "factory debug panel, no vi UI path (never reached from menus)"},
+  {"path": "boards/metalio47/src/main/factory/vcom_setup.c", "reason": "factory VCOM calibration, no vi UI path; panel safety, do not touch"},
+  {"path": "components/read_pico_transfer/read_pico_transfer.c", "reason": "JSON error bodies of the HTTP API; the vi phone page (upload_vi.html) never prints them, it shows its own Vietnamese messages"}
+ ],
+ "strings": []
+}

@@ -3,6 +3,9 @@
  */
 #include "lock_pin_flow.h"
 #include <string.h>
+#ifdef KIIKO_VI_PROFILE
+#include "ui_locale_format.h"   /* wave 25b: snprintf/strlcpy translate the zh literals through the vi catalog */
+#endif
 void lock_pin_flow_end(lock_pin_flow_t *flow){lock_pin_wipe(flow,sizeof(*flow));}
 void lock_pin_flow_begin(lock_pin_flow_t *flow,bool disable){lock_pin_flow_end(flow);flow->disable=disable;flow->step=lock_pin_enabled()?PIN_FLOW_OLD:PIN_FLOW_NEW;}
 const char *lock_pin_flow_title(const lock_pin_flow_t *flow){

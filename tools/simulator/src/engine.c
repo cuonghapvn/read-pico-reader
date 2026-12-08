@@ -61,9 +61,13 @@ static void sim_board_init(void){}
 #endif
 // Quick menu signatures differ per board (ui_quick_menu.h); the host has no front light.
 #if KIIKO_BOARD_METALIO47
+#ifdef KIIKO_VI_PROFILE
+#define SIM_QUICK_IS_LOCK(a) ((a)==UI_QUICK_SLEEP)
+#else
 #define SIM_QUICK_IS_LOCK(a) 0
+#endif
 static void sim_quick_draw(void){ui_quick_menu_draw(framebuffer,sim_wifi_on(),app_settings_ble_turner(),false,0,0,false);}
-static void sim_quick_buttons(void){EpdRect dirty;for(unsigned b=0;b<4;b++)ui_quick_menu_draw_button(framebuffer,b,b==0?sim_wifi_on():b==1?app_settings_ble_turner():false,ui_quick_menu_pressed(&quick)==(int)b,&dirty);}
+static void sim_quick_buttons(void){EpdRect dirty;for(unsigned b=0;b<UI_QUICK_KEYS;b++)ui_quick_menu_draw_button(framebuffer,b,b==0?sim_wifi_on():b==1?app_settings_ble_turner():false,ui_quick_menu_pressed(&quick)==(int)b,&dirty);}
 #else
 #define SIM_QUICK_IS_LOCK(a) ((a)==UI_QUICK_LOCK)
 static void sim_quick_draw(void){ui_quick_menu_draw(framebuffer,sim_wifi_on(),app_settings_ble_turner(),false);}
@@ -109,8 +113,8 @@ void sim_command(const char *command){char line[2048];snprintf(line,sizeof(line)
  else if(sscanf(line,"tap %d %d",&x,&y)==2){feed(x,y,true);vTaskDelay(35);feed(x,y,false);}
 #ifdef KIIKO_VI_PROFILE
  else if(!strncmp(line,"app ",4)){   // wave 25: `app power|battery|reclog` opens a settings sub-app directly
-  extern const app_desc_t app_vi_power,app_vi_battery,app_vi_reclog;
-  if(!locked){if(!strncmp(line+4,"power",5))change(&app_vi_power,true);else if(!strncmp(line+4,"battery",7))change(&app_vi_battery,true);else if(!strncmp(line+4,"reclog",6))change(&app_vi_reclog,true);}}
+  extern const app_desc_t app_vi_power,app_vi_battery,app_vi_reclog,app_vi_keys;
+  if(!locked){if(!strncmp(line+4,"power",5))change(&app_vi_power,true);else if(!strncmp(line+4,"battery",7))change(&app_vi_battery,true);else if(!strncmp(line+4,"reclog",6))change(&app_vi_reclog,true);else if(!strncmp(line+4,"keys",4))change(&app_vi_keys,true);}}
  else if(!strncmp(line,"key orange ",11)){if(!locked)sim_orange(!strncmp(line+11,"long",4)?ORANGE_EV_LONG:ORANGE_EV_SHORT);}
 #endif
  else if(sscanf(line,"key %d",&n)==1){if(locked)wake();else if(current->on_key)settle(current->on_key(&ctx,n));}

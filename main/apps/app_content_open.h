@@ -33,6 +33,10 @@ void app_book_return_from_cover_wifi(bool connected);
 void app_device_settings_request_shelf_style(void);
 void app_book_return_from_shelf_style(void);
 bool app_book_reader_body_visible(void);
+#ifdef KIIKO_VI_PROFILE
+/* wave 25b: quick-menu "Xoay": next orientation of the open book (wave 21), saved per book; false when no page is shown. */
+bool app_book_rotate_next(void);
+#endif
 bool app_book_reading_active(void);
 void app_book_ticket_sample(int64_t now_ms, bool exposed);
 /// 系统覆盖层延后计时，不关闭用户自动翻页开关。/ Defer timed turns during overlays without disabling the user switch.

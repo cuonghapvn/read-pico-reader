@@ -32,6 +32,9 @@
 #include "ui_kit.h"
 #include "ui_nav.h"
 #include "ui_wifi_qr.h"
+#ifdef KIIKO_VI_PROFILE
+#include "ui_locale_format.h"   /* wave 25b: snprintf/strlcpy translate the zh literals through the vi catalog */
+#endif
 
 #define CLOUD_ROWS 5
 #define CLOUD_ROW_TOP 220

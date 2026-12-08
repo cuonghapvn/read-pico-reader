@@ -9431,6 +9431,12 @@ static enum EpdRotation rot_epd(int o) {
 }
 static bool rot_inverted(void) { return s_rot_sys == EPD_ROT_INVERTED_PORTRAIT; }
 static bool rot_supported(void) { return s_rot_sys == EPD_ROT_PORTRAIT || s_rot_sys == EPD_ROT_INVERTED_PORTRAIT; }
+bool app_book_rotate_next(void) {   /* wave 25b: same step as the toolbar button */
+    if (!app_book_reader_body_visible() || !rot_supported()) return false;
+    s_rot_pref = rr_next_orient(s_rot_pref);
+    (void)vi_book_rot_set(s_path, s_rot_pref);
+    return true;
+}
 static int rot_want(void) {
     if (!rot_supported() || s_view != READING || !s_text || s_reader_panel != READER_PANEL_NONE || s_toolbar ||
         s_clear_confirm || s_footnote_note >= 0) return RR_PORTRAIT;

@@ -11,8 +11,20 @@
 
 #define UI_QUICK_EDGE_PX 32
 #define UI_QUICK_SWIPE_PX 72
+/* wave 25b (vi profile, S31): six round keys (adds "Ngủ ngay" and "Xoay") in a taller glass panel; slider hit ids follow the keys. */
+#if defined(KIIKO_VI_PROFILE) && KIIKO_BOARD_METALIO47
+#define UI_QUICK_KEYS 6
+#else
+#define UI_QUICK_KEYS 4
+#endif
 #if KIIKO_BOARD_METALIO47
+#ifdef KIIKO_VI_PROFILE
+#define UI_QUICK_HEIGHT 516
+#define UI_QUICK_PANEL_H 412
+#else
 #define UI_QUICK_HEIGHT 384
+#define UI_QUICK_PANEL_H 280
+#endif
 #define UI_QUICK_CENTER_X(i) (100 + ((i) % 2) * 144)
 #define UI_QUICK_CENTER_Y(i) (152 + ((i) / 2) * 132)
 #define UI_QUICK_RADIUS 48
@@ -36,6 +48,7 @@ typedef enum {
 #if KIIKO_BOARD_METALIO47
     UI_QUICK_WIFI, UI_QUICK_BLUETOOTH, UI_QUICK_FULL, UI_QUICK_FRONTLIGHT,
     UI_QUICK_BRIGHTNESS, UI_QUICK_WARMTH, UI_QUICK_LIGHT_COMMIT,
+    UI_QUICK_SLEEP, UI_QUICK_ROTATE,   /* wave 25b, vi profile only */
 #else
     UI_QUICK_WIFI, UI_QUICK_BLUETOOTH, UI_QUICK_FULL, UI_QUICK_LOCK,
 #endif
@@ -74,6 +87,8 @@ void ui_quick_menu_draw(uint8_t *fb, bool wifi, bool bluetooth,bool soften_text)
 /// 当前按住的圆键，取消/滑出/释放时为-1。/ The held key, or -1 after cancellation, movement or release.
 #endif
 int ui_quick_menu_pressed(const ui_quick_menu_t *menu);
+/// wave 25b: the "Xoay" key is drawn grey when no book page is open (set before ui_quick_menu_draw).
+void ui_quick_menu_set_rotate_ok(bool ok);
 /// 精确还原顶部底图；缓存不可用时返回false，调用方重绘当前页。/ Restore the exact top underlay; false asks the caller to repaint the current page.
 bool ui_quick_menu_restore(uint8_t *fb);
 #if KIIKO_BOARD_METALIO47

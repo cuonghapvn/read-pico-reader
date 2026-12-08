@@ -54,6 +54,9 @@
 #include "book_store.h"
 #include "book_source_internal.h"
 #include "settings.h"
+#ifdef KIIKO_VI_PROFILE
+#include "ui_locale_format.h"   /* wave 25b: snprintf/strlcpy translate the zh literals through the vi catalog */
+#endif
 
 #define XTEINK_BASE_URL "https://api-prod.xteink.cn"
 #define XTEINK_APP_ID "cl-20260508"
