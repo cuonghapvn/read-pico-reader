@@ -8,7 +8,7 @@ main = (ROOT / 'main/CMakeLists.txt').read_text()
 s31 = main
 assert 'EMBED_FILES ${kiiko_embed_files}' in s31
 assert re.search(r'else\(\)\s*set\(kiiko_embed_files "assets/builtin.ttf" "assets/ui-hanzi.bin" "assets/display-test.png"\)', s31)
-assert 'set(kiiko_embed_files "assets/vi/builtin.ttf")' in s31  # vi: Noto Sans Latin+Vietnamese subset only
+assert 'set(kiiko_embed_files "assets/vi/builtin.ttf" "assets/vi/ui.ttf")' in s31  # vi: Noto Sans reading subset + Be Vietnam Pro UI subset (wave 18)
 assert 'option(METALIO_VI_PROFILE' in (ROOT / 'CMakeLists.txt').read_text() and 'METALIO_VI_PROFILE "' in (ROOT / 'CMakeLists.txt').read_text()
 build = (ROOT / 'tools/build_firmware.py').read_text()
 assert "'--vi-profile', action='store_true'" in build  # store_true: default OFF

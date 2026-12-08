@@ -70,10 +70,10 @@ for name in host:
 assets=[('builtin_ttf','builtin.ttf'),('ui_hanzi_bin','ui-hanzi.bin'),('lock_4bpp_bin','lock_4bpp.bin'),('loading_4bpp_bin','loading_4bpp.bin'),('reading_md','reading.md'),('display_test_png','display-test.png')]
 def asset_path(file):
  # vi profile embeds only the Noto Sans subset (main/CMakeLists.txt); the symbol names stay builtin_ttf.
- if vi and file=='builtin.ttf':return f/'main/assets/vi/builtin.ttf'
+ if vi and file in ('builtin.ttf','ui.ttf'):return f/'main/assets/vi'/file
  override=f/'boards'/board/'src/main/assets'/file
  return override if override.exists() else f/'main/assets'/file
-if vi:assets=[a for a in assets if a[1] not in ('ui-hanzi.bin','display-test.png')]
+if vi:assets=[a for a in assets if a[1] not in ('ui-hanzi.bin','display-test.png')]+[('ui_ttf','ui.ttf')]  # wave 18: Be Vietnam Pro UI font
 asm=['.section __DATA,__const']
 for label,file in assets:
  asm += [f'.globl _binary_{label}_start',f'.globl _binary_{label}_end',f'_binary_{label}_start:',f'.incbin "{asset_path(file)}"',f'_binary_{label}_end:']

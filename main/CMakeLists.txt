@@ -160,7 +160,9 @@ endif()
 # vi profile embeds a Noto Sans Latin+Vietnamese subset; the file keeps the basename builtin.ttf so the
 # `_binary_builtin_ttf_*` symbols used by the font code are unchanged.
 if(METALIO_VI_PROFILE)
-    set(kiiko_embed_files "assets/vi/builtin.ttf")
+    # wave 18: assets/vi/ui.ttf = Be Vietnam Pro UI font (symbol _binary_ui_ttf_*, used only by font/ui_font.c);
+    # builtin.ttf (Noto Sans) stays the reading font.
+    set(kiiko_embed_files "assets/vi/builtin.ttf" "assets/vi/ui.ttf")
     # Wave 4 OPDS library + its page app_opds.c (vi profile only; the default build stays byte-identical). Size-optimized, off the reader path.
     set(kiiko_opds_sources "opds/opds_parse.c" "opds/opds_store.c" "opds/opds_client.c" "opds/opds_http_esp.c" "opds/opds_ui.c" "apps/app_opds.c")
     list(APPEND kiiko_selected_sources ${kiiko_opds_sources})

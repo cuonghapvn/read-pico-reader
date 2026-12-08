@@ -74,7 +74,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 
 | Chức năng TSM | Mình |
 |---|---|
-| Font giao diện Be Vietnam Pro; font ghi chú Bokerlam | ~ (Noto Sans) |
+| Font giao diện Be Vietnam Pro; font ghi chú Bokerlam | ~ giao diện Be Vietnam Pro ✓ (đợt 18); Bokerlam ✗ (giấy phép chưa rõ), Ghi chú dùng Noto Sans |
 | Chữ to ở Việc cần làm, Ghi chú, nhập sách, Cài đặt, Thẻ ID | ~ (đợt 13: công tắc "Chữ to" ở Giao diện & bàn phím; Ghi chú, Việc cần làm, Cài đặt chính, Thẻ ID, danh sách OPDS; chưa có: nhập sách, các trang Cài đặt con) |
 | Chế độ tối không lưu bóng khi đổi tab | ~ (upstream có kệ tối) |
 | Lịch âm trên thanh trạng thái (bật/tắt) | ✓ (wave 9) |

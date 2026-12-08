@@ -37,7 +37,14 @@ typedef struct {
     bool used;
 } ui_glyph_t;
 
+#ifdef KIIKO_VI_PROFILE
+/* wave 18: UI text uses Be Vietnam Pro (OFL); the reading font (ttf_font.c) keeps builtin.ttf = Noto Sans. */
+extern const uint8_t ui_ttf_start[] asm("_binary_ui_ttf_start");
+#define UI_FONT_DATA ui_ttf_start
+#else
 extern const uint8_t builtin_ttf_start[] asm("_binary_builtin_ttf_start");
+#define UI_FONT_DATA builtin_ttf_start
+#endif
 static stbtt_fontinfo s_font;
 static bool s_ready, s_attempted;
 // 字形缓存放 PSRAM。每次取字形都会读一遍，但渲染本来就逐行读 PSRAM 里的
@@ -59,8 +66,8 @@ static uint8_t s_cover[256];
 static bool ready(void) {
     if (s_attempted) return s_ready;
     s_attempted = true;
-    int offset = stbtt_GetFontOffsetForIndex(builtin_ttf_start, 0);
-    s_ready = offset >= 0 && stbtt_InitFont(&s_font, builtin_ttf_start, offset);
+    int offset = stbtt_GetFontOffsetForIndex(UI_FONT_DATA, 0);
+    s_ready = offset >= 0 && stbtt_InitFont(&s_font, UI_FONT_DATA, offset);
     for (int i = 0; i < 256; ++i)
         s_cover[i] = (uint8_t)lroundf(255.f * powf((float)i / 255.f, 0.4f));
     return s_ready;
