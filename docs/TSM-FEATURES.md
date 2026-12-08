@@ -9,14 +9,14 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 
 | Chức năng TSM | Mình |
 |---|---|
-| Trang viền như mép sách giấy, góc gấp bên phải; tên chương + % ở đáy | ~ (có tên chương/%, chưa có viền giấy) |
+| Trang viền như mép sách giấy, góc gấp bên phải; tên chương + % ở đáy | ✓ (đợt 9b, công tắc, mặc định tắt) |
 | Cỡ chữ 20–120 px, giãn dòng 100–300% | ✓ |
 | Font riêng chép vào thẻ TF | ✓ |
 | Sách vài nghìn chương vẫn mở được | ✓ (upstream) |
 | Lật trang không chớp đen; mở menu không xô dòng | ✓ (upstream) |
 | Bôi đen để lưu trích dẫn (kèm tên sách, tác giả) | ~ (7a: chọn theo câu ở nút Trích, chưa bôi theo chữ; upstream không có chọn chữ) |
 | Thanh công cụ gọn: Mục lục, Dấu trang, Cài đặt đọc, Đọc, Thêm | ~ (có Mục lục, Dấu trang, Thống kê, Cài đặt đọc, Cài đặt chữ; chưa có Đọc to) |
-| Menu Thêm: Thống kê đọc, Đồng bộ tiến độ | ~ (có thống kê, chưa có đồng bộ) |
+| Menu Thêm: Thống kê đọc, Đồng bộ tiến độ | ✓ (đợt 6b) |
 | Đỡ tốn pin khi đọc | ✓ (upstream) |
 | Lề, giãn đoạn, thụt đầu dòng, căn lề, chế độ làm mới, vùng chạm lật trang | ✓ (upstream, TSM không ghi riêng) |
 
@@ -67,8 +67,8 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 
 | Chức năng TSM | Mình |
 |---|---|
-| KOSync cho EPUB: Cài đặt → Kết nối; trong sách Thêm → Đồng bộ; tự đồng bộ khi mở/đóng | ✗ |
-| Đồng bộ thông minh (kéo/đẩy/báo xung đột), khớp sách theo nội dung hoặc tên tệp | ✗ |
+| KOSync cho EPUB: Cài đặt → Kết nối; trong sách Thêm → Đồng bộ; tự đồng bộ khi mở/đóng | ✓ (đợt 6a–6c) |
+| Đồng bộ thông minh (kéo/đẩy/báo xung đột), khớp sách theo nội dung hoặc tên tệp | ✓ (6b: kéo/đẩy, hỏi khi máy khác đọc xa hơn; khớp theo partial-MD5 hoặc tên tệp) |
 
 ## 8. Font, hiển thị
 
@@ -102,7 +102,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 |---|---|
 | Thẻ ID (xoay ngang, mặt sau QR danh thiếp) | ✓ (11: kiểu khóa "Thẻ ID", mặt sau QR vCard, dọc/ngang) |
 | Bảng tên / biển Đang họp, Đi vắng, Không làm phiền; ngang/dọc; 4 khung | ✓ (11) |
-| Ghi chú ghim (4 khung) | ~ |
+| Ghi chú ghim (4 khung) | ✓ (7b, một khung) |
 | Cuống vé đọc | ✓ (upstream) |
 | Ghép bìa kệ sách 3 bố cục | ✓ (upstream) |
 | Bìa sách toàn màn / PNG trong suốt | ✓ (upstream) |
@@ -117,7 +117,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 | Pomodoro 25/5, 50/10, tự đặt; đếm phiên trong ngày; hẹn giờ đếm ngược có chuông; nút +/− | ✓ (5b-2: 25/5, 50/10, tự đặt, số phút to, đếm phiên hôm nay; "chuông" = rung ngắn vì S31 không có loa) |
 | Thói quen: tích ngày, chuỗi, xem tháng | ✓ (5b-2: xem tháng trong 64 ngày lưu, sửa 7 ngày gần nhất) |
 | Thẻ ID: ảnh đại diện, mã vạch | ~ |
-| Ghi chú: Telex, trích dẫn từ sách, ghim lên màn khoá | ~ (7a: Telex + trích dẫn xong; ghim màn khoá = 7b) |
+| Ghi chú: Telex, trích dẫn từ sách, ghim lên màn khoá | ✓ (7a–7b) |
 | Việc cần làm: chạm một lần để xong | ✓ |
 | Kho ứng dụng và trò chơi: Tải thêm / Gỡ (giữ dữ liệu) | ✗ |
 | Màn Giới thiệu | ~ |
@@ -143,8 +143,8 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 | Cài đặt dạng tab (nhanh, bàn phím, trang đọc) | ~ (upstream) |
 | Sao lưu cài đặt ra thẻ | ✓ (upstream) |
 | Ghi log khởi động lại bất thường `.metalio_s31/recovery.log` | ~ (upstream có ghi crash RTC) |
-| Cập nhật qua Wi‑Fi từ trang bản Việt; thử lại 8 lần; tự dọn RAM | ~ (10a: kênh riêng ký số, thử lại 8 lần; chờ triển khai 10b) |
+| Cập nhật qua Wi‑Fi từ trang bản Việt; thử lại 8 lần; tự dọn RAM | ✓ (10a–10b: kênh riêng ota-eink.cuongn.com, ký số, thử lại 8 lần; chưa kiểm trên máy) |
 | Cập nhật qua thẻ TF `Metalio-S31-update.bin` | ✓ (upstream) |
-| Nạp qua web (esptool-js): Cập nhật ứng dụng / Cài mới toàn phần | ✗ (mình nạp bằng esptool trên Mac) |
+| Nạp qua web (esptool-js): Cập nhật ứng dụng / Cài mới toàn phần | ✓ (đợt 15: https://eink.cuongn.com; chưa nạp thử với máy) |
 | Khôi phục cổng USB trong Cài đặt | ✓ (upstream) |
 | Sửa % pin kẹt rồi nhảy | ? (cần kiểm) |
