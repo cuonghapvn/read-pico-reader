@@ -36,6 +36,9 @@ int main(void) {
     layout(640, 5, 120, 104, 1);   /* OPDS catalogs */
     layout(646, 6, 106, 96, 1);    /* OPDS feed */
     layout(5 * 145, 5, 116, 100, 0);  /* vi prefs cards: all five must still be there */
+    layout(4 * 145, 4, 116, 100, 0);  /* OPDS add/edit form (wave 17): four fields still all there, pitch 145 */
+    assert(big_rows(true, 4 * 145, 4, 116, 100).h == 129);
+    assert(big_rows(true, 2 * 145, 2, 116, 100).rows == 2);  /* login form: two fields */
     big_rows_t tiny = big_rows(true, 10, 6, 96, 88);       /* absurdly small area: still one row */
     assert(tiny.rows == 1);
     big_rows_t prefs = big_rows(true, 5 * 145, 5, 116, 100);

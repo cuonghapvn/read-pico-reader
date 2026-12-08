@@ -75,7 +75,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 | Chức năng TSM | Mình |
 |---|---|
 | Font giao diện Be Vietnam Pro; font ghi chú Bokerlam | ~ giao diện Be Vietnam Pro ✓ (đợt 18); Bokerlam ✗ (giấy phép chưa rõ), Ghi chú dùng Noto Sans |
-| Chữ to ở Việc cần làm, Ghi chú, nhập sách, Cài đặt, Thẻ ID | ~ (đợt 13: công tắc "Chữ to" ở Giao diện & bàn phím; Ghi chú, Việc cần làm, Cài đặt chính, Thẻ ID, danh sách OPDS; chưa có: nhập sách, các trang Cài đặt con) |
+| Chữ to ở Việc cần làm, Ghi chú, nhập sách, Cài đặt, Thẻ ID | ~ (đợt 13 + 17: Ghi chú, Việc cần làm, Cài đặt chính và các trang Cài đặt con (chữ to trong cùng bố cục), Thẻ ID, OPDS danh sách/chi tiết/biểu mẫu; chưa có: danh sách chọn sách để nhập, trang Bluetooth) |
 | Chế độ tối không lưu bóng khi đổi tab | ~ (upstream có kệ tối) |
 | Lịch âm trên thanh trạng thái (bật/tắt) | ✓ (wave 9) |
 | Ẩn/hiện % pin | ✓ (wave 9) |
@@ -163,7 +163,7 @@ Mục mới so với 1.0.18 mà mình chưa có hoặc mới có một phần. "
 | Trang chủ Giá sách (kệ gỗ, gáy sách cao thấp, chậu cây, mèo đen) và Bàn đọc | ✓ (đợt 16, vi profile; chưa thử trên máy) | 16 |
 | Thư viện dạng ô: Đang đọc, số sách, thời gian đọc tuần, bộ sưu tập, thư mục | ✗ | 23 |
 | Font Be Vietnam Pro (giao diện) + Bokerlam (tên sách, tiêu đề lớn, Ghi chú, Việc cần làm) | ✗ | 18 |
-| Chữ to ở nhập sách, Cài đặt con, OPDS chi tiết | ~ (13) | 17 |
+| Chữ to ở nhập sách, Cài đặt con, OPDS chi tiết | ~ (17: Cài đặt con + OPDS chi tiết xong; còn nhập sách, Bluetooth) | – |
 | Đồng hồ có thời tiết; app Thời tiết theo giờ + 7 ngày, độ ẩm, gió, UV (Open-Meteo) | ✓ (wave 19) | 19 |
 | Ghi chú ghim 4 khung trang trí (vé xé, kẹp giấy, sổ lò xo, giấy nhớ), chạm để đổi khung | ~ (1 khung) | 24 |
 | Thẻ ID: ảnh đại diện, mã vạch | ~ (chưa ảnh, chưa mã vạch) | 24 |

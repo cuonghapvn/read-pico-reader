@@ -43,6 +43,9 @@ static big_rows_t feed_layout(void) { return big_rows(ui_big_text_active(), 646,
 #define LIST_ROWS (list_layout().rows)
 #define FEED_ROWS (feed_layout().rows)
 static EpdRect list_row(int i) { big_rows_t l = list_layout(); return (EpdRect){36, 212 + i * l.pitch, 612, l.h}; }
+/* wave 17: the add/edit form (4 fields at most) and the book detail page use the same switch. */
+static big_rows_t form_layout(void) { return big_rows(ui_big_text_active(), 4 * 145, 4, 116, 100); }
+static EpdRect form_field_rect(int i) { big_rows_t l = form_layout(); return (EpdRect){36, 212 + i * l.pitch, 612, l.h}; }
 static EpdRect feed_row(int i) { big_rows_t l = feed_layout(); return (EpdRect){36, 206 + i * l.pitch, 612, l.h}; }
 #define PAGER_TOP 852
 #define FIELD_RECT ((EpdRect){36, 242, 612, 82})
@@ -89,6 +92,7 @@ static void fit_utf8(char *out, size_t cap, const char *in, size_t max_bytes) {
 static void wrap_text(uint8_t *fb, EpdRect box, int px, const char *text, int max_lines) {
     char line[200];
     const char *p = text ? text : "";
+    if (ui_big_text_active()) px = big_text_px(px);   /* wave 17: callers give fewer lines in big mode */
     int y = box.y, line_h = px * 3 / 2;
     for (int n = 0; n < max_lines && *p; ++n, y += line_h) {
         while (*p == ' ') ++p;
@@ -216,20 +220,22 @@ static void render_form(uint8_t *fb) {
         ui_text_box(fb, (EpdRect){36, 166, 612, 34}, 20, t, EPD_DRAW_ALIGN_LEFT, false);
     }
     for (int i = 0; i < n; ++i) {
-        EpdRect r = {36, 212 + i * 116, 612, 100};
+        EpdRect r = form_field_rect(i);
+        const bool big = ui_big_text_active();
         card(fb, r);
-        ui_text_box(fb, (EpdRect){r.x + 24, r.y + 8, 400, 32}, 19, field_label(fields[i]), EPD_DRAW_ALIGN_LEFT, false);
+        ui_text_box(fb, (EpdRect){r.x + 24, r.y + 8, 400, big_len(big, 32)}, 19, field_label(fields[i]), EPD_DRAW_ALIGN_LEFT, false);
         const char *value = form_field(fields[i]);
         char shown[96];
         if (fields[i] == F_PASS && value[0]) { size_t k = strlen(value); if (k > 16) k = 16; memset(shown, '*', k); shown[k] = 0; }
         else fit_utf8(shown, sizeof(shown), value[0] ? value : !s_form_login && (fields[i] == F_USER || fields[i] == F_PASS) ? "(không bắt buộc)" : "(chưa nhập)", 56);
-        ui_text_box(fb, (EpdRect){r.x + 24, r.y + 44, 540, 44}, 24, shown, EPD_DRAW_ALIGN_LEFT, false);
-        ui_draw_icon(fb, r.x + r.width - 30, r.y + 50, 22, UI_ICON_CHEVRON_RIGHT, 0x30);
+        ui_text_box(fb, (EpdRect){r.x + 24, r.y + big_len(big, 44), 540, big_len(big, 44)}, 24, shown, EPD_DRAW_ALIGN_LEFT, false);
+        ui_draw_icon(fb, r.x + r.width - 30, r.y + r.height / 2, 22, UI_ICON_CHEVRON_RIGHT, 0x30);
     }
-    int y = 212 + n * 116 + 8;
+    const bool bigf = ui_big_text_active();
+    int y = form_field_rect(n - 1).y + form_field_rect(n - 1).height + 24;
     wrap_text(fb, (EpdRect){36, y, 612, 120}, 20,
               s_form_msg[0] ? s_form_msg : "Tài khoản chỉ dùng cho địa chỉ https://, lưu trong máy và không gửi đi nơi khác.", 3);
-    if (!s_form_login && s_form_index < 0) ui_text_box(fb, (EpdRect){36, y + 96, 612, 32}, 18, "Ví dụ Calibre: https://<máy>:8080/opds", EPD_DRAW_ALIGN_LEFT, false);
+    if (!s_form_login && s_form_index < 0) ui_text_box(fb, (EpdRect){36, y + (bigf ? 122 : 96), 612, bigf ? 40 : 32}, 18, "Ví dụ Calibre: https://<máy>:8080/opds", EPD_DRAW_ALIGN_LEFT, false);
     if (s_form_index >= 0 && !s_form_login) {
         ui_draw_button(fb, (EpdRect){36, 976, 188, 84}, "Lưu", false);
         ui_draw_button(fb, (EpdRect){248, 976, 188, 84}, s_delete_confirm ? "Xóa thật?" : "Xóa", s_delete_confirm);
@@ -272,7 +278,9 @@ static void draw_progress(uint8_t *fb) {
     opds_format_size(st.total, all, sizeof(all));
     if (st.total) snprintf(line, sizeof(line), "%u%% · %s / %s", percent, st.received ? got : "0 KB", all);
     else snprintf(line, sizeof(line), "Đã tải %s", st.received ? got : "0 KB");
+    const bool keep = ui_big_text_suspend();   /* wave 17: this line is also repainted from the tick, outside the big scope */
     ui_text_box(fb, (EpdRect){36, 906, 612, 40}, 21, line, EPD_DRAW_ALIGN_CENTER, false);
+    ui_big_text_end(keep);
     s_painted_percent = st.total ? percent : st.received / 65536u;
 }
 
@@ -313,18 +321,19 @@ static void render_feed(uint8_t *fb) {
 
 static void render_detail(uint8_t *fb) {
     header(fb, "Chi tiết sách", NULL);
-    wrap_text(fb, (EpdRect){36, 180, 612, 140}, 30, s_detail.title[0] ? s_detail.title : "(không tên)", 3);
+    const bool big = ui_big_text_active();   /* wave 17: 2 title lines + 9 summary lines + 2 message lines fit the same page */
+    wrap_text(fb, (EpdRect){36, 180, 612, 140}, 30, s_detail.title[0] ? s_detail.title : "(không tên)", big ? 2 : 3);
     char meta[160]; entry_meta(&s_detail, meta, sizeof(meta));
-    ui_text_box(fb, (EpdRect){36, 322, 612, 38}, 22, meta, EPD_DRAW_ALIGN_LEFT, false);
+    ui_text_box(fb, (EpdRect){36, big ? 304 : 322, 612, big ? 50 : 38}, 22, meta, EPD_DRAW_ALIGN_LEFT, false);
     ui_draw_separator(fb, 372, 36, 612, 0x90);
-    wrap_text(fb, (EpdRect){36, 388, 612, 420}, 22, s_detail.summary[0] ? s_detail.summary : "Không có tóm tắt.", 12);
-    if (s_msg[0] && s_dl != D_RUN) wrap_text(fb, (EpdRect){36, 862, 612, 100}, 21, s_msg, 3);
+    wrap_text(fb, (EpdRect){36, 388, 612, 420}, 22, s_detail.summary[0] ? s_detail.summary : "Không có tóm tắt.", big ? 9 : 12);
+    if (s_msg[0] && s_dl != D_RUN) wrap_text(fb, (EpdRect){36, 862, 612, 100}, 21, s_msg, big ? 2 : 3);
     if (s_dl == D_RUN) { draw_progress(fb); ui_draw_button(fb, BTN_CENTER, "Hủy", false); }
     else if (s_dl == D_DONE) { ui_draw_button(fb, BTN_LEFT, "Đọc ngay", false); ui_draw_button(fb, BTN_RIGHT, "Quay lại", false); }
     else ui_draw_button(fb, BTN_CENTER, s_dl == D_FAIL ? "Thử lại" : "Tải về", false);
 }
 
-static bool big_scope(void) { return s_view == V_LIST || s_view == V_FEED; }
+static bool big_scope(void) { return s_view == V_LIST || s_view == V_FEED || s_view == V_FORM || s_view == V_DETAIL; }
 static void render(app_ctx_t *ctx, uint8_t *fb) {
     (void)ctx;
     const bool prev = big_scope() ? ui_big_text_begin() : ui_big_text_suspend();
@@ -473,7 +482,7 @@ static app_redraw_t action_at(app_ctx_t *ctx, int x, int y) {
     }
     if (s_view == V_FORM) {
         int n = s_form_login ? 2 : 4;
-        for (int i = 0; i < n; ++i) if (ui_rect_hit((EpdRect){36, 212 + i * 116, 612, 100}, x, y)) {
+        for (int i = 0; i < n; ++i) if (ui_rect_hit(form_field_rect(i), x, y)) {
             open_editor(s_form_login ? (field_t)(F_USER + i) : (field_t)i); return APP_REDRAW_PAGE;
         }
         if (s_form_index >= 0 && !s_form_login) {
