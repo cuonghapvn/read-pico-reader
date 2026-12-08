@@ -19,7 +19,7 @@ static void load(void) {
     nvs_handle_t h;
     uint8_t raw = 0;
     if (nvs_open(KIIKO_BOARD_SETTINGS_NAMESPACE, NVS_READONLY, &h) == ESP_OK) {
-        if (nvs_get_u8(h, KEY, &raw) == ESP_OK && (raw & VALID)) s_mask = raw & 0x0f;
+        if (nvs_get_u8(h, KEY, &raw) == ESP_OK && (raw & VALID)) s_mask = raw & 0x1f;
         nvs_close(h);
     }
     s_loaded = true;

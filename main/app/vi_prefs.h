@@ -6,7 +6,7 @@
 #pragma once
 #include <stdbool.h>
 
-typedef enum { VI_PREF_LUNAR, VI_PREF_BATTERY_PCT, VI_PREF_AUTOCAP, VI_PREF_PAGE_FRAME } vi_pref_t;
+typedef enum { VI_PREF_LUNAR, VI_PREF_BATTERY_PCT, VI_PREF_AUTOCAP, VI_PREF_PAGE_FRAME, VI_PREF_BIG_TEXT /* wave 13, default off */ } vi_pref_t;
 
 bool vi_pref_get(vi_pref_t pref);
 /* Returns false when the value could not be stored (the cached value is then left unchanged). */

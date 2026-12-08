@@ -29,6 +29,10 @@
 #include "ui_image_dither.h"
 #include "ui_glass.h"
 #include "settings.h"
+#ifdef KIIKO_VI_PROFILE
+#include "big_text.h"
+#include "vi_prefs.h"
+#endif
 
 #define UI_SEL_INSET 4
 #define UI_SEL_RING 3
@@ -42,12 +46,27 @@ bool ui_status_visible(const uint8_t *fb) { return fb && s_status_framebuffer==f
 void ui_text_set_system_scale(bool enabled) { s_system_text_scale = enabled; }
 void ui_text_set_system_font(bool enabled) { s_system_ttf = enabled; }
 
+#ifdef KIIKO_VI_PROFILE
+/* wave 13: "Chữ to". `s_big` is set only between ui_big_text_begin()/end() of the listed screens (never by default);
+ * ui_big_text_suspend() lets the status bar / tab bar parts of those pages keep their normal size. */
+static bool s_big;
+bool ui_big_text_begin(void) { bool prev = s_big; s_big = vi_pref_get(VI_PREF_BIG_TEXT); return prev; }
+void ui_big_text_end(bool prev) { s_big = prev; }
+bool ui_big_text_suspend(void) { bool prev = s_big; s_big = false; return prev; }
+bool ui_big_text_active(void) { return s_big; }
+bool ui_big_text_pref(void) { return vi_pref_get(VI_PREF_BIG_TEXT); }
+#endif
+
 int ui_text_effective_px(int px) {
     px += 2;
     // 系统界面与阅读工具跟随系统字号；正文关闭此开关，保持书内字号。
     // System screens and reader controls follow UI size; body drawing disables this switch.
-    return s_system_text_scale && px < 46 ?
+    int out = s_system_text_scale && px < 46 ?
         (px * app_settings_system_font_size() + 50) / 100 : px;
+#ifdef KIIKO_VI_PROFILE
+    if (s_big && px < 46) out = big_text_px(out);
+#endif
+    return out;
 }
 
 uint8_t ui_contrast_gray(uint8_t gray) {
@@ -1133,10 +1152,16 @@ void ui_draw_button(
     uint8_t* framebuffer, EpdRect rect, const char* label, bool on
 ) {
     ui_draw_choice_round_rect(framebuffer, rect, UI_BTN_RADIUS, on);
+#ifdef KIIKO_VI_PROFILE
+    const bool big = ui_big_text_suspend();   /* wave 13: buttons keep their size (fixed-width labels would spill) */
+#endif
     ui_text_vc(
         framebuffer, rect.x + rect.width / 2, rect.y + rect.height / 2,
         UI_PX_BTN, label, EPD_DRAW_ALIGN_CENTER, false
     );
+#ifdef KIIKO_VI_PROFILE
+    ui_big_text_end(big);
+#endif
 }
 
 void ui_draw_chip(

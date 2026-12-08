@@ -111,6 +111,22 @@ void ui_draw_liquid_shelf_rail(uint8_t *framebuffer, EpdRect rect);
 void ui_text_set_system_scale(bool enabled);
 void ui_text_set_system_font(bool enabled);
 int ui_text_effective_px(int px);
+#ifdef KIIKO_VI_PROFILE
+/// Wave 13 "Chữ to": text on the screens between begin()/end() is ~1.25x when the switch is on. begin() returns the previous
+/// state for end(); suspend() (same pairing with end()) keeps the nav/status parts of such a page at normal size.
+bool ui_big_text_begin(void);
+void ui_big_text_end(bool prev);
+bool ui_big_text_suspend(void);
+bool ui_big_text_active(void);
+/// The saved switch itself (for layout code that runs outside render, e.g. hit tests of a page that is not wrapped).
+bool ui_big_text_pref(void);
+#else
+#define ui_big_text_begin() false
+#define ui_big_text_end(prev) ((void)(prev))
+#define ui_big_text_suspend() false
+#define ui_big_text_active() false
+#define ui_big_text_pref() false
+#endif
 /// 按系统字号绘制单行文字，按字形真实边界适配控件；不打开第二份字体。
 /// Scale one line to the UI preference, fitting native glyphs within a control without loading another face.
 void ui_text_box(uint8_t *fb, EpdRect box, int px, const char *text,

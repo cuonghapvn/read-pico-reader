@@ -222,7 +222,9 @@ void ui_nav_draw(uint8_t *fb, int active) {
         int center = (i * 2 + 1) * UI_LOCK_WIDTH / 8;
         if (i == active) ui_fill_rect_fast((EpdRect){center - 28, UI_NAV_TOP + 1, 56, 5}, UI_GRAY_BLACK, fb);
         icon(fb, i, center, UI_NAV_TOP + 27);
+        const bool big = ui_big_text_suspend();   /* wave 13: the tab bar keeps its size */
         ui_text(fb, center, UI_NAV_TOP + 74, 17, labels[i], EPD_DRAW_ALIGN_CENTER, false);
+        ui_big_text_end(big);
     }
 }
 

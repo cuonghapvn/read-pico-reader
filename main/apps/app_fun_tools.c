@@ -19,6 +19,7 @@
 #include "metalio_hw.h"
 #include "pomodoro.h"
 #include "todo.h"
+#include "big_text.h"
 #include "ui_kit.h"
 
 #define POMO_MAGIC 0x504F4D31u   /* "POM1" */
@@ -332,8 +333,13 @@ static bool habit_back(void) {
 const fun_view_t fun_habit_view = {"Thói quen", habit_enter, habit_leave, habit_render, habit_tap, habit_tick, habit_back, NULL};
 
 /* ================= To-do ================= */
-#define TODO_ROWS 7
-#define TODO_ROW(i) ((EpdRect){36, 206 + (i) * 92, 612, 84})
+/* wave 13 "Chữ to": 5 taller rows instead of 7 while the switch is on (ui_big_text_active() only inside the page's
+ * begin/end in app_fun.c), shared by drawing, hit tests and the partial repaint. */
+#define TODO_ROWS_BASE 7
+static big_rows_t todo_layout(void) { return big_rows(ui_big_text_active(), 646, TODO_ROWS_BASE, 92, 84); }
+#define TODO_ROWS (todo_layout().rows)
+static EpdRect todo_row_rect(int i) { big_rows_t l = todo_layout(); return (EpdRect){36, 206 + i * l.pitch, 612, l.h}; }
+#define TODO_ROW(i) todo_row_rect(i)
 static todo_list_t s_todo;
 static int s_todo_page, s_todo_confirm = -1;
 static bool s_todo_edit;
@@ -359,20 +365,25 @@ static void todo_render(uint8_t *fb) {
         const todo_item_t *it = &s_todo.items[index];
         EpdRect r = TODO_ROW(i);
         fun_card(fb, r);
-        EpdRect box = {r.x + 22, r.y + 22, 40, 40};
+        const bool big = ui_big_text_active();
+        const int cb = big_len(big, 40);
+        EpdRect box = {r.x + 22, r.y + (r.height - cb) / 2, cb, cb};
         if (it->done) {
             ui_fill_round_rect(fb, box, 8, 0x30);
-            for (int w = 0; w < 3; ++w) { epd_draw_line(box.x + 9, box.y + 20 + w, box.x + 17, box.y + 28 + w, 0xFF, fb); epd_draw_line(box.x + 17, box.y + 28 + w, box.x + 31, box.y + 12 + w, 0xFF, fb); }
+            for (int w = 0; w < 3; ++w) {       /* tick drawn on a 40 px grid, scaled to the box */
+                epd_draw_line(box.x + big_len(big, 9), box.y + big_len(big, 20) + w, box.x + big_len(big, 17), box.y + big_len(big, 28) + w, 0xFF, fb);
+                epd_draw_line(box.x + big_len(big, 17), box.y + big_len(big, 28) + w, box.x + big_len(big, 31), box.y + big_len(big, 12) + w, 0xFF, fb);
+            }
         } else { ui_fill_round_rect(fb, box, 8, 0xFF); ui_draw_control_frame(fb, box, 8, 0x30); }
         fun_fit(line, sizeof(line), it->text, s_todo_edit ? 40 : 60);
-        EpdRect tb = {r.x + 80, r.y + 18, s_todo_edit ? 300 : 510, 48};
+        EpdRect tb = {r.x + 22 + cb + 18, r.y + (r.height - big_len(big, 48)) / 2, (s_todo_edit ? 380 : 590) - cb - 18 - 22, big_len(big, 48)};
         ui_text_box(fb, tb, 23, line, EPD_DRAW_ALIGN_LEFT, false);
         if (it->done) {
             int w = ui_text_fixed_width_px(ui_text_effective_px(23), line);
             if (w > tb.width) w = tb.width;
-            epd_fill_rect((EpdRect){tb.x, tb.y + 24, w, 2}, 0x50, fb);
+            epd_fill_rect((EpdRect){tb.x, tb.y + tb.height / 2, w, 2}, 0x50, fb);
         }
-        if (s_todo_edit) ui_draw_button(fb, (EpdRect){r.x + 400, r.y + 8, 196, 68}, s_todo_confirm == index ? "Xóa thật?" : "Xóa", s_todo_confirm == index);
+        if (s_todo_edit) ui_draw_button(fb, (EpdRect){r.x + 400, r.y + 8, 196, r.height - 16}, s_todo_confirm == index ? "Xóa thật?" : "Xóa", s_todo_confirm == index);
     }
     if (todo_pages() > 1) {
         snprintf(line, sizeof(line), "%d/%d", s_todo_page + 1, todo_pages());
@@ -411,7 +422,7 @@ static app_redraw_t todo_tap(app_ctx_t *ctx, int x, int y, bool long_press) {
         }
         if (long_press) return APP_REDRAW_NONE;
         todo_toggle(&s_todo, index); todo_save();
-        return fun_repaint(ctx, (EpdRect){36, 160, 612, 132 + i * 92});   /* the row and the open-count line */
+        return fun_repaint(ctx, (EpdRect){36, 160, 612, 46 + i * todo_layout().pitch + todo_layout().h + 2});   /* the row and the open-count line */
     }
     if (s_todo_confirm >= 0) { s_todo_confirm = -1; return APP_REDRAW_PAGE; }
     return APP_REDRAW_NONE;

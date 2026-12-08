@@ -132,6 +132,7 @@
 #include "display_main_waveform.h"
 #include "e0470_epaper_waveform.h"
 #include "pmu_selftest.h"
+#include "big_text.h"
 #if KIIKO_BOARD_METALIO47
 #include "metalio_hw.h"
 #include "metalio_charger.h"
@@ -477,6 +478,9 @@ static const char *const TAG = "device_settings";
 static bool settings_stacked(void) { return app_settings_system_font_size() >= 150; }
 static int settings_profile_height(void) { return 106; }
 static int settings_main_row_height(void) {
+#ifdef KIIKO_VI_PROFILE
+    if (s_page == SETTINGS_MAIN && ui_big_text_pref()) return big_len(true, 82);   /* wave 13 "Chữ to": taller rows, text via render() */
+#endif
     return 82;
 }
 #define SETTINGS_ROW_H settings_main_row_height()
@@ -733,7 +737,9 @@ static const char *plate_row_value(char *buf, size_t n, int row) {
     return buf;
 }
 #define PLATE_ROW_Y 272
-#define PLATE_ROW_PITCH 92
+#define PLATE_ROW_PITCH_BASE 92
+#define PLATE_ROW_PITCH_BIG 108      /* wave 13 "Chữ to": 6 card rows must still end above the tab bar with the hint lines */
+#define PLATE_ROW_PITCH (ui_big_text_pref() ? PLATE_ROW_PITCH_BIG : PLATE_ROW_PITCH_BASE)
 static const char *plate_row_label(int row) {
     static const char *const PLATE[] = {"Nội dung", "Chữ tự viết", "Dòng nhỏ", "Hướng", "Khung"};
     static const char *const CARD[] = {"Tên", "Số điện thoại", "Email", "Ghi chú", "Hướng", "Hiện mặt sau (mã QR)"};
@@ -1032,9 +1038,11 @@ static ble_scan_layout_t ble_scan_layout(void) {
     return l;
 }
 static void back_header(uint8_t *fb, const char *title) {
+    const bool big = ui_big_text_suspend();   /* wave 13: headers keep their size */
     ui_nav_back(fb, 36, 79);
     ui_text_vc(fb, 342, 107, 34, title, EPD_DRAW_ALIGN_CENTER, false);
     settings_divider(fb, 174, 36, 612);
+    ui_big_text_end(big);
 }
 
 /* ---- 设备同步 / Device sync ---- */
@@ -1245,7 +1253,24 @@ static void settings_fit_text(char *value, int px, int width) {
         size_t n=strlen(value)-1;while(n&&((unsigned char)value[n]&0xc0)==0x80)--n;value[n]=0;
     }
 }
-static void fit_value(char *value, int width) { settings_fit_text(value,20,width); }
+static void fit_value(char *value, int width) {
+#ifdef KIIKO_VI_PROFILE
+    if (ui_big_text_active() && ui_text_fixed_width_px(ui_text_effective_px(20), value) > width) {   /* wave 13: cut with "…" */
+        char cut[128]; snprintf(cut, sizeof(cut), "%s", value);
+        for (;;) {
+            size_t n = strlen(cut);
+            if (!n) break;
+            --n; while (n && ((unsigned char)cut[n] & 0xc0) == 0x80) --n;
+            cut[n] = 0;
+            char probe[136]; snprintf(probe, sizeof(probe), "%s…", cut);
+            if (ui_text_fixed_width_px(ui_text_effective_px(20), probe) <= width) { snprintf(value, 128, "%s", probe); return; }
+        }
+        value[0] = 0;
+        return;
+    }
+#endif
+    settings_fit_text(value,20,width);
+}
 
 static void settings_switch(uint8_t *fb, int center_y, bool active) {
     // 灰色轨道在滚动差分扫描下会经过深色相位产生黑闪；纯黑白无灰阶过渡，任何刷新模式都稳定。
@@ -1352,24 +1377,43 @@ static bool s_avatar_ready, s_avatar_pending;
 static char s_main_wifi[33];
 static bool s_main_wifi_saved;
 #ifdef KIIKO_VI_PROFILE
+/* wave 13: with big text a line is drawn in a box that shrinks the text to the width instead of spilling off the page. */
+static void plate_line(uint8_t *fb, int x, int y, int px, const char *text) {
+    if (ui_big_text_active()) ui_text_box(fb, (EpdRect){x, y, UI_LOCK_WIDTH - x - 36, 46}, px, text, EPD_DRAW_ALIGN_LEFT, false);
+    else ui_text(fb, x, y, px, text, EPD_DRAW_ALIGN_LEFT, false);
+}
 static void plate_page_draw(uint8_t *fb) {
+    const bool big = ui_big_text_active();
     back_header(fb, s_plate_card ? "Thẻ ID" : "Bảng tên");
-    section(fb, 232, s_plate_card ? "Chỉ lưu trong máy · tạo mã QR danh bạ" : "Hiện trên màn hình khóa, chữ tự co giãn");
+    if (big) plate_line(fb, 40, 226, 22, s_plate_card ? "Chỉ lưu trong máy · tạo mã QR danh bạ" : "Hiện trên màn hình khóa, chữ tự co giãn");
+    else section(fb, 232, s_plate_card ? "Chỉ lưu trong máy · tạo mã QR danh bạ" : "Hiện trên màn hình khóa, chữ tự co giãn");
     for (int i = 0; i < plate_rows(); ++i) {
         char v[LP_BUF + 8];
         plate_row_value(v, sizeof(v), i);
-        fit_value(v, 330);
-        row(fb, PLATE_ROW_Y + i * PLATE_ROW_PITCH, plate_row_label(i), v);
+        const int y = PLATE_ROW_Y + i * PLATE_ROW_PITCH;
+        if (big) {
+            /* the label is large: the value gets what is left of the line (never overlaps it), "…" when cut */
+            const char *label = plate_row_label(i);
+            int room = 627 - 54 - ui_text_fixed_width_px(ui_text_effective_px(27), label) - 24;
+            fit_value(v, room > 330 ? 330 : room < 40 ? 40 : room);
+            ui_text(fb, 54, y + 14, 27, label, EPD_DRAW_ALIGN_LEFT, false);
+            settings_value(fb, 627, y + 14 + ui_text_effective_px(27) / 2, 21, v);
+            settings_divider(fb, y + 80, 54, 575);
+        } else {
+            fit_value(v, 330);
+            row(fb, y, plate_row_label(i), v);
+        }
     }
     const int hy = PLATE_ROW_Y + plate_rows() * PLATE_ROW_PITCH + 20;
+    const int step = big ? 44 : 34;
     if (s_plate_card) {
-        ui_text(fb, 54, hy, 21, "Mặt sau: mã QR danh bạ (vCard), quét bằng điện thoại.", EPD_DRAW_ALIGN_LEFT, false);
-        ui_text(fb, 54, hy + 34, 21, "Mọi ô đều có thể để trống.", EPD_DRAW_ALIGN_LEFT, false);
+        plate_line(fb, 54, hy, 21, "Mặt sau: mã QR danh bạ (vCard), quét bằng điện thoại.");
+        plate_line(fb, 54, hy + step, 21, "Mọi ô đều có thể để trống.");
     } else {
-        ui_text(fb, 54, hy, 21, "Dòng nhỏ: tên, hoặc «Quay lại lúc 15:00».", EPD_DRAW_ALIGN_LEFT, false);
-        ui_text(fb, 54, hy + 34, 21, "Khóa máy bằng phím nguồn để xem.", EPD_DRAW_ALIGN_LEFT, false);
+        plate_line(fb, 54, hy, 21, "Dòng nhỏ: tên, hoặc «Quay lại lúc 15:00».");
+        plate_line(fb, 54, hy + step, 21, "Khóa máy bằng phím nguồn để xem.");
     }
-    if (s_notice[0]) ui_text(fb, 54, hy + 80, 22, s_notice, EPD_DRAW_ALIGN_LEFT, false);
+    if (s_notice[0]) plate_line(fb, 54, hy + (big ? 90 : 80), 22, s_notice);
     settings_navigation(fb);
 }
 static app_redraw_t plate_page_tap(int y) {
@@ -2273,11 +2317,19 @@ static bool settings_gray_preview(void) {
 }
 #endif
 static void render(app_ctx_t *ctx,uint8_t *fb) {
+#ifdef KIIKO_VI_PROFILE
+    /* wave 13 "Chữ to": only the main settings list and the Thẻ ID/Bảng tên page (rows sized in their own code); every
+     * other settings page keeps its fixed layout and normal text. */
+    const bool big_prev = (s_page == SETTINGS_MAIN || s_page == SETTINGS_LOCK_PLATE) ? ui_big_text_begin() : ui_big_text_suspend();
+#endif
     render_content(ctx,fb);
 #if KIIKO_BOARD_METALIO47
     if(!settings_gray_preview()&&!settings_plain_list())display_monochrome_content(fb);
 #endif
     settings_navigation(fb);
+#ifdef KIIKO_VI_PROFILE
+    ui_big_text_end(big_prev);
+#endif
 }
 
 #if KIIKO_BOARD_METALIO47

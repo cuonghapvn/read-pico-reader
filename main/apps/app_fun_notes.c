@@ -18,15 +18,26 @@
 #include "settings.h"
 #include "ui_kit.h"
 #include "ui_menu.h"
+#include "big_text.h"
 
 extern const app_desc_t app_book;
 #define NOTE_EDIT_CAP 600
+/* wave 13 "Chữ to": fewer, taller rows and fewer detail lines while the switch is on (ui_big_text_active() is true only
+ * inside the page's begin/end in app_fun.c), so the same helpers serve drawing and hit tests. */
 #define ROWS 6
-#define ROW(i) ((EpdRect){36, 250 + (i) * 96, 612, 88})
+#define ROWS_AVAIL 602
+static big_rows_t rows_layout(void) { return big_rows(ui_big_text_active(), ROWS_AVAIL, ROWS, 96, 88); }
+static int rows_n(void) { return rows_layout().rows; }
+static EpdRect row_rect(int i) { big_rows_t l = rows_layout(); return (EpdRect){36, 250 + i * l.pitch, 612, l.h}; }
+#define ROW(i) row_rect(i)
 #define TAB(i) ((EpdRect){36 + (i) * 312, 170, 300, 64})
 #define CARD ((EpdRect){36, 176, 612, 760})
-#define LINES_VISIBLE 14
-#define LINE_PITCH 40
+#define LINES_BASE 14
+#define LINE_PITCH_BASE 40
+#define LINES_VISIBLE lines_visible()
+#define LINE_PITCH line_pitch()
+static int line_pitch(void) { return big_len(ui_big_text_active(), LINE_PITCH_BASE); }
+static int lines_visible(void) { return ui_big_text_active() ? (760 - 192) / line_pitch() : LINES_BASE; }
 #define NOTE_LINES_MAX 96
 #define PIN_BTN ((EpdRect){36, 1076, 612, 72})
 
@@ -53,7 +64,7 @@ static void save(int k) {
     (void)note_pin_sync(&s_lists[0], &s_lists[1], NOTES_DIR);     /* one-item copy read by the lock screen (7b) */
 }
 static note_list_t *cur(void) { return &s_lists[s_tab]; }
-static int pages(void) { int p = (cur()->count + ROWS - 1) / ROWS; return p ? p : 1; }
+static int pages(void) { int p = (cur()->count + rows_n() - 1) / rows_n(); return p ? p : 1; }
 
 static void fmt_time(char *out, size_t cap, int64_t t) {
     out[0] = 0;
@@ -98,20 +109,21 @@ static void render_list(uint8_t *fb) {
             ui_text_vc(fb, FUN_W / 2, 512, 20, "chọn câu rồi bấm «Lưu trích dẫn»", EPD_DRAW_ALIGN_CENTER, false);
         }
     }
-    for (int i = 0; i < ROWS; ++i) {
-        const note_item_t *it = note_list_newest(l, s_page * ROWS + i);
+    const bool big = ui_big_text_active();
+    for (int i = 0; i < rows_n(); ++i) {
+        const note_item_t *it = note_list_newest(l, s_page * rows_n() + i);
         if (!it) break;
         EpdRect r = ROW(i);
         fun_card(fb, r);
         fun_fit(line, sizeof(line), it->text, 90);
         for (char *p = line; *p; ++p) if (*p == '\n') *p = ' ';
-        ui_text_box(fb, (EpdRect){r.x + 20, r.y + 8, r.width - 40, 46}, 24, line, EPD_DRAW_ALIGN_LEFT, false);
+        ui_text_box(fb, (EpdRect){r.x + 20, r.y + 8, r.width - 40, big_len(big, 46)}, 24, line, EPD_DRAW_ALIGN_LEFT, false);
         char when[24], meta[140];
         fmt_time(when, sizeof(when), it->time);
         if (s_tab) snprintf(meta, sizeof(meta), "%s%s%s", it->title[0] ? it->title : "Sách", it->chap[0] ? " · " : "", it->chap);
         else snprintf(meta, sizeof(meta), "%s", when);
         if (it->flags & NOTE_FLAG_PINNED) strncat(meta, " · Ghim", sizeof(meta) - strlen(meta) - 1);
-        ui_text_box(fb, (EpdRect){r.x + 20, r.y + 54, r.width - 40, 28}, 18, meta, EPD_DRAW_ALIGN_LEFT, false);
+        ui_text_box(fb, (EpdRect){r.x + 20, r.y + big_len(big, 54), r.width - 40, big_len(big, 28)}, 18, meta, EPD_DRAW_ALIGN_LEFT, false);
     }
     if (pages() > 1) {
         snprintf(line, sizeof(line), "%d/%d", s_page + 1, pages());
@@ -129,20 +141,22 @@ static void render_detail(uint8_t *fb) {
     fun_header(fb, s_tab ? "Trích dẫn" : "Ghi chú", NULL);
     fun_card(fb, CARD);
     if (!it) return;
-    for (int i = 0; i < LINES_VISIBLE && s_scroll + i < s_line_count; ++i) {
+    const bool big = ui_big_text_active();
+    const int pitch = LINE_PITCH, visible = LINES_VISIBLE;
+    for (int i = 0; i < visible && s_scroll + i < s_line_count; ++i) {
         text_span_t sp = s_lines[s_scroll + i];
-        draw_text_slice(fb, (EpdRect){54, 192 + i * LINE_PITCH, 576, LINE_PITCH - 2}, 26, it->text + sp.start, sp.end - sp.start, false);
+        draw_text_slice(fb, (EpdRect){54, 192 + i * pitch, 576, pitch - 2}, 26, it->text + sp.start, sp.end - sp.start, false);
     }
-    if (s_line_count > LINES_VISIBLE)
-        ui_text_box(fb, (EpdRect){54, 760, 576, 28}, 17, "Vuốt lên hoặc xuống để cuộn", EPD_DRAW_ALIGN_CENTER, false);
+    if (s_line_count > visible)
+        ui_text_box(fb, (EpdRect){54, 760, 576, big_len(big, 28)}, 17, "Vuốt lên hoặc xuống để cuộn", EPD_DRAW_ALIGN_CENTER, false);
     char when[24], meta[200];
     fmt_time(when, sizeof(when), it->time);
-    int y = 800;
+    int y = big ? 796 : 800;
     if (s_tab) {
-        if (it->title[0]) { snprintf(meta, sizeof(meta), "%s%s%s", it->author[0] ? it->author : "", it->author[0] ? " · " : "", it->title); ui_text_box(fb, (EpdRect){54, y, 576, 34}, 22, meta, EPD_DRAW_ALIGN_LEFT, false); y += 38; }
-        if (it->chap[0]) { ui_text_box(fb, (EpdRect){54, y, 576, 30}, 20, it->chap, EPD_DRAW_ALIGN_LEFT, false); y += 34; }
+        if (it->title[0]) { snprintf(meta, sizeof(meta), "%s%s%s", it->author[0] ? it->author : "", it->author[0] ? " · " : "", it->title); ui_text_box(fb, (EpdRect){54, y, 576, big_len(big, 34)}, 22, meta, EPD_DRAW_ALIGN_LEFT, false); y += big_len(big, 38); }
+        if (it->chap[0]) { ui_text_box(fb, (EpdRect){54, y, 576, big_len(big, 30)}, 20, it->chap, EPD_DRAW_ALIGN_LEFT, false); y += big_len(big, 34); }
     }
-    if (when[0]) ui_text_box(fb, (EpdRect){54, y, 576, 30}, 20, when, EPD_DRAW_ALIGN_LEFT, false);
+    if (when[0]) ui_text_box(fb, (EpdRect){54, y, 576, big_len(big, 30)}, 20, when, EPD_DRAW_ALIGN_LEFT, false);
     if (!s_confirm) ui_draw_button(fb, PIN_BTN, (it->flags & NOTE_FLAG_PINNED) ? "Bỏ ghim" : "Ghim lên màn khóa", (it->flags & NOTE_FLAG_PINNED) != 0);
     if (s_msg[0]) ui_text_box(fb, (EpdRect){36, 930, 612, 36}, 20, s_msg, EPD_DRAW_ALIGN_CENTER, false);
     if (s_confirm) {
@@ -222,14 +236,14 @@ static app_redraw_t tap(app_ctx_t *ctx, int x, int y, bool long_press) {
         fun_edit_open("Ghi chú mới", "Gõ Telex được; bấm Xong để lưu", NOTE_EDIT_CAP, commit_new);
         return APP_REDRAW_PAGE;
     }
-    for (int i = 0; i < ROWS; ++i)
-        if (ui_rect_hit(ROW(i), x, y) && note_list_newest(l, s_page * ROWS + i)) { open_detail(s_page * ROWS + i); return APP_REDRAW_PAGE; }
+    for (int i = 0; i < rows_n(); ++i)
+        if (ui_rect_hit(ROW(i), x, y) && note_list_newest(l, s_page * rows_n() + i)) { open_detail(s_page * rows_n() + i); return APP_REDRAW_PAGE; }
     return APP_REDRAW_NONE;
 }
 static app_redraw_t swipe(app_ctx_t *ctx, int dir) {          /* 2 up, 3 down: scroll a long text */
     (void)ctx;
     if (s_detail < 0 || s_confirm || s_line_count <= LINES_VISIBLE || (dir != 2 && dir != 3)) return APP_REDRAW_NONE;
-    int max = s_line_count - LINES_VISIBLE, next = s_scroll + (dir == 2 ? 7 : -7);
+    int max = s_line_count - LINES_VISIBLE, next = s_scroll + (dir == 2 ? LINES_VISIBLE / 2 : -(LINES_VISIBLE / 2));
     next = next < 0 ? 0 : next > max ? max : next;
     if (next == s_scroll) return APP_REDRAW_NONE;
     s_scroll = next;

@@ -56,12 +56,14 @@ void fun_fit(char *out, size_t cap, const char *in, size_t max_bytes) {
     out[bytes] = 0;
 }
 void fun_header(uint8_t *fb, const char *title, const char *action) {
+    const bool big = ui_big_text_suspend();       /* wave 13: the header keeps its size */
     ui_clear_page(fb);
     ui_nav_status(fb);
     ui_nav_back(fb, 36, 79);
     ui_text_box(fb, (EpdRect){120, 79, 400, 66}, 32, title, EPD_DRAW_ALIGN_CENTER, false);
     if (action) ui_text_box(fb, (EpdRect){500, 79, 148, 66}, 25, action, EPD_DRAW_ALIGN_RIGHT, false);
     ui_draw_separator(fb, 157, 36, 612, 0x90);
+    ui_big_text_end(big);
 }
 bool fun_header_action_hit(int x, int y) { return y < 160 && x >= 500; }
 void fun_card(uint8_t *fb, EpdRect r) { ui_fill_round_rect(fb, r, 22, UI_GRAY_WHITE); ui_draw_control_frame(fb, r, 22, 0x70); }
@@ -209,11 +211,19 @@ static app_redraw_t edit_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
 }
 
 /* ---------- page ---------- */
-static void render(app_ctx_t *ctx, uint8_t *fb) {
-    (void)ctx;
+/* wave 13 "Chữ to": only Ghi chú and Việc cần làm (and the editor opened from them) get the larger text; hub, games,
+ * Pomodoro, habits and the streak view never do. */
+static bool big_scope(void) { return s_view == &fun_notes_view || s_view == &fun_todo_view; }
+static void render_inner(uint8_t *fb) {
     if (s_editing) { render_edit(fb); return; }
     if (s_view) s_view->render(fb); else render_hub(fb);
     if (s_save_failed) ui_text_box(fb, (EpdRect){36, 1150, 612, 34}, 18, "Không lưu được vào thẻ nhớ; dữ liệu chỉ giữ tới khi tắt máy", EPD_DRAW_ALIGN_CENTER, false);
+}
+static void render(app_ctx_t *ctx, uint8_t *fb) {
+    (void)ctx;
+    const bool prev = big_scope() ? ui_big_text_begin() : ui_big_text_suspend();
+    render_inner(fb);
+    ui_big_text_end(prev);
 }
 app_redraw_t fun_repaint(app_ctx_t *ctx, EpdRect area) {
     render(ctx, ctx->fb);
@@ -228,7 +238,7 @@ static bool go_back(void) {
     if (s_view) { leave_view(); s_view = NULL; return true; }
     return false;
 }
-static app_redraw_t fun_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
+static app_redraw_t fun_gesture_inner(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
     if (s_editing) return edit_gesture(ctx, ev);
     if (s_view && s_view->swipe && ev->y0 >= 160 && ev->type >= UI_GESTURE_SWIPE_L && ev->type <= UI_GESTURE_SWIPE_D)
         return s_view->swipe(ctx, (int)(ev->type - UI_GESTURE_SWIPE_L));
@@ -253,13 +263,19 @@ static app_redraw_t fun_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
     }
     return APP_REDRAW_NONE;
 }
+static app_redraw_t fun_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
+    const bool prev = big_scope() ? ui_big_text_begin() : ui_big_text_suspend();   /* editor field px must match its render */
+    app_redraw_t r = fun_gesture_inner(ctx, ev);
+    ui_big_text_end(prev);
+    return r;
+}
 static app_redraw_t fun_key(app_ctx_t *ctx, int key) {
     if (key != UI_KEY_1) return APP_REDRAW_NONE;
     if (go_back()) return APP_REDRAW_PAGE;
     ctx->request_return = true;
     return APP_REDRAW_NONE;
 }
-static app_redraw_t fun_tick(app_ctx_t *ctx) {
+static app_redraw_t fun_tick_inner(app_ctx_t *ctx) {
     if (s_editing) {
         if (ctx->consumed) return APP_REDRAW_NONE;
         bool held = !ctx->released && ctx->touch && ctx->touch->touched && ctx->touch->count == 1;
@@ -275,6 +291,12 @@ static app_redraw_t fun_tick(app_ctx_t *ctx) {
         if (m != shown) { shown = m; return fun_repaint(ctx, hub_rect(0)); }
     }
     return APP_REDRAW_NONE;
+}
+static app_redraw_t fun_tick(app_ctx_t *ctx) {
+    const bool prev = big_scope() ? ui_big_text_begin() : ui_big_text_suspend();
+    app_redraw_t r = fun_tick_inner(ctx);
+    ui_big_text_end(prev);
+    return r;
 }
 static bool fun_present(app_ctx_t *ctx, app_redraw_t redraw) {
     if (redraw != APP_REDRAW_AREA || !s_editing) return false;

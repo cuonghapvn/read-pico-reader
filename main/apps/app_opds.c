@@ -24,6 +24,7 @@
 #include "ui_keyboard.h"
 #include "ui_kit.h"
 #include "ui_menu.h"
+#include "big_text.h"
 #include "ui_nav.h"
 #include "ui_text_input.h"
 
@@ -35,8 +36,14 @@ typedef enum { NAV_PUSH, NAV_BACK, NAV_REPLACE } nav_t;
 typedef enum { REQ_FEED, REQ_SEARCH, REQ_DOWNLOAD } req_t;
 typedef enum { D_NONE, D_RUN, D_DONE, D_FAIL } dl_t;
 
-#define LIST_ROWS 5
-#define FEED_ROWS 6
+/* wave 13 "Chữ to": the catalog list and the feed list show fewer, taller rows while the switch is on
+ * (ui_big_text_active() is true only inside render/gesture of those two views, see big_scope()). */
+static big_rows_t list_layout(void) { return big_rows(ui_big_text_active(), 640, 5, 120, 104); }
+static big_rows_t feed_layout(void) { return big_rows(ui_big_text_active(), 646, 6, 106, 96); }
+#define LIST_ROWS (list_layout().rows)
+#define FEED_ROWS (feed_layout().rows)
+static EpdRect list_row(int i) { big_rows_t l = list_layout(); return (EpdRect){36, 212 + i * l.pitch, 612, l.h}; }
+static EpdRect feed_row(int i) { big_rows_t l = feed_layout(); return (EpdRect){36, 206 + i * l.pitch, 612, l.h}; }
 #define PAGER_TOP 852
 #define FIELD_RECT ((EpdRect){36, 242, 612, 82})
 #define BTN_CENTER ((EpdRect){180, 976, 324, 84})
@@ -117,6 +124,7 @@ static void wrap_text(uint8_t *fb, EpdRect box, int px, const char *text, int ma
     }
 }
 static void header(uint8_t *fb, const char *title, const char *action) {
+    const bool big = ui_big_text_suspend();   /* wave 13: the header keeps its size */
     ui_clear_page(fb);
     ui_nav_status(fb);
     ui_nav_back(fb, 36, 79);
@@ -124,6 +132,7 @@ static void header(uint8_t *fb, const char *title, const char *action) {
     ui_text_box(fb, (EpdRect){120, 79, 400, 66}, 32, t, EPD_DRAW_ALIGN_CENTER, false);
     if (action) ui_text_box(fb, (EpdRect){520, 79, 128, 66}, 25, action, EPD_DRAW_ALIGN_RIGHT, false);
     ui_draw_separator(fb, 157, 36, 612, 0x90);
+    ui_big_text_end(big);
 }
 static void card(uint8_t *fb, EpdRect r) { ui_fill_round_rect(fb, r, 22, UI_GRAY_WHITE); ui_draw_control_frame(fb, r, 22, 0x70); }
 static const char *field_label(field_t f) {
@@ -177,17 +186,18 @@ static void render_list(uint8_t *fb) {
     for (int i = 0; i < LIST_ROWS; ++i) {
         int index = s_list_page * LIST_ROWS + i;
         if (index >= (int)s_cat_count) break;
-        EpdRect r = {36, 212 + i * 120, 612, 104};
+        EpdRect r = list_row(i);
+        const bool big = ui_big_text_active();
         card(fb, r);
-        ui_draw_icon(fb, r.x + 44, r.y + 52, 34, UI_ICON_LIBRARY_BIG, 0x30);
+        ui_draw_icon(fb, r.x + 44, r.y + r.height / 2, 34, UI_ICON_LIBRARY_BIG, 0x30);
         char name[80], host[140], line[160];
         fit_utf8(name, sizeof(name), s_cats[index].name, 48);
-        ui_text_box(fb, (EpdRect){r.x + 84, r.y + 10, 400, 44}, 26, name, EPD_DRAW_ALIGN_LEFT, false);
+        ui_text_box(fb, (EpdRect){r.x + 84, r.y + 10, 400, big_len(big, 44)}, 26, name, EPD_DRAW_ALIGN_LEFT, false);
         if (!opds_url_host(s_cats[index].url, host, sizeof(host))) snprintf(host, sizeof(host), "%s", s_cats[index].url);
         snprintf(line, sizeof(line), "%s%s", host, s_cats[index].user[0] ? " · có tài khoản" : "");
         fit_utf8(name, sizeof(name), line, 56);
-        ui_text_box(fb, (EpdRect){r.x + 84, r.y + 58, 400, 32}, 18, name, EPD_DRAW_ALIGN_LEFT, false);
-        ui_text_box(fb, (EpdRect){r.x + 492, r.y + 30, 104, 44}, 22, "Sửa", EPD_DRAW_ALIGN_CENTER, false);
+        ui_text_box(fb, (EpdRect){r.x + 84, r.y + big_len(big, 58), 400, big_len(big, 32)}, 18, name, EPD_DRAW_ALIGN_LEFT, false);
+        ui_text_box(fb, (EpdRect){r.x + 492, r.y + (r.height - 44) / 2, 104, 44}, 22, "Sửa", EPD_DRAW_ALIGN_CENTER, false);
     }
     if (pages > 1) {
         char label[32]; snprintf(label, sizeof(label), "%d/%d", s_list_page + 1, pages);
@@ -283,14 +293,15 @@ static void render_feed(uint8_t *fb) {
         int index = s_feed_page * FEED_ROWS + i;
         if (index >= count) break;
         const opds_entry_t *e = &f->entries[index];
-        EpdRect r = {36, 206 + i * 106, 612, 96};
+        EpdRect r = feed_row(i);
+        const bool big = ui_big_text_active();
         card(fb, r);
         char title[120], meta[140];
         fit_utf8(title, sizeof(title), e->title[0] ? e->title : "(không tên)", 72);
-        ui_text_box(fb, (EpdRect){r.x + 22, r.y + 8, 540, 42}, 23, title, EPD_DRAW_ALIGN_LEFT, false);
+        ui_text_box(fb, (EpdRect){r.x + 22, r.y + 8, 540, big_len(big, 42)}, 23, title, EPD_DRAW_ALIGN_LEFT, false);
         entry_meta(e, meta, sizeof(meta));
-        ui_text_box(fb, (EpdRect){r.x + 22, r.y + 54, 540, 32}, 18, meta, EPD_DRAW_ALIGN_LEFT, false);
-        ui_draw_icon(fb, r.x + r.width - 28, r.y + 48, 22, e->acq[0] ? UI_ICON_DOWNLOAD : UI_ICON_CHEVRON_RIGHT, 0x30);
+        ui_text_box(fb, (EpdRect){r.x + 22, r.y + big_len(big, 54), 540, big_len(big, 32)}, 18, meta, EPD_DRAW_ALIGN_LEFT, false);
+        ui_draw_icon(fb, r.x + r.width - 28, r.y + r.height / 2, 22, e->acq[0] ? UI_ICON_DOWNLOAD : UI_ICON_CHEVRON_RIGHT, 0x30);
     }
     if (pages > 1) {
         char label[64]; snprintf(label, sizeof(label), "%d/%d · %d mục%s", s_feed_page + 1, pages, count, f->skipped ? "+" : "");
@@ -313,13 +324,16 @@ static void render_detail(uint8_t *fb) {
     else ui_draw_button(fb, BTN_CENTER, s_dl == D_FAIL ? "Thử lại" : "Tải về", false);
 }
 
+static bool big_scope(void) { return s_view == V_LIST || s_view == V_FEED; }
 static void render(app_ctx_t *ctx, uint8_t *fb) {
     (void)ctx;
+    const bool prev = big_scope() ? ui_big_text_begin() : ui_big_text_suspend();
     if (s_view == V_LIST) render_list(fb);
     else if (s_view == V_FORM) render_form(fb);
     else if (s_view == V_EDIT) render_edit(fb);
     else if (s_view == V_FEED) render_feed(fb);
     else render_detail(fb);
+    ui_big_text_end(prev);
 }
 
 /* ---------- actions ---------- */
@@ -383,7 +397,7 @@ static void form_save(void) {
     opds_catalog_wipe(&s_form);
     s_view = s_form_return;
     if (login) issue();                       /* retry the request that needed the login */
-    else s_list_page = index / LIST_ROWS;
+    else { const bool prev = ui_big_text_begin(); s_list_page = index / LIST_ROWS; ui_big_text_end(prev); }   /* rows per page of the list view */
 }
 static void form_delete(void) {
     if (!s_delete_confirm) { s_delete_confirm = true; return; }
@@ -449,7 +463,7 @@ static app_redraw_t action_at(app_ctx_t *ctx, int x, int y) {
         if (ui_rect_hit(BTN_CENTER, x, y)) { open_form(-1, false); return APP_REDRAW_PAGE; }
         for (int i = 0; i < LIST_ROWS; ++i) {
             int index = s_list_page * LIST_ROWS + i;
-            EpdRect r = {36, 212 + i * 120, 612, 104};
+            EpdRect r = list_row(i);
             if (index >= (int)s_cat_count || !ui_rect_hit(r, x, y)) continue;
             if (x >= r.x + 480) open_form(index, false);
             else open_catalog(index);
@@ -490,7 +504,7 @@ static app_redraw_t action_at(app_ctx_t *ctx, int x, int y) {
         if (f->next[0] && ui_rect_hit(BTN_RIGHT, x, y) && opds_url_resolve(s_cur_url, f->next, url, sizeof(url))) { open_feed(url, NAV_REPLACE); return APP_REDRAW_PAGE; }
         for (int i = 0; i < FEED_ROWS; ++i) {
             int index = s_feed_page * FEED_ROWS + i;
-            if (index < count && ui_rect_hit((EpdRect){36, 206 + i * 106, 612, 96}, x, y)) { open_entry(index); return APP_REDRAW_PAGE; }
+            if (index < count && ui_rect_hit(feed_row(i), x, y)) { open_entry(index); return APP_REDRAW_PAGE; }
         }
         return APP_REDRAW_NONE;
     }
@@ -594,7 +608,10 @@ static app_redraw_t opds_tick(app_ctx_t *ctx) {
 static app_redraw_t opds_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
     if (s_view == V_EDIT) return edit_gesture(ctx, ev);
     if (ev->type != UI_GESTURE_TAP) return APP_REDRAW_NONE;
-    return action_at(ctx, ev->x0, ev->y0);
+    const bool prev = big_scope() ? ui_big_text_begin() : ui_big_text_suspend();
+    app_redraw_t r = action_at(ctx, ev->x0, ev->y0);
+    ui_big_text_end(prev);
+    return r;
 }
 static app_redraw_t opds_key(app_ctx_t *ctx, int key) {
     if (key != UI_KEY_1) return APP_REDRAW_NONE;
