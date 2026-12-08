@@ -179,10 +179,11 @@ if(METALIO_VI_PROFILE)
     set(kiiko_fun_sources "fun/fun_blob.c" "fun/fun_store.c" "fun/pomodoro.c" "fun/habit.c" "fun/todo.c" "fun/sudoku_gen.c"
         "fun/minesweeper.c" "fun/caro_ai.c" "fun/nonogram.c" "fun/seabattle.c" "fun/tictactoe.c" "fun/g2048.c" "fun/dice.c"
         "notes/notes_store.c" "notes/notes_text.c" "notes/lock_note.c" "notes/lock_extra.c" "notes/lock_avatar.c" "notes/lock_plate.c" "notes/lock_plate_store.c" "notes/lock_plate_draw.c" "apps/app_fun_notes.c"
-        "fun/streak.c" "fun/streak_data.c" "apps/app_fun_streak.c" "app/lunar_vi.c" "app/orange_key.c" "app/vi_prefs.c" "app/reader_rotate.c" "apps/app_vi_prefs.c"
+        "fun/streak.c" "fun/streak_data.c" "apps/app_fun_streak.c" "app/lunar_vi.c" "app/orange_key.c" "app/vi_prefs.c" "app/reader_rotate.c" "apps/app_vi_prefs.c" "app/system25.c" "app/system25_store.c" "apps/app_vi_system.c"
         "apps/home_simple.c" "apps/home_shelf.c" "apps/home_desk.c" "apps/home_custom.c" "apps/home_custom_store.c" "apps/app_fun.c" "apps/app_fun_tools.c" "apps/app_fun_games.c" "apps/app_fun_games2.c"
         "weather/weather.c" "weather/weather_store.c" "weather/weather_job.c" "apps/weather_icons.c" "apps/app_fun_weather.c" "apps/library_tiles.c"
-        "dict/dict.c" "apps/dict_ui.c" "apps/app_fun_dict.c")
+        "dict/dict.c" "apps/dict_ui.c" "apps/app_fun_dict.c"
+        "web_vi/web_settings.c" "web_vi/web_settings_apply.c")
     list(APPEND kiiko_selected_sources ${kiiko_fun_sources})
     # Wave 10a own OTA channel (private Cloudflare Worker + signed manifest): pure core, NVS/TF import/PSA verify, build number.
     set(kiiko_ota_vi_sources "ota_vi/ota_vi_core.c" "ota_vi/ota_vi_store.c" "ota_vi/ota_vi_build.c")
@@ -195,7 +196,7 @@ if(METALIO_VI_PROFILE)
         set_source_files_properties(${kiiko_ota_vi_sources} PROPERTIES COMPILE_OPTIONS "-Os")
         set_source_files_properties("ota_vi/ota_vi_build.c" PROPERTIES COMPILE_DEFINITIONS "KIIKO_VI_BUILD=${kiiko_vi_build}")
     endif()
-    set(kiiko_vi_include_dirs "fun" "kosync" "notes" "ota_vi" "weather" "dict")
+    set(kiiko_vi_include_dirs "fun" "kosync" "notes" "ota_vi" "weather" "dict" "web_vi")
     if(NOT CMAKE_SCRIPT_MODE_FILE)
         set_source_files_properties(${kiiko_fun_sources} PROPERTIES COMPILE_OPTIONS "-Os")
     endif()
@@ -217,6 +218,12 @@ idf_component_register(
 # that is the only place it survives. The option hangs off main, whose INTERFACE carries it into
 # the final link; a global property set after project() is too late for the linker to see it.
 target_link_options(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")
+if(METALIO_VI_PROFILE)
+    # wave 26: read_pico_transfer (linked after main) calls wvs_*; -u pulls those objects out of libmain.a whatever the archive order.
+    foreach(kiiko_wvs_symbol wvs_parse wvs_apply wvs_snapshot wvs_format)
+        target_link_options(${COMPONENT_LIB} INTERFACE "-Wl,-u,${kiiko_wvs_symbol}")
+    endforeach()
+endif()
 
 # 本地显式测时构建才接收 USB 测试命令；交付构建默认关闭。
 # Only explicit local benchmark builds accept USB probe commands; delivery defaults off.

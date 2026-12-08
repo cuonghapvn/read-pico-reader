@@ -1,0 +1,256 @@
+<!doctype html>
+<!--
+SPDX-License-Identifier: LicenseRef-Kiikoread-Personal-Study-1.0
+vi profile wave 26: Vietnamese phone-first page served by the device (replaces upload.html in the vi build only; the default
+build keeps upstream's page). Source of the embedded gzip: tools/gen_web_vi.py -> upload_vi.html.gz. No framework, no external
+font/script/CDN. Settings save one at a time through POST /settings (main/web_vi/web_settings.c validates).
+-->
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Metalio · Chuyển tệp</title>
+<style>
+:root{--bg:#ededeb;--card:#fff;--ink:#202221;--mut:#5d625d;--line:#d2d4d0;--btn:#f4f4f2;--acc:#303331;--accink:#fff;--bad:#a8332b;--ok:#2d6a3a;--focus:#1a56c4}
+@media(prefers-color-scheme:dark){:root{--bg:#161716;--card:#222422;--ink:#ecece9;--mut:#a4a8a3;--line:#3a3d3a;--btn:#2c2f2c;--acc:#e6e6e2;--accink:#161716;--bad:#ff8f86;--ok:#8fd49c;--focus:#8db4ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+header{max-width:720px;margin:0 auto;padding:16px 14px 4px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:24px;line-height:1.2}h2{margin:0 0 8px;font-size:18px}h3{margin:14px 0 6px;font-size:16px}
+main{max-width:720px;margin:0 auto;padding:0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.mut{color:var(--mut);font-size:14px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:0}
+button,input,select{font:inherit;color:inherit;max-width:100%}
+button{min-height:44px;min-width:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--btn);cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.pri{background:var(--acc);color:var(--accink);border-color:var(--acc)}.dng{color:var(--bad)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input[type=text],input[type=search],select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--acc)}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:22px 12px;text-align:center;cursor:pointer}
+.drop.on{border-color:var(--focus);background:var(--btn)}.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.stat{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}.stat dt{color:var(--mut)}.stat dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+ul{list-style:none;margin:0;padding:0}li.bk{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+li.bk:first-child{border-top:0}.nm{min-width:0;flex:1 1 180px;overflow-wrap:anywhere}.nm small{display:block;color:var(--mut)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+fieldset{border:0;margin:0 0 6px;padding:0}legend{font-weight:600;padding:0;margin:14px 0 6px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.opt{position:relative}.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opt span{display:flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--btn)}
+.opt input:checked+span{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+.opt input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}.opt input:disabled+span{opacity:.45}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 0;border-top:1px solid var(--line)}
+.sw:first-of-type{border-top:0}.sw input{width:48px;height:30px;accent-color:var(--acc);flex:none}
+canvas{display:block;width:min(100%,240px);height:auto;aspect-ratio:684/1216;border:2px solid var(--line);border-radius:12px;background:#e2e3e0;touch-action:none;cursor:grab}
+.crop{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}.crop>div{flex:1;min-width:200px}
+.msg{min-height:24px;margin:8px 0 0;overflow-wrap:anywhere}.err{color:var(--bad)}.good{color:var(--ok)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav div{display:flex;width:100%;max-width:720px}
+nav button{flex:1;min-height:56px;border:0;border-radius:0;background:none;font-size:14px;padding:4px 2px}
+nav button[aria-selected=true]{font-weight:700;box-shadow:inset 0 3px 0 var(--acc)}
+dialog{width:min(92vw,420px);border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px}
+dialog::backdrop{background:#0007}
+.pg{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:10px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:68px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin:0;z-index:5;max-width:92vw}
+[hidden]{display:none!important}
+</style>
+<header><h1>Metalio E-Ink</h1><span class="mut" id="net" role="status">Đang kết nối…</span></header>
+<main>
+<section id="p-may" role="tabpanel" aria-labelledby="t-may">
+ <div class="card"><h2>Máy</h2>
+  <dl class="stat"><dt>Pin</dt><dd id="bat">…</dd><dt>Thẻ TF</dt><dd id="tf">…</dd><dt>Phiên bản</dt><dd id="ver">…</dd></dl></div>
+ <div class="card"><h2>Tải lên</h2>
+  <p class="mut">Sách (EPUB, TXT) vào <b>books</b>, phông (TTF, OTF) vào <b>fonts</b>, ảnh (JPG, PNG) vào <b>pictures</b>. Có thể chọn nhiều tệp.</p>
+  <label class="drop" id="drop"><input id="files" type="file" multiple accept=".epub,.txt,.ttf,.otf,.jpg,.jpeg,.png"><b>Chạm để chọn tệp</b><br><span class="mut">hoặc kéo thả vào đây</span></label>
+  <ul id="ulist" aria-live="polite"></ul></div>
+</section>
+
+<section id="p-sach" role="tabpanel" aria-labelledby="t-sach" hidden>
+ <div class="card"><h2>Sách</h2>
+  <label for="q" class="mut">Tìm theo tên</label><input id="q" type="search" autocomplete="off" maxlength="60">
+  <p class="mut" id="bcount" role="status"></p><ul id="blist"></ul>
+  <div class="pg"><button id="bprev" type="button">‹ Trước</button><span id="bpage" class="mut"></span><button id="bnext" type="button">Sau ›</button></div>
+  <p class="msg" id="bmsg" role="status"></p></div>
+</section>
+
+<section id="p-gd" role="tabpanel" aria-labelledby="t-gd" hidden>
+ <div class="card"><h2>Giao diện</h2><div id="gd"></div></div>
+</section>
+
+<section id="p-cho" role="tabpanel" aria-labelledby="t-cho" hidden>
+ <div class="card"><h2>Màn chờ</h2><div id="cho"></div>
+  <h3>Ảnh nền</h3>
+  <p class="mut">Chọn ảnh, kéo để căn khung, dùng thanh trượt để phóng to. Ảnh được cắt đúng tỉ lệ màn hình (684 × 1216) trên điện thoại rồi mới tải lên.</p>
+  <div class="crop"><canvas id="cv" width="342" height="608" role="img" aria-label="Xem trước ảnh nền, kéo để căn khung"></canvas>
+   <div><label for="wf" class="mut">Chọn ảnh</label><input id="wf" type="file" accept="image/*">
+    <label for="zoom" class="mut">Phóng to</label><input id="zoom" type="range" min="1" max="3" step="0.01" value="1">
+    <div class="row"><button id="zreset" type="button">Căn giữa</button><button id="wsend" class="pri" type="button" disabled>Cắt và đặt làm màn chờ</button></div>
+    <p class="msg" id="wmsg" role="status">Chưa chọn ảnh</p></div></div></div>
+</section>
+
+<section id="p-cd" role="tabpanel" aria-labelledby="t-cd" hidden>
+ <div class="card"><h2>Cài đặt</h2><div id="cd"></div>
+  <h3>Chữ ký trên thanh trạng thái</h3>
+  <label for="sig" class="mut">Hiện ở giữa thanh trạng thái, để trống để ẩn</label>
+  <div class="row"><input id="sig" class="grow" type="text" maxlength="95"><button id="sigsave" class="pri" type="button">Lưu</button></div>
+  <p class="msg" id="smsg" role="status"></p></div>
+</section>
+</main>
+
+<div id="toast" class="msg" role="status" hidden></div>
+<nav aria-label="Mục chính"><div role="tablist">
+ <button id="t-may" role="tab" aria-selected="true" aria-controls="p-may" type="button">Máy</button>
+ <button id="t-sach" role="tab" aria-selected="false" aria-controls="p-sach" type="button" tabindex="-1">Sách</button>
+ <button id="t-gd" role="tab" aria-selected="false" aria-controls="p-gd" type="button" tabindex="-1">Giao diện</button>
+ <button id="t-cho" role="tab" aria-selected="false" aria-controls="p-cho" type="button" tabindex="-1">Màn chờ</button>
+ <button id="t-cd" role="tab" aria-selected="false" aria-controls="p-cd" type="button" tabindex="-1">Cài đặt</button>
+</div></nav>
+
+<dialog id="dlg"><form method="dialog" id="dform"><h2 id="dt"></h2><p id="dd" class="mut"></p>
+ <input id="dname" type="text" maxlength="200" aria-labelledby="dt"><select id="dsel" aria-labelledby="dt"></select>
+ <p class="msg err" id="derr" role="alert"></p>
+ <div class="row" style="justify-content:flex-end;margin-top:10px"><button id="dno" type="button">Huỷ</button><button id="dok" class="pri" type="submit">Đồng ý</button></div></form></dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+let policy=null,cfg={},busy=false;
+const E={400:'Yêu cầu không hợp lệ.',403:'Hãy mở trang từ địa chỉ hiện trên màn hình máy.',404:'Không tìm thấy.',408:'Quá thời gian, thử lại.',409:'Tên đã tồn tại hoặc máy đang bận.',413:'Tệp quá lớn.',500:'Máy báo lỗi, thử lại.',503:'Máy đang bận, thử lại sau.',507:'Thẻ nhớ đầy hoặc ghi lỗi.'};
+const msgOf=s=>s===0?'Mất kết nối với máy.':E[s]||'Lỗi '+s+'.';
+const size=n=>n>=1073741824?(n/1073741824).toFixed(1)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?Math.ceil(n/1024)+' KB':n+' B';
+async function api(url,opt){let r;try{r=await fetch(url,{cache:'no-store',...opt})}catch{return{status:0,body:{}}}let b={};try{b=await r.json()}catch{}return{status:r.status,body:b}}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+/* ---- tabs ---- */
+const tabs=[...document.querySelectorAll('[role=tab]')];
+function show(t){tabs.forEach(b=>{const on=b===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$(b.getAttribute('aria-controls')).hidden=!on});if(t.id==='t-sach')loadBooks();if(t.id!=='t-may')loadCfg()}
+tabs.forEach((b,i)=>{b.onclick=()=>show(b);b.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();show(n)}}});
+
+/* ---- Máy ---- */
+async function info(){const r=await api('/info');if(r.status!==200){$('net').textContent='Mất kết nối, tải lại trang';return}
+ policy=r.body;$('net').textContent='Đã kết nối';$('ver').textContent=(policy.project||'')+' '+(policy.version||'');
+ $('tf').textContent=policy.is_flash?'Chưa có thẻ TF':'còn '+size(policy.free_bytes)+' trống';
+
+ const c=await api('/settings');if(c.status===200){cfg=c.body;paintBat()}}
+function paintBat(){$('bat').textContent=cfg.battery<0||cfg.battery==null?'không rõ':cfg.battery+'%'+(cfg.charging?' · đang sạc':'')}
+const types=[[/\.(epub|txt)$/i,'/upload',0,'sách'],[/\.(ttf|otf)$/i,'/font-upload',33554432,'phông'],[/\.(jpe?g|png)$/i,'/image-upload',20971520,'ảnh']];
+function put(file,url,onp){return new Promise(res=>{const x=new XMLHttpRequest();x.open('PUT',url);x.upload.onprogress=e=>onp(e.loaded,e.total||file.size);
+ x.onload=()=>res(x.status);x.onerror=x.onabort=()=>res(0);try{x.send(file)}catch{res(0)}})}
+async function sendAll(list){if(busy)return;if(!policy||policy.is_flash){alert('Chưa có thẻ TF.');return}busy=true;const ul=$('ulist');ul.replaceChildren();
+ for(const f of list){const li=el('li','bk'),n=el('div','nm',f.name),s=el('small','', 'Đang chờ…');n.append(s);li.append(n);ul.append(li);
+  const t=types.find(t=>t[0].test(f.name)&&!f.name.startsWith('.'));
+  if(!t){s.textContent='Định dạng không hỗ trợ';s.className='err';continue}
+  if(!f.size){s.textContent='Tệp rỗng';s.className='err';continue}
+  if((t[2]&&f.size>t[2])||(t[1]==='/upload'&&policy.file_limit&&f.size>policy.file_limit)){s.textContent='Tệp quá lớn';s.className='err';continue}
+  if(f.size>policy.free_bytes){s.textContent='Thẻ TF không đủ chỗ';s.className='err';continue}
+  const url=t[1]+'?name='+encodeURIComponent(f.name);const p=(a,b)=>s.textContent='Đang tải '+Math.floor(a*100/b)+'% · '+size(a)+' / '+size(b);
+  let st=await put(f,url,p);
+  if(st===409&&confirm('Đã có tệp cùng tên. Thay thế?\n'+f.name))st=await put(f,url+'&overwrite=1',p);
+  s.textContent=st===200?'Đã lưu vào '+t[3]:msgOf(st);s.className=st===200?'good':'err';await info()}
+ busy=false}
+$('files').onchange=e=>{sendAll([...e.target.files]);e.target.value=''};
+['dragenter','dragover'].forEach(v=>$('drop').addEventListener(v,e=>{e.preventDefault();$('drop').classList.add('on')}));
+['dragleave','drop'].forEach(v=>$('drop').addEventListener(v,e=>{e.preventDefault();$('drop').classList.remove('on')}));
+$('drop').addEventListener('drop',e=>sendAll([...e.dataTransfer.files]));
+
+/* ---- Sách ---- */
+let q='',bp=0,bpages=0,timer=0;
+const rootRel=()=>(policy&&policy.root||'/sdcard/books').replace(/^\/sdcard\/?/,'');
+const rel=n=>rootRel()+'/'+n;
+async function loadBooks(){if(!policy)await info();const r=await api('/books?page='+bp+(q?'&q='+encodeURIComponent(q):''));
+ const ul=$('blist');ul.replaceChildren();
+ if(r.status!==200){$('bcount').textContent=msgOf(r.status);return}
+ bpages=r.body.pages||0;if(bp>0&&bp>=bpages){bp=0;return loadBooks()}
+ $('bcount').textContent=r.body.total+' sách';$('bpage').textContent=(bpages?bp+1:0)+' / '+bpages;$('bprev').disabled=bp<=0;$('bnext').disabled=bp+1>=bpages;
+ for(const it of r.body.items){const li=el('li','bk'),n=el('div','nm',it.name);n.append(el('small','',size(it.size)));
+  const a=el('div','acts');
+  for(const [k,l,c] of [['ren','Đổi tên',''],['mov','Chuyển','' ],['del','Xoá','dng']]){const b=el('button',c,l);b.type='button';b.setAttribute('aria-label',l+' '+it.name);b.onclick=()=>bookAct(k,it.name);a.append(b)}
+  li.append(n,a);ul.append(li)}}
+$('q').oninput=e=>{clearTimeout(timer);timer=setTimeout(()=>{q=e.target.value.trim();bp=0;loadBooks()},300)};
+$('bprev').onclick=()=>{if(bp>0){bp--;loadBooks()}};$('bnext').onclick=()=>{if(bp+1<bpages){bp++;loadBooks()}};
+let act=null;
+function ask(title,desc,mode){$('dt').textContent=title;$('dd').textContent=desc;$('dname').hidden=mode!=='name';$('dsel').hidden=mode!=='sel';if(!$('dlg').open)$('dlg').showModal();return new Promise(r=>act=r)}
+$('dno').onclick=()=>{$('dlg').close();act&&act(null)};$('dlg').onclose=()=>{act&&act(null);act=null};
+$('dform').onsubmit=e=>{e.preventDefault();const f=act;act=null;f&&f(true)};
+async function bookAct(kind,name){
+ const m=$('bmsg');m.textContent='';m.className='msg';let r;
+ $('derr').textContent='';
+ if(kind==='del'){if(!await ask('Xoá sách?',name,'none'))return;$('dlg').close();r=await api('/books?name='+encodeURIComponent(name),{method:'DELETE'})}
+ else if(kind==='ren'){$('dname').value=name;$('derr').textContent='';let nn;
+  for(;;){const go=ask('Đổi tên',name,'name');$('dname').focus();if(!await go)return;nn=$('dname').value.trim();
+   if(nn&&nn!=='.'&&nn!=='..'&&!/[\\/:*?"<>|]/.test(nn))break;$('derr').textContent='Tên không được trống hoặc chứa / \\ : * ? " < > |'}
+  $('dlg').close();r=await api('/files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'rename',path:rel(name),target:rel(nn)})})}
+ else{const dirs=await folders();const s=$('dsel');s.replaceChildren();for(const d of dirs){const o=el('option','',d);o.value=d;s.append(o)}
+  if(!await ask('Chuyển sách tới thư mục',name,'sel'))return;const to=s.value;$('dlg').close();
+  if(!to)return;r=await api('/files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'rename',path:rel(name),target:to+'/'+name})})}
+ if(r.status===200){m.textContent='Xong.';m.className='msg good';await loadBooks();await info()}else{m.textContent=msgOf(r.status);m.className='msg err'}}
+async function folders(){const out=[];const top=await api('/files');const base=rootRel();
+ if(top.status===200)for(const i of top.body.items)if(i.directory)out.push(i.name);
+ const sub=await api('/files?path='+encodeURIComponent(base));if(sub.status===200)for(const i of sub.body.items)if(i.directory)out.push(base+'/'+i.name);
+ return out.sort()}
+
+/* ---- Cài đặt dạng nhóm lựa chọn (Giao diện, Màn chờ, Cài đặt) ---- */
+const G={
+ gd:[['home','Kiểu trang chủ',[[0,'Thư mục sách gần đây'],[1,'IKEA PS 1995'],[2,'Asterisk'],[4,'Moon'],[5,'Kehai'],[6,'Dali'],[7,'Mèo'],[8,'Nhà nhỏ'],[9,'Đơn giản'],[10,'Giá sách'],[11,'Bàn đọc'],[12,'Tự chọn']]],
+  ['shelf','Kiểu kệ sách',[[1,'Kệ tối (thanh sách tối)'],[2,'Acrylic'],[6,'Kính lỏng'],[5,'Danh sách']]],
+  ['font','Cỡ chữ giao diện',[100,200,10]],['bigtext','Chữ to',null,'Tăng thêm cỡ chữ ở Ghi chú, Cài đặt…']],
+ cho:[['lock','Kiểu màn khoá',[[0,'Vé đọc sách'],[1,'Ảnh nền'],[2,'Kệ sách ghép'],[4,'Ghi chú ghim'],[5,'Bảng tên'],[6,'Thẻ ID']]],
+  ['noteframe','Khung ghi chú ghim',[[0,'Vé xé'],[1,'Kẹp giấy'],[2,'Sổ lò xo'],[3,'Giấy nhớ']]]],
+ cd:[['turn','Kiểu lật trang',[[0,'Thường'],[1,'Sóng nước'],[2,'Đọc nhanh đen trắng']]],
+  ['frame','Khung trang sách',[[0,'Tắt'],[1,'Mép giấy'],[2,'Viền mảnh'],[3,'Viền đôi'],[4,'Góc trang trí']]],
+  ['lunar','Hiện ngày âm lịch',null],['batt','Hiện % pin',null],['kosync','Tự đồng bộ tiến độ (KOSync)',null,'Tài khoản nhập trên máy, trang này không xem hay gửi mật khẩu.']]};
+function build(){for(const [pid,list] of Object.entries(G)){const box=$(pid);box.replaceChildren();let sw=null;
+ for(const [key,label,opts,hint] of list){
+  if(opts&&typeof opts[0]==='number'){const w=el('div'),l=el('label','',label),out=el('output','mut');l.htmlFor='f-'+key;l.style.fontWeight=600;out.htmlFor='f-'+key;
+   const r=el('input');r.type='range';r.id='f-'+key;r.min=opts[0];r.max=opts[1];r.step=opts[2];r.oninput=()=>out.textContent=r.value+'%';r.onchange=()=>save(key,+r.value);
+   w.append(l,document.createTextNode(' '),out,r);box.append(w);continue}
+  if(opts){const fs=el('fieldset'),lg=el('legend','',label);fs.append(lg);const g=el('div','opts');
+   for(const [v,t] of opts){const o=el('label','opt'),i=el('input');i.type='radio';i.name=key;i.value=v;i.onchange=()=>save(key,v);o.append(i,el('span','',t));g.append(o)}
+   fs.append(g);box.append(fs);continue}
+  if(!sw){sw=el('div');box.append(sw)}
+  const l=el('label','sw'),t=el('span','grow',label);if(hint){const h=el('small','mut',hint);h.style.display='block';t.append(h)}
+  const i=el('input');i.type='checkbox';i.setAttribute('role','switch');i.name=key;i.onchange=()=>save(key,i.checked?1:0);l.append(t,i);sw.append(l)}}}
+function paint(){for(const k of Object.keys(cfg)){const rs=document.querySelectorAll('input[name="'+k+'"]');
+  rs.forEach(i=>{if(i.type==='radio'){i.checked=+i.value===cfg[k];if(k==='lock'&&+i.value===1)i.disabled=!cfg.wallpaper}else if(i.type==='checkbox')i.checked=!!cfg[k]});
+  const r=$('f-'+k);if(r){r.value=cfg[k];const o=r.parentNode.querySelector('output');if(o)o.textContent=cfg[k]+'%'}}paintBat()}
+let tmr=0;
+function note(text,bad){const m=$('toast');m.textContent=text;m.className='msg '+(bad?'err':'good');m.hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>m.hidden=true,3000)}
+async function save(key,value){const r=await api('/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,value})});
+ if(r.status===200){cfg=r.body;note('Đã lưu',false)}else note('Không lưu được. '+msgOf(r.status),true);paint()}
+async function loadCfg(){const r=await api('/settings');if(r.status===200){cfg=r.body;paint()}}
+build();
+
+/* ---- chữ ký ---- */
+$('sigsave').onclick=async()=>{const t=$('sig').value,m=$('smsg');if(new TextEncoder().encode(t).length>95){m.textContent='Tối đa 95 byte (khoảng 45 chữ có dấu).';m.className='msg err';return}
+ if(/[\x00-\x1f\x7f\u2028\u2029]/.test(t)){m.textContent='Không dùng xuống dòng hay ký tự điều khiển.';m.className='msg err';return}
+ const r=await api('/signature',{method:'POST',headers:{'Content-Type':'text/plain; charset=utf-8'},body:t});
+ m.textContent=r.status===200?(t?'Đã lưu chữ ký.':'Đã xoá chữ ký.'):msgOf(r.status);m.className='msg '+(r.status===200?'good':'err')};
+api('/signature').then(r=>{if(r.status===200)$('sig').value=r.body.signature||''});
+
+/* ---- Ảnh nền: cắt đúng tỉ lệ 684x1216 ngay trên điện thoại ---- */
+const CW=684,CH=1216;let img=null,zm=1,cx=0,cy=0,ptr=null;
+const sc=()=>img?Math.max(CW/img.naturalWidth,CH/img.naturalHeight)*zm:1;
+function clamp(){if(!img)return;cx=Math.min(0,Math.max(CW-img.naturalWidth*sc(),cx));cy=Math.min(0,Math.max(CH-img.naturalHeight*sc(),cy))}
+function draw(c){const x=c.getContext('2d');x.setTransform(c.width/CW,0,0,c.height/CH,0,0);x.fillStyle='#e2e3e0';x.fillRect(0,0,CW,CH);if(img)x.drawImage(img,cx,cy,img.naturalWidth*sc(),img.naturalHeight*sc())}
+function center(){if(!img)return;zm=1;$('zoom').value='1';cx=(CW-img.naturalWidth*sc())/2;cy=(CH-img.naturalHeight*sc())/2;clamp();draw($('cv'))}
+$('wf').onchange=()=>{const f=$('wf').files[0];img=null;$('wsend').disabled=true;draw($('cv'));if(!f)return;const u=URL.createObjectURL(f),i=new Image();
+ i.onload=()=>{URL.revokeObjectURL(u);img=i;center();$('wsend').disabled=false;$('wmsg').textContent='Kéo ảnh để căn khung.';$('wmsg').className='msg'};
+ i.onerror=()=>{URL.revokeObjectURL(u);$('wmsg').textContent='Không đọc được ảnh này.';$('wmsg').className='msg err'};i.src=u};
+$('zoom').oninput=()=>{if(!img)return;const n=+$('zoom').value,k=n/zm;cx=CW/2-(CW/2-cx)*k;cy=CH/2-(CH/2-cy)*k;zm=n;clamp();draw($('cv'))};
+$('zreset').onclick=center;
+const cv=$('cv');
+cv.onpointerdown=e=>{if(!img)return;ptr={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!ptr||ptr.id!==e.pointerId)return;const k=CW/cv.getBoundingClientRect().width;cx+=(e.clientX-ptr.x)*k;cy+=(e.clientY-ptr.y)*k;ptr.x=e.clientX;ptr.y=e.clientY;clamp();draw(cv)};
+cv.onpointerup=cv.onpointercancel=()=>{ptr=null};
+$('wsend').onclick=async()=>{if(!img||busy)return;const m=$('wmsg');m.className='msg';if(!policy||policy.is_flash){m.textContent='Chưa có thẻ TF.';m.className='msg err';return}
+ busy=true;$('wsend').disabled=true;try{m.textContent='Đang cắt ảnh 684 × 1216…';const c=document.createElement('canvas');c.width=CW;c.height=CH;draw(c);let b=null;
+  for(const q of [.86,.72,.56,.42]){b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(b&&b.size<=2097152)break}
+  if(!b||b.size>2097152)throw 'Ảnh vẫn quá lớn, hãy chọn ảnh khác.';if(b.size>policy.free_bytes)throw 'Thẻ TF không đủ chỗ.';
+  const st=await put(b,'/image-upload?name='+encodeURIComponent('pico-wallpaper-'+Date.now()+'.jpg')+'&wallpaper=1',(a,t)=>m.textContent='Đang tải '+Math.floor(a*100/t)+'%');
+  if(st!==200)throw msgOf(st);m.textContent='Đã đặt làm màn chờ.';m.className='msg good';await info();await loadCfg()}
+ catch(e){m.textContent=String(e);m.className='msg err'}finally{busy=false;$('wsend').disabled=!img}};
+draw(cv);
+{const h=$(location.hash.slice(1));if(h&&tabs.includes(h))show(h)}   // #t-sach etc. opens a tab directly
+info();
+</script>
+</html>

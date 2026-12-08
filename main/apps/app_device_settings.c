@@ -139,6 +139,9 @@
 #else
 #include "soc/rtc_cntl_reg.h"
 #endif
+#ifdef KIIKO_VI_PROFILE
+#include "system25_store.h"
+#endif
 
 #if KIIKO_BOARD_METALIO47
 static EpdRect power_sleep_choice_rect(int index) {
@@ -472,6 +475,13 @@ static void upgrade_open(void) {
     upgrade_remember(esp_timer_get_time() / 1000);
     s_upgrade_notice[0] = 0;
     s_page = SETTINGS_UPGRADE;
+#ifdef KIIKO_VI_PROFILE
+    /* wave 25: first visit after a successful update: look for a newer build once, without a tap (flag cleared first) */
+    if (sys25_ota_recheck_take() && !s_update.busy) {
+        upgrade_schedule(false, esp_timer_get_time() / 1000);
+        snprintf(s_upgrade_notice, sizeof(s_upgrade_notice), "Vừa cập nhật xong, đang kiểm tra lại bản mới…");
+    }
+#endif
 }
 static const char *const TAG = "device_settings";
 // 主设置始终单行；大字号只改变字形，字体预览单独保留足够空间。
@@ -503,7 +513,11 @@ static int settings_main_row_height(void) {
 #define SETTINGS_PERSONAL_ROWS 6
 #endif
 #if KIIKO_BOARD_METALIO47
+#ifdef KIIKO_VI_PROFILE
+#define SETTINGS_MAINTENANCE_ROWS 7   /* wave 25: + "Nhật ký khởi động lại" */
+#else
 #define SETTINGS_MAINTENANCE_ROWS 6
+#endif
 #else
 #define SETTINGS_MAINTENANCE_ROWS 5
 #endif
@@ -685,6 +699,10 @@ static void wallpaper_scan(void) {
 #define PLATE_BACK(page) (page)
 #endif
 #ifdef KIIKO_VI_PROFILE
+#include "system25_store.h"
+#include "book_shelf_page_cache.h"
+#include "reader_page_cache.h"
+#include "book_lock_collage.h"
 #include "lock_avatar.h"
 #include "lock_note.h"
 #include "lock_plate_store.h"
@@ -2012,10 +2030,27 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
             stxt(fb, 64, box.y + 79, 20, details[i], EPD_DRAW_ALIGN_LEFT, false);
             if (active) epd_fill_circle(609, box.y + 66, 8, UI_GRAY_BLACK, fb);
         }
+#ifdef KIIKO_VI_PROFILE
+        {   /* wave 25: two entries under the sleep choices */
+            const char *vi_label[2] = {"Tự tắt máy", "Thông tin pin"};
+            static const char *const tier_text[SYS25_PO_TIERS] = {"Theo chế độ trên  ›", "Sau 10 phút  ›", "Sau 30 phút  ›",
+                                                                   "Sau 60 phút  ›", "Sau 120 phút  ›", "Không bao giờ  ›"};
+            const char *vi_value[2] = {tier_text[sys25_po_tier()], "Mức pin, sạc, ước tính  ›"};
+            for (int i = 0; i < 2; ++i) {
+                EpdRect box = {36, 764 + i * 92, 612, 80};
+                settings_card(fb, box, 22, UI_GRAY_WHITE, 0x70);
+                stxt(fb, 64, box.y + 20, 26, vi_label[i], EPD_DRAW_ALIGN_LEFT, false);
+                stxt(fb, 624, box.y + 24, 22, vi_value[i], EPD_DRAW_ALIGN_RIGHT, false);
+            }
+        }
+        stxt(fb, 54, 960, 20, "Tắt máy luôn lưu tiến độ đọc trước khi tắt", EPD_DRAW_ALIGN_LEFT, false);
+        stxt(fb, 54, 996, 20, "Vuốt tắt máy ở menu nguồn vẫn tắt ngay", EPD_DRAW_ALIGN_LEFT, false);
+#else
         stxt(fb, 54, 788, 18, "关机前保存进度并同步 RTC", EPD_DRAW_ALIGN_LEFT, false);
         stxt(fb, 54, 830, 18, "USB 连接时暂缓休眠", EPD_DRAW_ALIGN_LEFT, false);
         stxt(fb, 54, 882, 18, "电源菜单滑动关机始终直接断电", EPD_DRAW_ALIGN_LEFT, false);
         stxt(fb, 54, 928, 20, "设置了锁屏密码时仍需验证", EPD_DRAW_ALIGN_LEFT, false);
+#endif
         settings_navigation(fb);
         return;
     }
@@ -2118,6 +2153,11 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
             }
 #endif
             if (s_update.state == PICO_UPDATE_DOWNLOADING) draw_upgrade_progress(fb);
+#ifdef KIIKO_VI_PROFILE
+            if (!s_update.busy && s_update.state == PICO_UPDATE_FAILED && s_update.low_memory)
+                ui_draw_button(fb, (EpdRect){60, 550, 564, 62}, "Dọn bộ nhớ và thử lại", true);
+            else
+#endif
             ui_draw_button(fb, (EpdRect){60, 550, 564, 62}, s_update.busy ? "取消联网更新" :
                 s_update.state == PICO_UPDATE_AVAILABLE ? "开始更新" : "检查更新", s_update.state == PICO_UPDATE_AVAILABLE);
             settings_card(fb, (EpdRect){36, 662, 612, 262}, 22, UI_GRAY_WHITE, 0x70);
@@ -2353,9 +2393,15 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
     setting_group(fb,SETTINGS_PERSONAL_Y-49,"个性化功能",SETTINGS_PERSONAL_Y,
                   personal_icons,personal_labels,personal_values,SETTINGS_PERSONAL_ROWS);
 #if KIIKO_BOARD_METALIO47
+#ifdef KIIKO_VI_PROFILE
+    const char *maintenance_labels[]={"系统升级","内存卡恢复","保存与恢复","屏幕修复","BOOT 刷机","恢复出厂设置","Nhật ký khởi động lại"};
+    const char *maintenance_values[]={"OTA / TF 卡","挂卡与字体","配置","清除条纹","电脑刷机","重置系统","Lỗi, sụt áp"};
+    const int maintenance_icons[]={12,11,8,17,13,11,8};
+#else
     const char *maintenance_labels[]={"系统升级","内存卡恢复","保存与恢复","屏幕修复","BOOT 刷机","恢复出厂设置"};
     const char *maintenance_values[]={"OTA / TF 卡","挂卡与字体","配置","清除条纹","电脑刷机","重置系统"};
     const int maintenance_icons[]={12,11,8,17,13,11};
+#endif
 #else
     const char *maintenance_labels[]={"系统升级","保存与恢复","屏幕修复","BOOT 刷机","恢复出厂设置"};
     const char *maintenance_values[]={"OTA / TF 卡","配置","清除条纹","电脑刷机","重置系统"};
@@ -3011,11 +3057,19 @@ static app_redraw_t on_tick(app_ctx_t *ctx) {
             esp_err_t error = pico_ota_install(PICO_OTA_UPDATE_PATH, s_upgrade_notice, sizeof(s_upgrade_notice));
 #endif
             s_upgrade_restart = error == ESP_OK;
+#ifdef KIIKO_VI_PROFILE
+            if (s_upgrade_restart) sys25_ota_recheck_set();
+#endif
             return APP_REDRAW_PAGE;
         }
         pico_online_get_status(&s_update);
         if (s_update.state == PICO_UPDATE_READY && !s_update.busy) {
-            if (pico_online_commit() == ESP_OK) { esp_restart(); return APP_REDRAW_NONE; }
+            if (pico_online_commit() == ESP_OK) {
+#ifdef KIIKO_VI_PROFILE
+                sys25_ota_recheck_set();   /* wave 25: after the restart the update page checks once more by itself */
+#endif
+                esp_restart(); return APP_REDRAW_NONE;
+            }
             pico_online_get_status(&s_update);
         }
         uint32_t now = esp_timer_get_time() / 1000;
@@ -3287,6 +3341,17 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
             if (s_update.busy) { s_upgrade_job = UPGRADE_JOB_NONE; s_upgrade_offer_pending = false; pico_online_cancel_join(); }
             else if (s_update.state == PICO_UPDATE_AVAILABLE) { s_upgrade_confirm = true; s_upgrade_online = true; }
             else {
+#ifdef KIIKO_VI_PROFILE
+                if (s_update.state == PICO_UPDATE_FAILED && s_update.low_memory) {
+                    /* wave 25: free every rebuildable cache (covers, shelf page, reader page, lock collage), then check again;
+                     * a found update opens the normal confirm card. */
+                    app_home_cover_mode_changed();
+                    app_book_cover_mode_changed();
+                    book_shelf_page_release();
+                    reader_page_cache_invalidate();
+                    book_lock_collage_invalidate();
+                }
+#endif
                 upgrade_schedule(false, esp_timer_get_time() / 1000);
                 return APP_REDRAW_PAGE;
             }
@@ -3661,6 +3726,10 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
                 return APP_REDRAW_PAGE;
             }
         }
+#ifdef KIIKO_VI_PROFILE
+        if (ui_rect_hit((EpdRect){36, 764, 612, 80}, ev->x0, ev->y0)) { extern const app_desc_t app_vi_power; ctx->request_app = &app_vi_power; return APP_REDRAW_NONE; }
+        if (ui_rect_hit((EpdRect){36, 856, 612, 80}, ev->x0, ev->y0)) { extern const app_desc_t app_vi_battery; ctx->request_app = &app_vi_battery; return APP_REDRAW_NONE; }
+#endif
         return APP_REDRAW_NONE;
     }
 #else
@@ -3891,6 +3960,9 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
     }
     if(y>=SETTINGS_MAINTENANCE_Y && y<SETTINGS_MAINTENANCE_Y+SETTINGS_MAINTENANCE_ROWS*SETTINGS_ROW_H) {
         row=(y-SETTINGS_MAINTENANCE_Y)/SETTINGS_ROW_H;
+#ifdef KIIKO_VI_PROFILE
+        if(row==6){extern const app_desc_t app_vi_reclog;ctx->request_app=&app_vi_reclog;return APP_REDRAW_NONE;}   /* wave 25 */
+#endif
 #if KIIKO_BOARD_METALIO47
         if(row==1){s_page=SETTINGS_SD_RECOVERY;s_sd_notice[0]=0;return APP_REDRAW_PAGE;}
         if(row>1)--row;

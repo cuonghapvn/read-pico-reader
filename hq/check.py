@@ -51,6 +51,8 @@ TESTS = [
     'tools/library_tiles_host_test.py',
     'tools/reader_rotate_host_test.py',
     'tools/dict_host_test.py',
+    'tools/web26_host_test.py',
+    'tools/system25_host_test.py',
 ]
 
 

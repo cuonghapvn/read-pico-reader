@@ -88,9 +88,13 @@ static esp_err_t flash_finish(esp_ota_handle_t handle, bool aborting) {
 }
 static void state(pico_update_state_t value, const char *message) {
 #if KIIKO_VI_PROFILE
+    const bool low_memory = value == PICO_UPDATE_FAILED && strstr(message, "内存不足") != NULL;   /* before translation */
     message = ui_tr(message);   /* the catalog only translates literals in flash, so translate before the text is copied to RAM */
 #endif
     xSemaphoreTake(s_mutex, portMAX_DELAY);
+#if KIIKO_VI_PROFILE
+    s_status->low_memory = low_memory;
+#endif
     s_status->state = value;
     snprintf(s_status->message, sizeof(s_status->message), "%s", message);
     ++s_status->revision;

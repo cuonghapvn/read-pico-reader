@@ -108,6 +108,9 @@ void sim_command(const char *command){char line[2048];snprintf(line,sizeof(line)
  else if(sscanf(line,"up %d %d",&x,&y)==2)feed(x,y,false);
  else if(sscanf(line,"tap %d %d",&x,&y)==2){feed(x,y,true);vTaskDelay(35);feed(x,y,false);}
 #ifdef KIIKO_VI_PROFILE
+ else if(!strncmp(line,"app ",4)){   // wave 25: `app power|battery|reclog` opens a settings sub-app directly
+  extern const app_desc_t app_vi_power,app_vi_battery,app_vi_reclog;
+  if(!locked){if(!strncmp(line+4,"power",5))change(&app_vi_power,true);else if(!strncmp(line+4,"battery",7))change(&app_vi_battery,true);else if(!strncmp(line+4,"reclog",6))change(&app_vi_reclog,true);}}
  else if(!strncmp(line,"key orange ",11)){if(!locked)sim_orange(!strncmp(line+11,"long",4)?ORANGE_EV_LONG:ORANGE_EV_SHORT);}
 #endif
  else if(sscanf(line,"key %d",&n)==1){if(locked)wake();else if(current->on_key)settle(current->on_key(&ctx,n));}

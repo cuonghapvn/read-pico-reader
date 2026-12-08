@@ -59,6 +59,13 @@
 #endif
 #include "auto_lock.h"
 #include "crash_note.h"
+#ifdef KIIKO_VI_PROFILE
+#include "system25_store.h"
+/* wave 25: sleep.c counts the "Tự tắt máy" delay from the last interaction; hand it over right before every lock sleep. */
+#define SYS25_ORIGIN(ms) sys25_set_idle_origin_us((int64_t)(ms) * 1000)
+#else
+#define SYS25_ORIGIN(ms) ((void)(ms))
+#endif
 
 #include <string.h>
 
@@ -1133,6 +1140,9 @@ void app_loop_run(const app_loop_config_t* config) {
     // 上次崩溃的现场（异常类型与触发地址）：有的话打一遍，串口和屏幕各有一份。
     // The previous panic scene, when there was one: logged here, and shown on the home screen.
     crash_note_log();
+#ifdef KIIKO_VI_PROFILE
+    sys25_boot();   // wave 25: queue a recovery-log line after an abnormal reset; written to the card by sys25_tick
+#endif
 #ifdef KIIKO_LOCAL_LATENCY
     local_latency_init();
 #endif
@@ -1442,6 +1452,7 @@ void app_loop_run(const app_loop_config_t* config) {
                         prepare_lock(&ctx, current, true);
                         extern const app_desc_t app_book;
                         main_lock_boundary();
+                        SYS25_ORIGIN(ctx.now_ms);
                         enter_lock_and_sleep(ctx.hl, &s_lock_ignore_until_ms, ctx.acc, ctx.tp,
                                              current == &app_book && app_book_reader_body_visible());
                         (void)ble_pt_take_standby();
@@ -1649,6 +1660,7 @@ void app_loop_run(const app_loop_config_t* config) {
                     if (reader_power_lock) {
                         prepare_lock(&ctx, current, true);
                         main_lock_boundary();
+                        SYS25_ORIGIN(ctx.now_ms);
                         enter_lock_and_sleep(ctx.hl, &s_lock_ignore_until_ms, ctx.acc, ctx.tp, true);
                         (void)ble_pt_take_standby();
                         display_request_full_refresh();
@@ -1698,6 +1710,7 @@ void app_loop_run(const app_loop_config_t* config) {
                         prepare_lock(&ctx, current, true);
                         extern const app_desc_t app_book;
                         main_lock_boundary();
+                        SYS25_ORIGIN(ctx.now_ms);
                         enter_lock_and_sleep(ctx.hl, &s_lock_ignore_until_ms, ctx.acc, ctx.tp,
                                              !menu_open && current == &app_book && app_book_reader_body_visible());
                         (void)ble_pt_take_standby();
@@ -1855,6 +1868,18 @@ void app_loop_run(const app_loop_config_t* config) {
             ctx.request_app || ctx.request_menu || ctx.request_return;
         if (idle_blocked || requested_idle != idle_minutes) last_input_ms = ctx.now_ms;
         idle_minutes = requested_idle;
+#ifdef KIIKO_VI_PROFILE
+        sys25_tick(ctx.now_ms);
+        // wave 25 "Tự tắt máy": power off after the chosen idle time while awake (the sleeping case is handled in sleep.c);
+        // never while a transfer, update, USB card or touch is active (same gate as the auto lock).
+        if (!idle_blocked && !pico_online_busy() && ctx.now_ms >= s_lock_ignore_until_ms &&
+            sys25_po_due(ctx.now_ms, last_input_ms, sys25_po_tier())) {
+            last_input_ms = ctx.now_ms;   // a deferred power-off (position not saved) retries after a full interval
+            held_key = -1;
+            cancel_gesture(&ctx, current, &gesture);
+            run_power_action(&ctx, current, false);
+        }
+#endif
         // Recognized standby uses the existing lock/resume path, with normal lock safety gates.
         extern const app_desc_t app_book;
         bool remote_lock=remote_standby && !menu_open && !s_quick.open && !quick_input_owned && !ai_overlay_open() &&
@@ -1873,6 +1898,7 @@ void app_loop_run(const app_loop_config_t* config) {
             prepare_lock(&ctx, current, remote_lock);
             extern const app_desc_t app_book;
             main_lock_boundary();
+            SYS25_ORIGIN(last_input_ms);
             enter_lock_and_sleep(ctx.hl, &s_lock_ignore_until_ms, ctx.acc, ctx.tp,
                                  !menu_open && current == &app_book && app_book_reader_body_visible());
             (void)ble_pt_take_standby();

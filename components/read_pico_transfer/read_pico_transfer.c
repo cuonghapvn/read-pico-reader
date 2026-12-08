@@ -587,6 +587,9 @@ static int list_books(const char *root, const char *query, size_t page, transfer
 static bool s_ble_network_reserved;
 #include "transfer_policy.h"
 #include "transfer_credentials_store.h"
+#ifdef KIIKO_VI_PROFILE
+#include "../../main/web_vi/web_settings.h"
+#endif
 #include "esp_event.h"
 #include "esp_heap_caps.h"
 #include "transfer_http_time.h"
@@ -676,8 +679,14 @@ static void time_wifi_event(void *arg, esp_event_base_t base, int32_t id, void *
     }
 }
 static transfer_connection_t s_connection;
+#ifdef KIIKO_VI_PROFILE
+// wave 26: the Vietnamese phone page is embedded gzip-compressed (tools/gen_web_vi.py); the default build keeps upstream page.
+extern const char upload_start[] asm("_binary_upload_vi_html_gz_start");
+extern const char upload_end[] asm("_binary_upload_vi_html_gz_end");
+#else
 extern const char upload_start[] asm("_binary_upload_html_start");
 extern const char upload_end[] asm("_binary_upload_html_end");
+#endif
 
 void read_pico_transfer_get_status(read_pico_transfer_status_t *out) {
     if (!out) return;
@@ -1273,7 +1282,13 @@ static esp_err_t respond_error(httpd_req_t *req, int code) {
 
 static esp_err_t index_handler(httpd_req_t *req) {
     httpd_resp_set_type(req, "text/html; charset=utf-8");
+#ifdef KIIKO_VI_PROFILE
+    httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    return httpd_resp_send(req, upload_start, upload_end - upload_start);   // EMBED_FILES: no trailing NUL
+#else
     return httpd_resp_send(req, upload_start, upload_end - upload_start - 1);
+#endif
 }
 
 static esp_err_t info_handler(httpd_req_t *req) {
@@ -1588,6 +1603,32 @@ static bool recv_small_body(httpd_req_t *req, char *body, size_t cap) {
     body[done] = 0;
     return true;
 }
+#ifdef KIIKO_VI_PROFILE
+// wave 26: GET returns the current values, POST {"key":..,"value":..} changes ONE value through the same setter the on-device
+// settings page uses. Same host/origin guard as the other management routes; a JSON Content-Type is required so a cross-site
+// HTML form cannot post. Values are validated by the pure core (main/web_vi/web_settings.c); unknown keys are rejected.
+static esp_err_t settings_handler(httpd_req_t *req) {
+    if (!management_request(req)) return respond_error(req, 403);
+    if (req->method == HTTP_POST) {
+        char type[80], body[WVS_BODY_MAX + 1];
+        if (httpd_req_get_hdr_value_str(req, "Content-Type", type, sizeof(type)) != ESP_OK ||
+            strncasecmp(type, "application/json", 16) || req->content_len == 0 || req->content_len > WVS_BODY_MAX ||
+            !recv_small_body(req, body, sizeof(body)))
+            return wifi_response(req, "400 Bad Request", "{\"error\":\"bad_request\"}");
+        wvs_cmd_t cmd;
+        if (wvs_parse(body, req->content_len, &cmd) != WVS_OK)
+            return wifi_response(req, "400 Bad Request", "{\"error\":\"bad_request\"}");
+        if (!wvs_apply(&cmd)) return wifi_response(req, "500 Internal Server Error", "{\"error\":\"save_failed\"}");
+    } else if (req->method != HTTP_GET) {
+        return respond_error(req, 400);
+    }
+    int vals[WVS_COUNT], battery, charging, wallpaper;
+    wvs_snapshot(vals, &battery, &charging, &wallpaper);
+    char out[320];
+    if (!wvs_format(out, sizeof(out), vals, battery, charging, wallpaper)) return ESP_ERR_NO_MEM;
+    return wifi_response(req, "200 OK", out);
+}
+#endif
 // 两种传书模式共用签名接口，沿用文件操作的忙碌与停止保护。
 // Both transfer modes share this endpoint and the existing mutation/stop admission guard.
 static esp_err_t signature_handler(httpd_req_t *req) {
@@ -2363,7 +2404,7 @@ esp_err_t read_pico_transfer_start(const read_pico_transfer_cfg_t *cfg) {
     // File metadata and wallpaper settings access NVS; the HTTP stack must remain readable while caches are disabled.
     // 在无线电启动前预留网页任务，避免 WiFi 内存碎片导致任务创建失败。
     // Reserve the HTTP task before starting the radio to avoid WiFi heap fragmentation.
-    http.stack_size = 12288; http.max_uri_handlers = 18; http.max_open_sockets = 3;
+    http.stack_size = 12288; http.max_uri_handlers = 20; http.max_open_sockets = 3;
     http.recv_wait_timeout = 15;
     http.send_wait_timeout = 15;
     http.task_caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
@@ -2398,6 +2439,10 @@ esp_err_t read_pico_transfer_start(const read_pico_transfer_cfg_t *cfg) {
         { .uri = "/titles", .method = HTTP_POST, .handler = titles_handler },
         { .uri = "/wifi", .method = HTTP_POST, .handler = wifi_handler },
         { .uri = "/wifi", .method = HTTP_DELETE, .handler = wifi_handler },
+#ifdef KIIKO_VI_PROFILE
+        { .uri = "/settings", .method = HTTP_GET, .handler = settings_handler },
+        { .uri = "/settings", .method = HTTP_POST, .handler = settings_handler },
+#endif
     };
     err = transfer_register_routes(s_http, routes, sizeof(routes)/sizeof(*routes));
     if (err != ESP_OK) goto fail;

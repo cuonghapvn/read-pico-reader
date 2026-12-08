@@ -27,6 +27,9 @@
 #include "lock_screen.h"
 #include "read_pico_sd.h"
 #include "usb_storage.h"
+#if KIIKO_VI_PROFILE
+#include "system25_store.h"
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -380,8 +383,26 @@ app_wake_source_t app_light_sleep_wait_timed(sc7a20h_handle_t acc,uint32_t timeo
     metalio_frontlight(0,50);
     app_wake_source_t wake=APP_WAKE_NONE;
     bool usb_was_blocked=metalio_usb_blocks_sleep();
+#if KIIKO_VI_PROFILE
+    // wave 25: an explicit "Tự tắt máy" tier overrides the upstream 10-minute rule and is counted from the last interaction
+    // (the loop hands over its timestamp once per sleep); tier 0 keeps upstream behaviour.
+    int64_t off_delay=app_settings_keep_light_sleep()?0:
+        app_settings_staged_shutdown()?APP_LOCK_OFF_AFTER_US:1;
+    int64_t off_rearm=off_delay;
+    {
+        const int64_t origin=sys25_idle_origin_us();
+        sys25_set_idle_origin_us(0);
+        const int64_t tier_delay=sys25_po_off_delay_us(sys25_po_tier(),start,origin);
+        if(tier_delay>=0) {
+            off_delay=tier_delay;
+            off_rearm=tier_delay?(int64_t)sys25_po_minutes(sys25_po_tier())*60000000:0;   // USB unplug restarts the full tier
+        }
+    }
+#else
     const int64_t off_delay=app_settings_keep_light_sleep()?0:
         app_settings_staged_shutdown()?APP_LOCK_OFF_AFTER_US:1;
+    const int64_t off_rearm=off_delay;
+#endif
     int64_t off_at=s_lock_sleep_touch&&!timeout_ms&&off_delay ? start+off_delay : 0;
     int64_t off_retry_at=off_at;
     bool frame_marked=false,frame_mark_attempted=false;
@@ -395,9 +416,9 @@ app_wake_source_t app_light_sleep_wait_timed(sc7a20h_handle_t acc,uint32_t timeo
         if (usb && !usb_was_blocked) metalio_usb_serial_reconnect();
         // 充电暂缓关机；拔线后重新计满十分钟，不能执行充电期间已过期的截止时间。
         // Charging defers shutdown; unplugging starts a fresh ten-minute interval.
-        if (usb && off_at) off_retry_at=off_at=esp_timer_get_time()+off_delay;
+        if (usb && off_at) off_retry_at=off_at=esp_timer_get_time()+off_rearm;
         if (!usb && usb_was_blocked && off_at)
-            off_retry_at=off_at=esp_timer_get_time()+off_delay;
+            off_retry_at=off_at=esp_timer_get_time()+off_rearm;
         usb_was_blocked=usb;
         lock_resume_io_service();
         lock_resume_service();

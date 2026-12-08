@@ -47,6 +47,9 @@ typedef struct {
     uint32_t revision, received;
     char message[96];
     bool busy;
+#if KIIKO_VI_PROFILE
+    bool low_memory;   /* wave 25: the last failure was "not enough memory": the page offers "Dọn bộ nhớ và thử lại" */
+#endif
 } pico_update_status_t;
 
 /// 有界解析、型号与版本验证；不接触网络。/ Bounded parsing, board and version validation without networking.

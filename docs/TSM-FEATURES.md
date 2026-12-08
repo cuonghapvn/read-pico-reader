@@ -167,13 +167,13 @@ Mục mới so với 1.0.18 mà mình chưa có hoặc mới có một phần. "
 | Đồng hồ có thời tiết; app Thời tiết theo giờ + 7 ngày, độ ẩm, gió, UV (Open-Meteo) | ✓ (wave 19) | 19 |
 | Ghi chú ghim 4 khung trang trí (vé xé, kẹp giấy, sổ lò xo, giấy nhớ), chạm để đổi khung | ✓ | 24 |
 | Thẻ ID: ảnh đại diện, mã vạch | ✓ | 24 |
-| Tắt máy tự động sau 10/30/60/120 phút | ? (cần kiểm upstream) | 25 |
-| Trang Thông tin pin | ✗ | 25 |
-| Gán phím: đổi chức năng phím cứng, phím cảm ứng, nút AI khi đọc và ngoài sách | ~ (phím cam, 14) | 25 |
-| Cài đặt nhanh dạng ô chữ to: Ngủ ngay, xoay màn, chụp màn hình, đèn +/− | ~ (upstream) | 25 |
-| Ghi nhật ký khởi động lại bất thường `.metalio_s31/recovery.log` | ~ | 25 |
-| Màn Cập nhật: nút Dọn bộ nhớ và thử lại; tự khởi động lại rồi kiểm tra | ~ | 25 |
-| Trang web Chuyển tệp kiểu điện thoại, 5 tab (Máy, Sách, Giao diện, Màn chờ, Cài đặt), lưu ngay | ~ (upstream có trang web) | 26 |
+| Tắt máy tự động sau 10/30/60/120 phút | ✓ (wave 25: upstream chỉ có khóa 1/5/10 phút + tắt sau 10 phút ngủ; mình thêm mức tắt hẳn, tính từ lần chạm cuối) | 25 |
+| Trang Thông tin pin | ✓ (wave 25: %, mV, sạc, ước tính, lần sạc đầy, nhiệt độ PMU; chip không báo chu kỳ/độ chai) | 25 |
+| Gán phím: đổi chức năng phím cứng, phím cảm ứng, nút AI khi đọc và ngoài sách | ~ (upstream đã có gán phím/giữ/vùng chạm khi đọc + menu phím cam; chưa làm phần "ngoài sách", chưa làm ở wave 25) | 25 |
+| Cài đặt nhanh dạng ô chữ to: Ngủ ngay, xoay màn, chụp màn hình, đèn +/− | ~ (upstream; chưa làm ở wave 25) | 25 |
+| Ghi nhật ký khởi động lại bất thường `.metalio_s31/recovery.log` | ✓ (wave 25: xoay 64 KB, trình xem ở Cập nhật & khôi phục) | 25 |
+| Màn Cập nhật: nút Dọn bộ nhớ và thử lại; tự khởi động lại rồi kiểm tra | ✓ (wave 25; kiểm lại chạy ở lần mở trang Cập nhật kế tiếp) | 25 |
+| Trang web Chuyển tệp kiểu điện thoại, 5 tab (Máy, Sách, Giao diện, Màn chờ, Cài đặt), lưu ngay | ✓ (wave 26: tiếng Việt, ưu tiên điện thoại, cắt ảnh màn chờ trong trình duyệt; chưa thử trên máy) | 26 |
 | Kho ứng dụng và trò chơi: Tải thêm / Gỡ (giữ dữ liệu) | ✗ | gác |
 | Đọc thành tiếng, màn Nghe sách, phím lật trang thành âm lượng | ✗ | gác: cần xác nhận phần cứng loa |
 | Ghi âm (ghi, nghe lại, xoá); tai nghe Bluetooth cho sách nói, ghi âm, chuông | ✗ | gác: upstream không có driver âm thanh, chưa rõ chân codec/loa/mic trên máy |
