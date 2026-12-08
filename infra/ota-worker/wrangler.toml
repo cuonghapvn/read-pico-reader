@@ -3,7 +3,8 @@
 name = "lab-eink-ota"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
-workers_dev = true          # https://lab-eink-ota.<account>.workers.dev ; every route needs the bearer token. Use a custom domain later if wanted.
+workers_dev = false         # account has no workers.dev subdomain; served only on the custom domain below. Every route needs the bearer token.
+routes = [{ pattern = "ota-eink.cuongn.com", custom_domain = true }]
 
 [[r2_buckets]]
 binding = "OTA"
