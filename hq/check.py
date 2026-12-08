@@ -42,6 +42,7 @@ TESTS = [
     'tools/streak_host_test.py',
     'tools/home_simple_host_test.py',
     'tools/home_shelf_host_test.py',
+    'tools/home_custom_host_test.py',
     'tools/big_text_host_test.py',
     'tools/lunar_host_test.py',
     'tools/ota_vi_host_test.py',
@@ -49,6 +50,7 @@ TESTS = [
     'tools/weather_host_test.py',
     'tools/library_tiles_host_test.py',
     'tools/reader_rotate_host_test.py',
+    'tools/dict_host_test.py',
 ]
 
 

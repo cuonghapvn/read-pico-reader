@@ -116,3 +116,7 @@ main/kosync/ ports the KOReader sync logic of CrossPoint Reader (lib/KOReaderSyn
 ## Open-Meteo (weather data, CC BY 4.0)
 
 The "Thời tiết" app (main/weather/, vi profile) shows forecasts and place search from Open-Meteo.com (https://open-meteo.com), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit shown in the app: "Dữ liệu: Open-Meteo.com (CC BY 4.0)". No API key; free tier is for non-commercial use. Fixtures in tools/fixtures/weather/ are captured API answers.
+
+## Wiktionary (dictionary data, CC BY-SA 4.0 / GFDL; not shipped)
+
+The dictionary lookup (main/dict/, vi profile) reads dictionaries that the owner builds with tools/dict_build.py from the Wiktionary StarDict builds of xxyzz (https://xxyzz.github.io/wiktionary_stardict/, built from Wiktionary dumps) and copies to the TF card (`/.readpico/dict/`). The firmware contains no dictionary text. Wiktionary text is licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) and GFDL; the converter only turns the entries into plain text and each built folder carries an ATTRIBUTION.txt with the source and licence. Personal use on the owner's own reader.

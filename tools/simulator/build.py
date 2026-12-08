@@ -30,7 +30,7 @@ if metalio:
   # Wave 6a KOSync core + settings page (libcurl transport src/kosync_http_host.c).
   sources+=['kosync/kosync_md5.c','kosync/kosync_core.c','kosync/kosync_xpath.c','kosync/kosync_client.c','kosync/kosync_store.c','kosync/kosync_job.c','apps/app_kosync.c']
   # Wave 5a tools + games page (main/apps/app_fun*.c, logic in main/fun/).
-  sources+=['fun/fun_blob.c','fun/fun_store.c','fun/pomodoro.c','fun/habit.c','fun/todo.c','fun/sudoku_gen.c','fun/minesweeper.c','fun/caro_ai.c','fun/nonogram.c','fun/seabattle.c','fun/tictactoe.c','fun/g2048.c','fun/dice.c','notes/notes_store.c','notes/notes_text.c','notes/lock_note.c','notes/lock_extra.c','notes/lock_avatar.c','notes/lock_plate.c','notes/lock_plate_store.c','notes/lock_plate_draw.c','QRCODEGEN','apps/app_fun_notes.c','fun/streak.c','fun/streak_data.c','apps/app_fun_streak.c','app/lunar_vi.c','app/orange_key.c','ui/ui_ai_menu.c','app/vi_prefs.c','app/reader_rotate.c','apps/app_vi_prefs.c','apps/home_simple.c','apps/home_shelf.c','apps/home_desk.c','apps/app_fun.c','apps/app_fun_tools.c','apps/app_fun_games.c','apps/app_fun_games2.c','weather/weather.c','weather/weather_store.c','weather/weather_job.c','apps/weather_icons.c','apps/app_fun_weather.c','apps/library_tiles.c']
+  sources+=['fun/fun_blob.c','fun/fun_store.c','fun/pomodoro.c','fun/habit.c','fun/todo.c','fun/sudoku_gen.c','fun/minesweeper.c','fun/caro_ai.c','fun/nonogram.c','fun/seabattle.c','fun/tictactoe.c','fun/g2048.c','fun/dice.c','notes/notes_store.c','notes/notes_text.c','notes/lock_note.c','notes/lock_extra.c','notes/lock_avatar.c','notes/lock_plate.c','notes/lock_plate_store.c','notes/lock_plate_draw.c','QRCODEGEN','apps/app_fun_notes.c','fun/streak.c','fun/streak_data.c','apps/app_fun_streak.c','app/lunar_vi.c','app/orange_key.c','ui/ui_ai_menu.c','app/vi_prefs.c','app/reader_rotate.c','apps/app_vi_prefs.c','apps/home_simple.c','apps/home_shelf.c','apps/home_desk.c','apps/home_custom.c','apps/home_custom_store.c','apps/app_fun.c','apps/app_fun_tools.c','apps/app_fun_games.c','apps/app_fun_games2.c','weather/weather.c','weather/weather_store.c','weather/weather_job.c','apps/weather_icons.c','apps/app_fun_weather.c','apps/library_tiles.c','dict/dict.c','apps/dict_ui.c','apps/app_fun_dict.c']
 def source_for(name):
  if name=='SEARCH':rel='components/read_pico_search/read_pico_search.c'
  elif name=='LOCALE':rel='components/kiiko_locale/ui_locale.c'
@@ -42,7 +42,7 @@ def source_for(name):
  if name=='apps/app_book.c':return r/'src/book_preview.c',f/'main/apps'
  override=f/'boards'/board/'src'/rel
  return (override if override.exists() else f/rel),(f/rel).parent
-incs=[r/'shim',f/'main']+[f/'main'/d for d in ['app','apps','ui','font','book','factory','opds','fun','kosync','notes','ota_vi','weather']]+sorted((f/'components').glob('*/include'))+[f/'components/kiiko_locale']
+incs=[r/'shim',f/'main']+[f/'main'/d for d in ['app','apps','ui','font','book','factory','opds','fun','kosync','notes','ota_vi','weather','dict']]+sorted((f/'components').glob('*/include'))+[f/'components/kiiko_locale']
 flags=['-std=gnu11','-O1','-g','-fno-common','-Wno-format','-Wno-unused-value','-Wno-deprecated-declarations','-Wno-incompatible-pointer-types',*defs,'-include',str(r/'shim/host.h')]+[str(x) for p in incs for x in ['-I',p]]
 # Host copy of app_book.c without threaded prefetch (src/book_preview.c, git-ignored).
 os.environ['PICO_SIM_FIRMWARE']=str(f);runpy.run_path(str(r/'src/prepare_host.py'))

@@ -94,7 +94,7 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 
 | Chức năng TSM | Mình |
 |---|---|
-| 4 kiểu: Cổ điển, Giá sách (kệ gỗ, cây, mèo đen), Bàn đọc, Đơn giản (bìa to, số liệu, phím tắt/trích dẫn; mặc định khi cài mới) | ~ Đợt 16 thêm Giá sách + Bàn đọc (`home_shelf`/`home_desk`, `home_scenes.inc`). Đơn giản: có (đợt 12, `main/apps/home_simple.[ch]` + `app_dashboard.c`: bìa to, phút hôm nay/mục tiêu, chuỗi đọc, 4 phím tắt, trích dẫn ghim; mặc định khi cài mới, bộ chọn kiểu trang chủ có thêm lựa chọn). Cổ điển/Giá sách/Bàn đọc: không, giữ các kiểu đồng hồ/thư mục của upstream |
+| 4 kiểu: Cổ điển, Giá sách (kệ gỗ, cây, mèo đen), Bàn đọc, Đơn giản (bìa to, số liệu, phím tắt/trích dẫn; mặc định khi cài mới) | ~ Đợt 16 thêm Giá sách + Bàn đọc (`home_shelf`/`home_desk`, `home_scenes.inc`). Đơn giản: có (đợt 12, `main/apps/home_simple.[ch]` + `app_dashboard.c`: bìa to, phút hôm nay/mục tiêu, chuỗi đọc, 4 phím tắt, trích dẫn ghim; mặc định khi cài mới, bộ chọn kiểu trang chủ có thêm lựa chọn). Cổ điển/Giá sách/Bàn đọc: không, giữ các kiểu đồng hồ/thư mục của upstream. Đợt 22 thêm "Tự chọn" (xem dòng Trang chủ Tự chọn) |
 
 ## 11. Màn hình khoá
 
@@ -155,11 +155,11 @@ Mục mới so với 1.0.18 mà mình chưa có hoặc mới có một phần. "
 
 | Chức năng TSM 1.3.4 | Mình | Đợt |
 |---|---|---|
-| Tra từ khi đọc: chọn chữ → Tra từ, từ điển Việt‑Việt / Anh‑Việt tải về thẻ | ✗ | 20 |
+| Tra từ khi đọc: chọn chữ → Tra từ, từ điển Việt‑Việt / Anh‑Việt tải về thẻ | ~ (20: chọn từ theo chip của trang, không bôi theo chữ; từ điển Wiktionary tự dựng bằng `tools/dict_build.py`, chép vào thẻ TF; trang Tra từ gõ Telex ở Ghi chú) | 20 |
 | Bôi đen theo chữ (không chỉ theo câu) để trích dẫn / tra từ | ~ (theo câu) | 20 |
 | Xoay màn hình khi đọc: dọc, ngang trái, ngang phải; nhớ theo từng sách | ✓ (đợt 21, vi profile; chạm giữa trang trả về dọc để mở thanh công cụ; chưa thử trên máy) | 21 |
 | 5 kiểu khung trang trong Hiển thị đọc | ✓ (đợt 21: Tắt, Mép giấy, Viền mảnh, Viền đôi, Góc; chọn ở Giao diện & bàn phím) | 21 |
-| Trang chủ Tự chọn: 8 bố cục, hơn 40 khối (sách, đồng hồ lật số, lịch, trích dẫn, lời nhắn, bầu trời đêm...), 3 kiểu khung khối, giữ ô để đổi khối | ✗ | 22 |
+| Trang chủ Tự chọn: 8 bố cục, hơn 40 khối (sách, đồng hồ lật số, lịch, trích dẫn, lời nhắn, bầu trời đêm...), 3 kiểu khung khối, giữ ô để đổi khối | ~ Đợt 22: 8 bố cục, 27 khối vững (mỗi khối có bản nhỏ và lớn), 3 kiểu khung, giữ ô để chọn khối, giữ chỗ trống hoặc nút "Bố cục & khung" để đổi bố cục; blob NVS `home_custom_v1`; chưa có 40 khối như TSM. Chưa thử trên máy | 22 |
 | Trang chủ Giá sách (kệ gỗ, gáy sách cao thấp, chậu cây, mèo đen) và Bàn đọc | ✓ (đợt 16, vi profile; chưa thử trên máy) | 16 |
 | Thư viện dạng ô: Đang đọc, số sách, thời gian đọc tuần, bộ sưu tập, thư mục | ✓ (đợt 23, vi profile; "Bộ sưu tập" = sách yêu thích vì upstream chưa có bộ sưu tập; chưa thử trên máy) | 23 |
 | Font Be Vietnam Pro (giao diện) + Bokerlam (tên sách, tiêu đề lớn, Ghi chú, Việc cần làm) | ✗ | 18 |

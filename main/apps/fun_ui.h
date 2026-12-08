@@ -26,11 +26,16 @@ extern const fun_view_t fun_sudoku_view, fun_mines_view, fun_caro_view;
 extern const fun_view_t fun_nonogram_view, fun_sea_view, fun_ttt_view, fun_2048_view, fun_dice_view;  /* wave 5b-1 */
 extern const fun_view_t fun_notes_view;                                                            /* wave 7a */
 extern const fun_view_t fun_weather_view;                                                          /* wave 19 */
+extern const fun_view_t fun_dict_view;                                                             /* wave 20: "Tra từ", opened from the Ghi chú header */
+/// Wave 20: switch to another view of the page; Back returns to the view that opened it.
+void fun_open_view(const fun_view_t *v);
 extern const fun_view_t fun_streak_view;                                                         /* wave 8 */
 /// Wave 8: the next entry of the page opens the streak view directly (tab 0 = Chuỗi, 1 = Mục tiêu); Back then leaves the page.
 void app_fun_open_streak(int tab);
 /// Wave 12: the next entry of the page opens Ghi chú directly (home shortcut); Back leaves the page.
 void app_fun_open_notes(void);
+/// Wave 22: the next entry of the page opens the keyboard editor directly (Home "Tự chọn"); Done or Back returns to Home.
+void app_fun_open_edit(const char *title, const char *hint, size_t cap, const char *initial, void (*commit)(const char *));
 
 #define FUN_EDIT_MAX 640
 #define FUN_W 684

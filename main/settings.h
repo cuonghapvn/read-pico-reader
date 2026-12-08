@@ -74,7 +74,7 @@ typedef enum {
     APP_HOME_MOON = 4, APP_HOME_KEHAI = 5, APP_HOME_DALI = 6, APP_HOME_CAT = 7, APP_HOME_HOUSE = 8,
 #ifdef KIIKO_VI_PROFILE
     // vi profile wave 12: whole-page home style "Đơn giản" (apps/home_simple.h); the default only when nothing was saved.
-    APP_HOME_SIMPLE = 9, APP_HOME_SHELF = 10, APP_HOME_DESK = 11, APP_HOME_COMPONENT_COUNT = 12   // wave 16: Giá sách, Bàn đọc
+    APP_HOME_SIMPLE = 9, APP_HOME_SHELF = 10, APP_HOME_DESK = 11, APP_HOME_CUSTOM = 12, APP_HOME_COMPONENT_COUNT = 13   // wave 16: Giá sách, Bàn đọc; wave 22: Tự chọn
 #else
     APP_HOME_COMPONENT_COUNT = 9
 #endif

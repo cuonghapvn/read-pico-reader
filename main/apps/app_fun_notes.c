@@ -94,7 +94,7 @@ static void draw_text_slice(uint8_t *fb, EpdRect box, int px, const char *s, siz
     ui_text_box(fb, box, px, b, EPD_DRAW_ALIGN_LEFT, false);
 }
 static void render_list(uint8_t *fb) {
-    fun_header(fb, "Ghi chú", NULL);
+    fun_header(fb, "Ghi chú", "Tra từ");     /* wave 20: dictionary */
     char label[40], line[96];
     for (int t = 0; t < 2; ++t) {
         snprintf(label, sizeof(label), "%s · %d", t ? "Trích dẫn" : "Ghi chú", s_lists[t].count);
@@ -225,6 +225,7 @@ static app_redraw_t tap(app_ctx_t *ctx, int x, int y, bool long_press) {
         }
         return APP_REDRAW_NONE;
     }
+    if (fun_header_action_hit(x, y)) { fun_open_view(&fun_dict_view); return APP_REDRAW_FULL; }
     for (int t = 0; t < 2; ++t) if (ui_rect_hit(TAB(t), x, y)) {
         if (t == s_tab) return APP_REDRAW_NONE;
         s_tab = t; s_page = 0; return APP_REDRAW_PAGE;

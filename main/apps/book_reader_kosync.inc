@@ -243,6 +243,7 @@ static app_redraw_t ks_tick(app_ctx_t *ctx) {
 static EpdRect ks_done_rect(void) { return (EpdRect){36, 1141, 612, 58}; }
 static EpdRect ks_btn_rect(int i) { return (EpdRect){36 + i * 312, 1141, 300, 58}; }
 static EpdRect ks_card_rect(void) { return (EpdRect){36, KS_TOP + 120, 612, 110}; }
+static EpdRect ks_dict_rect(void) { return (EpdRect){36, KS_TOP + 240, 612, 110}; }
 static EpdRect ks_login_rect(void) { return (EpdRect){36, KS_TOP + 290, 612, 90}; }
 static void ks_black_button(uint8_t *fb, EpdRect r, const char *label) {
     ui_fill_round_rect(fb, r, 20, UI_GRAY_BLACK);
@@ -262,6 +263,12 @@ static void ks_draw(uint8_t *fb) {
         ui_text_box(fb, (EpdRect){c.x + 21, c.y + 12, c.width - 90, 44}, 28, "Đồng bộ tiến độ", EPD_DRAW_ALIGN_LEFT, false);
         ui_text_box(fb, (EpdRect){c.x + 21, c.y + 60, c.width - 90, 40}, 21, "KOReader Sync · chương và phần trăm", EPD_DRAW_ALIGN_LEFT, false);
         ui_draw_icon(fb, c.x + c.width - 30, c.y + c.height / 2, 25, UI_ICON_CHEVRON_RIGHT, 0x38);
+        EpdRect d = ks_dict_rect();                          /* wave 20 */
+        ui_fill_round_rect(fb, d, 20, UI_GRAY_WHITE);
+        ui_draw_control_frame(fb, d, 20, 0x68);
+        ui_text_box(fb, (EpdRect){d.x + 21, d.y + 12, d.width - 90, 44}, 28, "Tra từ", EPD_DRAW_ALIGN_LEFT, false);
+        ui_text_box(fb, (EpdRect){d.x + 21, d.y + 60, d.width - 90, 40}, 21, "Chọn từ trên trang · Việt–Việt, Anh–Việt", EPD_DRAW_ALIGN_LEFT, false);
+        ui_draw_icon(fb, d.x + d.width - 30, d.y + d.height / 2, 25, UI_ICON_CHEVRON_RIGHT, 0x38);
         ks_black_button(fb, ks_done_rect(), "Đóng");
     } else if (s_ks_state == KS_BUSY) {
         ui_text_box(fb, (EpdRect){36, KS_TOP + 190, 612, 56}, 28, s_ks_msg, EPD_DRAW_ALIGN_CENTER, false);
@@ -298,6 +305,7 @@ static app_redraw_t ks_panel_action(app_ctx_t *ctx, int x, int y) {
     switch (s_ks_state) {
     case KS_MENU:
         if (ui_rect_hit(ks_card_rect(), x, y)) { ks_start_pull(true); return APP_REDRAW_PAGE; }
+        if (ui_rect_hit(ks_dict_rect(), x, y)) { ks_close_panel(); return rdict_open(ctx); }
         if (y < KS_TOP || ui_rect_hit(ks_done_rect(), x, y)) return ks_close_panel();
         return APP_REDRAW_NONE;
     case KS_BUSY:

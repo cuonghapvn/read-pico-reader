@@ -66,14 +66,14 @@ static void test_fit(void) {
 }
 
 static void test_initial(void) {
-    assert(HOME_SIMPLE_ID == 9 && HOME_SIMPLE_COUNT == HOME_SIMPLE_ID + 3);   /* wave 16 added ids 10 and 11 */
+    assert(HOME_SIMPLE_ID == 9 && HOME_SIMPLE_COUNT == HOME_SIMPLE_ID + 4);   /* waves 16 and 22 added ids 10, 11 and 12 */
     assert(hs_initial_component(false, 0, 1) == HOME_SIMPLE_ID);       /* fresh install: no key */
     assert(hs_initial_component(true, 4, 1) == 4);                       /* Moon chosen by the user stays */
     assert(hs_initial_component(true, 0, 1) == 0);                       /* folder stays */
     assert(hs_initial_component(true, 3, 1) == 1);                       /* retired id */
     assert(hs_initial_component(true, 9, 1) == 9);
     assert(hs_initial_component(true, 10, 1) == 10 && hs_initial_component(true, 11, 1) == 11);
-    assert(hs_initial_component(true, 12, 1) == HOME_SIMPLE_ID && hs_initial_component(true, 255, 1) == HOME_SIMPLE_ID);
+    assert(hs_initial_component(true, 13, 1) == HOME_SIMPLE_ID && hs_initial_component(true, 255, 1) == HOME_SIMPLE_ID);
 }
 
 int main(void) { test_layout(); test_state_goal(); test_fit(); test_initial(); puts("ok"); return 0; }

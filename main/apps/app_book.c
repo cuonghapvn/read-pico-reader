@@ -328,6 +328,8 @@ typedef enum {
 #ifdef KIIKO_VI_PROFILE
     READER_PANEL_KOSYNC,
     READER_PANEL_QUOTE,
+    READER_PANEL_DICT_PICK,
+    READER_PANEL_DICT_RESULT,
 #endif
 } reader_panel_t;
 
@@ -360,6 +362,11 @@ static void ks_on_close(void);
 static void quote_draw(uint8_t*fb);
 static app_redraw_t quote_panel_action(app_ctx_t*ctx,int x,int y);
 static app_redraw_t quote_open(app_ctx_t*ctx);
+static void dict_pick_draw(uint8_t*fb);
+static void dict_result_draw(uint8_t*fb);
+static app_redraw_t dict_pick_action(app_ctx_t*ctx,int x,int y);
+static app_redraw_t dict_result_action(app_ctx_t*ctx,int x,int y);
+static app_redraw_t rdict_open(app_ctx_t*ctx);
 #endif
 static app_redraw_t rc_panel_action(app_ctx_t*ctx,int x,int y,bool*handled);
 static app_redraw_t rc_bottom_swipe(app_ctx_t*ctx,const ui_gesture_event_t*ev,bool*handled);
@@ -4359,6 +4366,8 @@ static void draw_reader_panel(uint8_t* fb) {
 #ifdef KIIKO_VI_PROFILE
     else if (s_reader_panel == READER_PANEL_KOSYNC) ks_draw(fb);
     else if (s_reader_panel == READER_PANEL_QUOTE) quote_draw(fb);
+    else if (s_reader_panel == READER_PANEL_DICT_PICK) dict_pick_draw(fb);
+    else if (s_reader_panel == READER_PANEL_DICT_RESULT) dict_result_draw(fb);
 #endif
     ui_text_set_system_scale(false);
 #if KIIKO_BOARD_METALIO47
@@ -6299,6 +6308,7 @@ static void skip_hidden_image_pages(app_ctx_t *ctx, int direction) {
 #ifdef KIIKO_VI_PROFILE
 #include "apps/book_reader_kosync.inc"
 #include "apps/book_reader_quote.inc"
+#include "apps/book_reader_dict.inc"
 #endif
 
 static bool open_book_impl(app_ctx_t* ctx, const char* path) {
@@ -8453,6 +8463,8 @@ static app_redraw_t reader_panel_action(app_ctx_t* ctx, uint16_t x, uint16_t y) 
 #ifdef KIIKO_VI_PROFILE
     if (s_reader_panel == READER_PANEL_KOSYNC) return ks_panel_action(ctx, x, y);
     if (s_reader_panel == READER_PANEL_QUOTE) return quote_panel_action(ctx, x, y);
+    if (s_reader_panel == READER_PANEL_DICT_PICK) return dict_pick_action(ctx, x, y);
+    if (s_reader_panel == READER_PANEL_DICT_RESULT) return dict_result_action(ctx, x, y);
 #endif
     if (reader_tools_visible()) {
         for (int i = 0; i < BOOK_TOOL_COUNT; ++i) if (ui_rect_hit(tool_rect(i), x, y)) {

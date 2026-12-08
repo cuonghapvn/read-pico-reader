@@ -39,6 +39,10 @@ static const fun_view_t *const s_views[HUB_N] = {&fun_pomodoro_view, &fun_habit_
 static const fun_view_t *s_view;          /* NULL = hub */
 static bool s_open_streak, s_open_notes, s_direct;      /* wave 8: opened from the reader, Back returns there */
 static bool s_editing, s_save_failed;
+static bool s_open_edit, s_edit_direct;          /* wave 22: Home opened the editor directly (app_fun_open_edit); leaving it goes back to Home */
+static char s_pend_title[48], s_pend_hint[96], s_pend_init[FUN_EDIT_MAX];
+static size_t s_pend_cap;
+static void (*s_pend_commit)(const char *);
 static char s_edit_buf[FUN_EDIT_MAX], s_edit_title[48], s_edit_hint[96];
 static ui_text_edit_t s_edit;
 static void (*s_edit_commit)(const char *);
@@ -207,25 +211,30 @@ static app_redraw_t edit_paint(app_ctx_t *ctx, bool field) {
     s_area = update.area; s_input_layout = update.layout; s_input_settle = update.settle;
     return update.area.width ? APP_REDRAW_AREA : APP_REDRAW_NONE;
 }
+/* after the editor closed: a direct open from Home returns to Home, anything else repaints the page */
+static app_redraw_t edit_left(app_ctx_t *ctx) {
+    if (s_edit_direct) { s_edit_direct = false; ui_nav_request(ctx, 0); return APP_REDRAW_NONE; }
+    return APP_REDRAW_PAGE;
+}
 static app_redraw_t edit_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
     if (ev->type == UI_GESTURE_PRESS)
         return ui_keyboard_press(ev->x0, ev->y0, UI_SYSTEM_KEYBOARD_TOP, ctx->now_ms) ? edit_paint(ctx, false) : APP_REDRAW_NONE;
     bool feedback = ev->type != UI_GESTURE_LONG_PRESS && ui_keyboard_release();
     if (ev->type != UI_GESTURE_TAP) return feedback ? edit_paint(ctx, false) : APP_REDRAW_NONE;
     int x = ev->x0, y = ev->y0;
-    if (y < 160 && x < 160) { close_editor(false); return APP_REDRAW_PAGE; }
-    if (y < 160 && x > 500) { close_editor(true); return s_editing ? APP_REDRAW_NONE : APP_REDRAW_PAGE; }
+    if (y < 160 && x < 160) { close_editor(false); return edit_left(ctx); }
+    if (y < 160 && x > 500) { close_editor(true); return s_editing ? APP_REDRAW_NONE : edit_left(ctx); }
     if (ui_text_input_tap(&s_edit, EDIT_FIELD, 29, false, NULL, x, y)) return edit_paint(ctx, true);
     if (y < UI_SYSTEM_KEYBOARD_TOP) return feedback ? edit_paint(ctx, false) : APP_REDRAW_NONE;
     ui_keyboard_result_t result = ui_keyboard_tap(x, y, UI_SYSTEM_KEYBOARD_TOP, ctx->now_ms);
-    if (result == UI_KEYBOARD_DONE) { close_editor(true); if (!s_editing) return APP_REDRAW_PAGE; result = UI_KEYBOARD_CHANGED; }
+    if (result == UI_KEYBOARD_DONE) { close_editor(true); if (!s_editing) return edit_left(ctx); result = UI_KEYBOARD_CHANGED; }
     return result == UI_KEYBOARD_CHANGED || feedback ? edit_paint(ctx, false) : APP_REDRAW_NONE;
 }
 
 /* ---------- page ---------- */
 /* wave 13 "Chữ to": only Ghi chú and Việc cần làm (and the editor opened from them) get the larger text; hub, games,
  * Pomodoro, habits and the streak view never do. */
-static bool big_scope(void) { return s_view == &fun_notes_view || s_view == &fun_todo_view; }
+static bool big_scope(void) { return s_view == &fun_notes_view || s_view == &fun_todo_view || s_view == &fun_dict_view; }
 static void render_inner(uint8_t *fb) {
     if (s_editing) { render_edit(fb); return; }
     if (s_view) s_view->render(fb); else render_hub(fb);
@@ -243,8 +252,16 @@ app_redraw_t fun_repaint(app_ctx_t *ctx, EpdRect area) {
     return APP_REDRAW_AREA;
 }
 static void leave_view(void) { if (s_view && s_view->leave) s_view->leave(); }
+static const fun_view_t *s_from;              /* wave 20: the view that opened the current one (Ghi chú -> Tra từ) */
+void fun_open_view(const fun_view_t *v) {
+    const fun_view_t *from = s_view;
+    leave_view();
+    s_from = from; s_view = v;
+    if (v && v->enter) v->enter();
+}
 static bool go_back(void) {
-    if (s_editing) { close_editor(false); return true; }
+    if (s_editing) { close_editor(false); if (s_edit_direct) { s_edit_direct = false; return false; } return true; }
+    if (s_from) { leave_view(); s_view = s_from; s_from = NULL; if (s_view->enter) s_view->enter(); return true; }
     if (s_view && s_direct) { leave_view(); s_view = NULL; s_direct = false; return false; }   /* false = leave the page, back to the reader */
     if (s_view && s_view->back && s_view->back()) return true;
     if (s_view) { leave_view(); s_view = NULL; return true; }
@@ -331,13 +348,22 @@ static bool fun_back_swipe_area(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
 
 extern void fun_pomodoro_load(void);
 static void fun_enter(app_ctx_t *ctx) {
-    s_view = NULL; s_editing = false; s_save_failed = false; s_direct = false;
+    s_view = NULL; s_from = NULL; s_editing = false; s_save_failed = false; s_direct = false;
+    s_edit_direct = false;
+    if (s_open_edit) { s_open_edit = false; fun_edit_open_with(s_pend_title, s_pend_hint, s_pend_cap, s_pend_init, s_pend_commit); s_edit_direct = true; }
     fun_pomodoro_load();
     if (s_open_streak) { s_open_streak = false; s_view = &fun_streak_view; s_direct = true; s_view->enter(); }
     if (s_open_notes) { s_open_notes = false; s_view = &fun_notes_view; s_direct = true; s_view->enter(); }   /* wave 12: home shortcut */
 }
 void app_fun_open_streak(int tab) { app_fun_streak_start_tab(tab); s_open_streak = true; }
 void app_fun_open_notes(void) { s_open_notes = true; }
+/// Wave 22: the next entry of the page opens the keyboard editor directly (Home "Tự chọn" message/countdown); Done or Back returns to Home.
+void app_fun_open_edit(const char *title, const char *hint, size_t cap, const char *initial, void (*commit)(const char *)) {
+    snprintf(s_pend_title, sizeof(s_pend_title), "%s", title);
+    snprintf(s_pend_hint, sizeof(s_pend_hint), "%s", hint);
+    snprintf(s_pend_init, sizeof(s_pend_init), "%s", initial ? initial : "");
+    s_pend_cap = cap; s_pend_commit = commit; s_open_edit = true;
+}
 static void fun_stop(app_ctx_t *ctx) {
     (void)ctx;
     if (s_editing) { ui_keyboard_end(); s_editing = false; memset(s_edit_buf, 0, sizeof(s_edit_buf)); }
