@@ -73,14 +73,15 @@
 /* Lock-style page geometry. Upstream: 4 cards of 132 px. vi profile (wave 7b) adds the 5th "Ghi chú ghim" card, so all
  * cards shrink to 110 px and the hint/current-wallpaper rows move up; the card order of `values[]` stays 1,0,2,3,(4). */
 #ifdef KIIKO_VI_PROFILE
-#define LS_COUNT 5
+/* Wave 11 adds "Bảng tên" (5) and "Thẻ ID" (6): 7 cards of 84 px, pitch 94; the hint and wallpaper rows move down. */
+#define LS_COUNT 7
 #define LS_EXTRA(x) , x
-#define LS_H 110
-#define LS_PITCH 126
-#define LS_TITLE_DY 17
-#define LS_DETAIL_DY 64
-#define LS_HINT_Y 940
-#define LS_WALL_Y 990
+#define LS_H 84
+#define LS_PITCH 94
+#define LS_TITLE_DY 12
+#define LS_DETAIL_DY 52
+#define LS_HINT_Y 962
+#define LS_WALL_Y 1004
 #else
 #define LS_COUNT 4
 #define LS_EXTRA(x)
@@ -152,6 +153,7 @@ typedef enum { SETTINGS_MAIN, SETTINGS_WIFI, SETTINGS_TIME,
                SETTINGS_SD_RECOVERY,
 #endif
                SETTINGS_SYSTEM_SIZE, SETTINGS_SYSTEM_CONTRAST, SETTINGS_MAIN_REFRESH, SETTINGS_LOCK_STYLE,
+               SETTINGS_LOCK_PLATE,    /* vi profile wave 11: Bảng tên / Thẻ ID settings (never entered in the default build) */
                SETTINGS_WALLPAPER, SETTINGS_WALLPAPER_PREVIEW,
                SETTINGS_CONFIG, SETTINGS_UPGRADE, SETTINGS_BOOT, SETTINGS_FACTORY_RESET,
 #if KIIKO_BOARD_METALIO47
@@ -518,7 +520,11 @@ static int settings_main_row_height(void) {
 // with 8 px to spare.
 #define SETTINGS_SCROLL_MAX \
     (SETTINGS_MAINTENANCE_Y + SETTINGS_MAINTENANCE_ROWS * SETTINGS_ROW_H - UI_NAV_REFRESH_END + 12)
+#ifdef KIIKO_VI_PROFILE
+static char s_editor[128], s_editor_notice[80];   /* 40 Vietnamese characters can take 120 bytes (wave 11 plate/card fields) */
+#else
 static char s_editor[96], s_editor_notice[80];
+#endif
 static ui_text_edit_t s_editor_input;
 static bool s_editor_signature;
 static const char *system_font_label(const char *path) {
@@ -659,7 +665,87 @@ static void wallpaper_scan(void) {
 }
 
 
+#ifndef KIIKO_VI_PROFILE
+#define PLATE_BACK(page) (page)
+#endif
+#ifdef KIIKO_VI_PROFILE
+#include "lock_plate_store.h"
+/* Wave 11: settings of lock styles 5 "Bảng tên" and 6 "Thẻ ID". The page edits one NVS blob (lock_plate_store.h); text fields
+ * reuse the TEXT_EDIT page (Telex keyboard) with s_plate_field >= 0 as the target. */
+static int s_plate_field = -1;      /* 0 custom text, 1 second line, 2 name, 3 phone, 4 email, 5 note; -1 = device name/signature */
+#define PLATE_BACK(page) (s_plate_field >= 0 ? SETTINGS_LOCK_PLATE : (page))
+static bool s_plate_card;           /* the page edits the ID card (style 6) instead of the plate (style 5) */
+static char *plate_field(lock_plate_t *p, int f, size_t *cap, size_t *chars, const char **title) {
+    switch (f) {
+    case 0: *cap = sizeof(p->custom); *chars = LP_CHARS; *title = "Chữ tự viết"; return p->custom;
+    case 1: *cap = sizeof(p->line2); *chars = LP_CHARS; *title = "Dòng nhỏ"; return p->line2;
+    case 2: *cap = sizeof(p->name); *chars = LP_CHARS; *title = "Tên"; return p->name;
+    case 3: *cap = sizeof(p->phone); *chars = LP_PHONE_CHARS; *title = "Số điện thoại"; return p->phone;
+    case 4: *cap = sizeof(p->email); *chars = LP_EMAIL_CHARS; *title = "Email"; return p->email;
+    default: *cap = sizeof(p->note); *chars = LP_CHARS; *title = "Ghi chú"; return p->note;
+    }
+}
+static void plate_editor_open(int field) {
+    lock_plate_t t = *lock_plate_get();
+    size_t cap, chars; const char *title;
+    char *v = plate_field(&t, field, &cap, &chars, &title);
+    s_plate_field = field;
+    s_editor_signature = false;
+    snprintf(s_editor, sizeof(s_editor), "%s", v);
+    ui_text_edit_init(&s_editor_input, s_editor, sizeof(s_editor));
+    s_editor_notice[0] = 0;
+    ui_keyboard_begin(&s_editor_input, false);
+    s_page = SETTINGS_TEXT_EDIT;
+}
+/* false: NVS refused (the page shows a notice) */
+static bool plate_editor_save(void) {
+    lock_plate_t t = *lock_plate_get();
+    size_t cap, chars; const char *title;
+    char *v = plate_field(&t, s_plate_field, &cap, &chars, &title);
+    lp_clean(v, cap, chars, s_editor);
+    if (s_plate_field == 0 && v[0]) t.text_sel = LP_TEXT_CUSTOM;     /* typing a custom text selects it */
+    return lock_plate_set(&t) && !strcmp(plate_field((lock_plate_t *)lock_plate_get(), s_plate_field, &cap, &chars, &title), v);
+}
+static const char *plate_row_value(char *buf, size_t n, int row) {
+    const lock_plate_t *p = lock_plate_get();
+    static const char *const ORIENT[] = {"Dọc", "Ngang", "Ngang ngược"};
+    static const char *const FRAME[] = {"Mảnh", "Đôi", "Bo tròn", "Khối đậm"};
+    const char *s;
+    if (s_plate_card) {
+        switch (row) {
+        case 0: s = p->name[0] ? p->name : "Chưa nhập"; break;
+        case 1: s = p->phone[0] ? p->phone : "Chưa nhập"; break;
+        case 2: s = p->email[0] ? p->email : "Chưa nhập"; break;
+        case 3: s = p->note[0] ? p->note : "Chưa nhập"; break;
+        case 4: s = ORIENT[p->card_orient % 3]; break;
+        default: s = p->card_back ? "Bật" : "Tắt"; break;
+        }
+    } else {
+        switch (row) {
+        case 0: s = p->text_sel == LP_TEXT_CUSTOM ? "Tự viết" : lp_preset(p->text_sel); break;
+        case 1: s = p->custom[0] ? p->custom : "Chưa nhập"; break;
+        case 2: s = p->line2[0] ? p->line2 : "Không có"; break;
+        case 3: s = ORIENT[p->orient % 3]; break;
+        default: s = FRAME[p->frame % 4]; break;
+        }
+    }
+    snprintf(buf, n, "%s", s);
+    return buf;
+}
+#define PLATE_ROW_Y 272
+#define PLATE_ROW_PITCH 92
+static const char *plate_row_label(int row) {
+    static const char *const PLATE[] = {"Nội dung", "Chữ tự viết", "Dòng nhỏ", "Hướng", "Khung"};
+    static const char *const CARD[] = {"Tên", "Số điện thoại", "Email", "Ghi chú", "Hướng", "Hiện mặt sau (mã QR)"};
+    return s_plate_card ? CARD[row] : PLATE[row];
+}
+static int plate_rows(void) { return s_plate_card ? 6 : 5; }
+#endif
+
 static void profile_editor_open(bool signature) {
+#ifdef KIIKO_VI_PROFILE
+    s_plate_field = -1;
+#endif
     s_editor_signature = signature;
     snprintf(s_editor, sizeof(s_editor), "%s", signature ? app_settings_status_signature() : app_settings_device_name());
     ui_text_edit_init(&s_editor_input, s_editor, sizeof(s_editor));
@@ -1265,6 +1351,48 @@ static char s_avatar_path[288];
 static bool s_avatar_ready, s_avatar_pending;
 static char s_main_wifi[33];
 static bool s_main_wifi_saved;
+#ifdef KIIKO_VI_PROFILE
+static void plate_page_draw(uint8_t *fb) {
+    back_header(fb, s_plate_card ? "Thẻ ID" : "Bảng tên");
+    section(fb, 232, s_plate_card ? "Chỉ lưu trong máy · tạo mã QR danh bạ" : "Hiện trên màn hình khóa, chữ tự co giãn");
+    for (int i = 0; i < plate_rows(); ++i) {
+        char v[LP_BUF + 8];
+        plate_row_value(v, sizeof(v), i);
+        fit_value(v, 330);
+        row(fb, PLATE_ROW_Y + i * PLATE_ROW_PITCH, plate_row_label(i), v);
+    }
+    const int hy = PLATE_ROW_Y + plate_rows() * PLATE_ROW_PITCH + 20;
+    if (s_plate_card) {
+        ui_text(fb, 54, hy, 21, "Mặt sau: mã QR danh bạ (vCard), quét bằng điện thoại.", EPD_DRAW_ALIGN_LEFT, false);
+        ui_text(fb, 54, hy + 34, 21, "Mọi ô đều có thể để trống.", EPD_DRAW_ALIGN_LEFT, false);
+    } else {
+        ui_text(fb, 54, hy, 21, "Dòng nhỏ: tên, hoặc «Quay lại lúc 15:00».", EPD_DRAW_ALIGN_LEFT, false);
+        ui_text(fb, 54, hy + 34, 21, "Khóa máy bằng phím nguồn để xem.", EPD_DRAW_ALIGN_LEFT, false);
+    }
+    if (s_notice[0]) ui_text(fb, 54, hy + 80, 22, s_notice, EPD_DRAW_ALIGN_LEFT, false);
+    settings_navigation(fb);
+}
+static app_redraw_t plate_page_tap(int y) {
+    if (y < 190) { s_page = SETTINGS_LOCK_STYLE; s_notice[0] = 0; return APP_REDRAW_PAGE; }
+    if (y < PLATE_ROW_Y || y >= PLATE_ROW_Y + plate_rows() * PLATE_ROW_PITCH) return APP_REDRAW_NONE;
+    const int r = (y - PLATE_ROW_Y) / PLATE_ROW_PITCH;
+    lock_plate_t t = *lock_plate_get();
+    s_notice[0] = 0;
+    if (s_plate_card) {
+        if (r <= 3) { plate_editor_open(2 + r); return APP_REDRAW_PAGE; }
+        if (r == 4) t.card_orient = (uint8_t)((t.card_orient + 1) % LP_ORIENTS);
+        else t.card_back = !t.card_back;
+    } else {
+        if (r == 1 || r == 2) { plate_editor_open(r - 1); return APP_REDRAW_PAGE; }
+        if (r == 0) t.text_sel = (uint8_t)((t.text_sel + 1) % (LP_TEXT_CUSTOM + 1));
+        else if (r == 3) t.orient = (uint8_t)((t.orient + 1) % LP_ORIENTS);
+        else t.frame = (uint8_t)((t.frame + 1) % LP_FRAMES);
+    }
+    if (!lock_plate_set(&t)) snprintf(s_notice, sizeof(s_notice), "Lưu thất bại, kiểm tra bộ nhớ cài đặt");
+    return APP_REDRAW_PAGE;
+}
+#endif
+
 static void render_content(app_ctx_t *ctx, uint8_t *fb) {
 #if KIIKO_BOARD_METALIO47
     if(s_page==SETTINGS_FRONTLIGHT) {
@@ -1380,7 +1508,27 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
         settings_navigation(fb);
         return;
     }
+#ifdef KIIKO_VI_PROFILE
+    if (s_page == SETTINGS_LOCK_PLATE) { plate_page_draw(fb); return; }
+#endif
     if (s_page == SETTINGS_TEXT_EDIT) {
+#ifdef KIIKO_VI_PROFILE
+        if (s_plate_field >= 0) {
+            lock_plate_t t0; size_t cap, chars; const char *title;
+            lp_defaults(&t0);
+            (void)plate_field(&t0, s_plate_field, &cap, &chars, &title);
+            char hint[64];
+            snprintf(hint, sizeof(hint), "Tối đa %u ký tự, để trống nếu không dùng", (unsigned)chars);
+            back_header(fb, title);
+            ui_text(fb, 642, 95, 24, "Xong", EPD_DRAW_ALIGN_RIGHT, false);
+            ui_text(fb, 36, 201, 21, hint, EPD_DRAW_ALIGN_LEFT, false);
+            ui_text_input_draw(fb, &s_editor_input, (EpdRect){36, 243, 612, 82}, 28, false, NULL);
+            if (s_editor_notice[0]) ui_text_fixed_vc(fb, 36, 510, 22, s_editor_notice, EPD_DRAW_ALIGN_LEFT, false);
+            ui_keyboard_draw(fb, UI_SYSTEM_KEYBOARD_TOP);
+            settings_navigation(fb);
+            return;
+        }
+#endif
         back_header(fb, s_editor_signature ? "状态栏签名" : "设备名称");
         ui_text(fb, 642, 95, 24, "完成", EPD_DRAW_ALIGN_RIGHT, false);
         ui_text(fb, 36, 201, 21, s_editor_signature ? "状态栏中间显示，留空则隐藏" : "显示在设置页的资料卡", EPD_DRAW_ALIGN_LEFT, false);
@@ -1593,9 +1741,9 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
     if (s_page == SETTINGS_LOCK_STYLE) {
         back_header(fb, "锁屏样式");
         section(fb, 248, "选择电源键锁屏后的画面");
-        const char *labels[] = {"壁纸锁屏", "阅读票根", "书架拼贴", "透明 PNG 书封" LS_EXTRA("Ghi chú ghim")};
-        const char *details[] = {"使用 TF 卡中的 JPG / PNG 图片", "书封、进度和阅读记录", "真实封面 · 名称与数量 · 系统字体", "当前页面作底 · 白底 PNG 自动去白" LS_EXTRA("Ghi chú hoặc trích dẫn đã ghim, chữ lớn")};
-        const uint8_t values[] = {1, 0, 2, 3 LS_EXTRA(4)};
+        const char *labels[] = {"壁纸锁屏", "阅读票根", "书架拼贴", "透明 PNG 书封" LS_EXTRA("Ghi chú ghim") LS_EXTRA("Bảng tên") LS_EXTRA("Thẻ ID")};
+        const char *details[] = {"使用 TF 卡中的 JPG / PNG 图片", "书封、进度和阅读记录", "真实封面 · 名称与数量 · 系统字体", "当前页面作底 · 白底 PNG 自动去白" LS_EXTRA("Ghi chú hoặc trích dẫn đã ghim, chữ lớn") LS_EXTRA("Đang họp · Đi vắng · Không làm phiền · tự viết") LS_EXTRA("Danh thiếp, mặt sau là mã QR")};
+        const uint8_t values[] = {1, 0, 2, 3 LS_EXTRA(4) LS_EXTRA(5) LS_EXTRA(6)};
         for (int i = 0; i < LS_COUNT; ++i) {
             EpdRect box = {36, LS_Y(i), 612, LS_H};
             bool active = app_settings_lock_style() == values[i];
@@ -2054,6 +2202,7 @@ static void render_content(app_ctx_t *ctx, uint8_t *fb) {
     const char *personal_values[]={app_settings_shelf_style()==5?"列表书架":app_settings_shelf_style()==6?"液态玻璃书架":app_settings_shelf_style()==1?"深色书轨":"亚克力书架","","",
 #ifdef KIIKO_VI_PROFILE
         app_settings_lock_style()==4?"Ghi chú ghim":
+        app_settings_lock_style()==5?"Bảng tên":app_settings_lock_style()==6?"Thẻ ID":
 #endif
         app_settings_lock_style()==3?"透明书封":app_settings_lock_style()==2?"书架拼贴":app_settings_lock_style()==1?"壁纸":"阅读票根",
         lock_pin_enabled()?"已开启":"已关闭",signature,
@@ -2781,7 +2930,7 @@ static app_redraw_t profile_editor_gesture(app_ctx_t *ctx, const ui_gesture_even
     if (ev->type != UI_GESTURE_TAP) return feedback ? profile_editor_paint(ctx, false) : APP_REDRAW_NONE;
     int x = ev->x0, y = ev->y0;
     if (y < 160) {
-        if (x < 160) { ui_keyboard_end(); s_page = s_editor_signature ? SETTINGS_MAIN : SETTINGS_PROFILE; return APP_REDRAW_PAGE; }
+        if (x < 160) { ui_keyboard_end(); s_page = PLATE_BACK(s_editor_signature ? SETTINGS_MAIN : SETTINGS_PROFILE); return APP_REDRAW_PAGE; }
         if (x > 510) goto save_text;
     }
     if (ui_text_input_tap(&s_editor_input, (EpdRect){36, 243, 612, 82}, 28,
@@ -2794,6 +2943,14 @@ save_text:
         snprintf(s_editor_notice, sizeof(s_editor_notice), "请先选择候选字");
         return APP_REDRAW_PAGE;
     }
+#ifdef KIIKO_VI_PROFILE
+    if (s_plate_field >= 0) {
+        if (!plate_editor_save()) { snprintf(s_editor_notice, sizeof(s_editor_notice), "Lưu thất bại, kiểm tra bộ nhớ cài đặt"); return APP_REDRAW_PAGE; }
+        ui_keyboard_end();
+        s_page = SETTINGS_LOCK_PLATE;
+        return APP_REDRAW_PAGE;
+    }
+#endif
     if (s_editor_signature) app_settings_set_status_signature(s_editor);
     else if (s_editor[0]) app_settings_set_device_name(s_editor);
     else { snprintf(s_editor_notice, sizeof(s_editor_notice), "设备名称不能为空"); return APP_REDRAW_PAGE; }
@@ -3135,6 +3292,9 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
         }
         return APP_REDRAW_NONE;
     }
+#ifdef KIIKO_VI_PROFILE
+    if (s_page == SETTINGS_LOCK_PLATE) return plate_page_tap(y);
+#endif
     if (s_page == SETTINGS_WALLPAPER && y < 190) {
         s_page = SETTINGS_LOCK_STYLE;
         return APP_REDRAW_PAGE;
@@ -3269,6 +3429,13 @@ static app_redraw_t on_gesture(app_ctx_t *ctx, const ui_gesture_event_t *ev) {
             app_settings_set_lock_style(4);
             return APP_REDRAW_PAGE;
         }
+        for (int k = 5; k <= 6; ++k)
+            if (y >= LS_Y(k) && y < LS_Y(k) + LS_H) {
+                app_settings_set_lock_style((uint8_t)k);
+                s_plate_card = k == 6; s_plate_field = -1; s_notice[0] = 0;
+                s_page = SETTINGS_LOCK_PLATE;
+                return APP_REDRAW_PAGE;
+            }
 #endif
         if (y >= LS_WALL_Y && app_settings_wallpaper_path()[0]) {
 #if KIIKO_BOARD_METALIO47
@@ -3627,8 +3794,11 @@ static app_redraw_t on_key(app_ctx_t *ctx, int key) {
         return APP_REDRAW_PAGE;
     }
     if (s_page == SETTINGS_WALLPAPER) { s_page = SETTINGS_LOCK_STYLE; return APP_REDRAW_PAGE; }
+#ifdef KIIKO_VI_PROFILE
+    if (s_page == SETTINGS_LOCK_PLATE) { s_page = SETTINGS_LOCK_STYLE; s_notice[0] = 0; return APP_REDRAW_PAGE; }
+#endif
     if (s_page == SETTINGS_AVATAR) { s_page = SETTINGS_PROFILE; return APP_REDRAW_PAGE; }
-    if (s_page == SETTINGS_TEXT_EDIT) { ui_keyboard_end(); s_page = s_editor_signature ? SETTINGS_MAIN : SETTINGS_PROFILE; return APP_REDRAW_PAGE; }
+    if (s_page == SETTINGS_TEXT_EDIT) { ui_keyboard_end(); s_page = PLATE_BACK(s_editor_signature ? SETTINGS_MAIN : SETTINGS_PROFILE); return APP_REDRAW_PAGE; }
     if (s_page == SETTINGS_PROFILE) { s_page = SETTINGS_MAIN; (void)read_pico_transfer_get_saved_wifi(s_main_wifi,&s_main_wifi_saved); settings_prepare_profile(); return APP_REDRAW_PAGE; }
     if (s_page == SETTINGS_TIME_EDIT) { s_page = SETTINGS_TIME; return APP_REDRAW_PAGE; }
     if (s_page != SETTINGS_MAIN) { s_page = SETTINGS_MAIN; (void)read_pico_transfer_get_saved_wifi(s_main_wifi,&s_main_wifi_saved); settings_prepare_profile(); return APP_REDRAW_PAGE; }

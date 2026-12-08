@@ -43,6 +43,7 @@
 #include "book_lock_bookmark.h"
 #ifdef KIIKO_VI_PROFILE
 #include "lock_note.h"
+#include "lock_plate_draw.h"
 #endif
 #include "book_ticket.h"
 #include "display.h"
@@ -184,12 +185,15 @@ void app_lock_feedback(EpdiyHighlevelState *hl) {
 // vi profile wave 7b: style 4 draws the pinned note through the same fall-through call of the three draw chains below.
 #ifdef KIIKO_VI_PROFILE
 #define LOCK_STYLE_NOTE 4
+#define LOCK_STYLE_VI(s) ((s) >= 4 && (s) <= 6)          /* 4 pinned note, 5 name plate, 6 ID card (wave 11) */
 #else
 #define LOCK_STYLE_NOTE 255        // never a valid style: the branches above stay as upstream
+#define LOCK_STYLE_VI(s) 0
 #endif
 static bool draw_wallpaper(uint8_t *framebuffer) {
 #ifdef KIIKO_VI_PROFILE
     if (app_settings_lock_style() == LOCK_STYLE_NOTE) return lock_note_draw(framebuffer);
+    if (app_settings_lock_style() == 5 || app_settings_lock_style() == 6) return lock_plate_draw(framebuffer, app_settings_lock_style());
 #endif
     return app_settings_lock_style() == 1 &&
         ui_wallpaper_prepare_lock(framebuffer, app_settings_wallpaper_path());
@@ -913,14 +917,14 @@ void enter_lock_and_sleep(
     // 票根/拼贴保留既有擦白；透明PNG仍先从最后成功帧合成，再由图片出口清理物理旧态。
     // Prepare wallpaper in memory and present once with full-pixel GC48 from actual back history.
     // Retain ticket/collage whitening and transparent-PNG composition/optical cleanup.
-    if (lock_style == 0 || lock_style == 2 || lock_style == LOCK_STYLE_NOTE) guard_draw_result(hl, update_display_white(hl));
+    if (lock_style == 0 || lock_style == 2 || LOCK_STYLE_VI(lock_style)) guard_draw_result(hl, update_display_white(hl));
     s_lock_frame_cached=false;
     // 透明书封以最后成功推屏的真实参考作为底图，不取未显示的目标。
     // Overlay the last successfully presented reference, never an uncommitted target.
     if(lock_style==3)memcpy(framebuffer,hl->back_fb,(size_t)epd_width()*epd_height()/2);
     else epd_hl_set_all_white(hl);
     bool ticket = lock_style == 0;
-    bool system_lock = ticket || lock_style == 2 || lock_style == LOCK_STYLE_NOTE || lock_pin_enabled();
+    bool system_lock = ticket || lock_style == 2 || LOCK_STYLE_VI(lock_style) || lock_pin_enabled();
     app_lock_font_t lock_font = {0};
     if (system_lock) app_font_begin_lock(&lock_font);
     // 阅读票根独占锁屏画布：始终先画最近书籍封面，再叠票根；自定义壁纸只属于壁纸模式。

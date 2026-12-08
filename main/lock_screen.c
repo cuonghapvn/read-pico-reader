@@ -12,6 +12,9 @@
 #include "lock_screen.h"
 #include "lock_pin.h"
 #include "settings.h"
+#ifdef KIIKO_VI_PROFILE
+#include "lock_plate_store.h"
+#endif
 #include "ui_pinpad.h"
 #include "ui_kit.h"
 #include "ui_lock_feedback.h"
@@ -43,6 +46,10 @@
 typedef struct {uint32_t magic,rotation,style,checksum;uint64_t wallpaper;} art_header_t;
 static uint32_t checksum(const uint8_t *bytes){uint32_t h=2166136261u;for(unsigned i=0;i<FRAME_BYTES;++i)h=(h^bytes[i])*16777619u;return h;}
 static uint64_t wallpaper_key(void){
+#ifdef KIIKO_VI_PROFILE
+    // 铭牌/名片样式：缓存帧随内容变化失效。/ Name plate / ID card: a cached frame is stale once its settings change.
+    if(app_settings_lock_style()==5||app_settings_lock_style()==6)return lock_plate_key();
+#endif
     if(app_settings_lock_style()!=1 && app_settings_lock_style()!=3)return 0;
     const char *path=app_settings_lock_style()==3?app_settings_bookmark_path():app_settings_wallpaper_path();
     uint64_t key=UINT64_C(14695981039346656037);

@@ -77,8 +77,9 @@ void nvs_release_iterator(nvs_iterator_t it){if(it){closedir(it->dir);free(it);}
 int nvs_erase_all(nvs_handle_t h){nvs_iterator_t it=NULL;if(nvs_entry_find_in_handle(h,NVS_TYPE_ANY,&it))return 0;do{nvs_erase_key(h,it->info.key);}while(!nvs_entry_next(&it));return 0;}
 
 int epd_width(void){return 1216;}int epd_height(void){return 684;}
-int epd_rotated_display_width(void){return 684;}int epd_rotated_display_height(void){return 1216;}
 static enum EpdRotation rotation=EPD_ROT_PORTRAIT;
+static int portrait_now(void){return rotation==EPD_ROT_PORTRAIT||rotation==EPD_ROT_INVERTED_PORTRAIT;}
+int epd_rotated_display_width(void){return portrait_now()?684:1216;}int epd_rotated_display_height(void){return portrait_now()?1216:684;}
 enum EpdRotation epd_get_rotation(void){return rotation;}
 void epd_set_rotation(enum EpdRotation r){rotation=r;}
 static void physical(int *x,int *y){int a=*x,b=*y;if(rotation==EPD_ROT_PORTRAIT){*x=1215-b;*y=a;}else if(rotation==EPD_ROT_INVERTED_PORTRAIT){*x=b;*y=683-a;}else if(rotation==EPD_ROT_INVERTED_LANDSCAPE){*x=1215-a;*y=683-b;}}

@@ -37,6 +37,7 @@ TESTS = [
     'tools/fun_host_test.py',
     'tools/fun2_host_test.py',
     'tools/notes_host_test.py',
+    'tools/lock_plate_host_test.py',
     'tools/streak_host_test.py',
     'tools/lunar_host_test.py',
     'tools/ota_vi_host_test.py',

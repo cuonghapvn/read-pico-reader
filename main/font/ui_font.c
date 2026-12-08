@@ -90,7 +90,12 @@ bool ui_font_has_text(const char *text) {
     return true;
 }
 
-static int clamp_px(int px) { return px < 8 ? 8 : px > 72 ? 72 : px; }
+#ifdef KIIKO_VI_PROFILE
+#define UI_FONT_MAX_PX 200   /* wave 11: the lock-screen name plate draws up to 200 px; glyph cache (512 KB, PSRAM, evicting) copes */
+#else
+#define UI_FONT_MAX_PX 72
+#endif
+static int clamp_px(int px) { return px < 8 ? 8 : px > UI_FONT_MAX_PX ? UI_FONT_MAX_PX : px; }
 static float scale_for(int px) { return stbtt_ScaleForPixelHeight(&s_font, (float)clamp_px(px)); }
 
 int ui_font_title_px(int preferred_px, const char *text) {

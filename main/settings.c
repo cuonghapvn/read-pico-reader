@@ -75,9 +75,9 @@ static bool reader_full_pages_valid(uint8_t pages) {
 #define NVS_KEY_SYS_SIZE "sys_size"
 #define NVS_KEY_SYS_CONTRAST "sys_contrast"
 #define NVS_KEY_LOCK_STYLE "lock_ui"
-/* styles 0 ticket, 1 wallpaper, 2 collage, 3 PNG cover; 4 = pinned note (vi profile, wave 7b) */
+/* styles 0 ticket, 1 wallpaper, 2 collage, 3 PNG cover; vi profile: 4 pinned note (wave 7b), 5 name plate, 6 ID card (wave 11) */
 #ifdef KIIKO_VI_PROFILE
-#define LOCK_STYLE_MAX 4
+#define LOCK_STYLE_MAX 6
 #else
 #define LOCK_STYLE_MAX 3
 #endif

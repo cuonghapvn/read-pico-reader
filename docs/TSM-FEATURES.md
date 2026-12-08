@@ -100,8 +100,8 @@ Cột "Mình": ✓ đã có trong lab-eink-reader (bản `vi`) · ~ có một ph
 
 | Chức năng TSM | Mình |
 |---|---|
-| Thẻ ID (xoay ngang, mặt sau QR danh thiếp) | ~ (upstream có kiểu thẻ ID, chưa có QR danh thiếp) |
-| Bảng tên / biển Đang họp, Đi vắng, Không làm phiền; ngang/dọc; 4 khung | ~ |
+| Thẻ ID (xoay ngang, mặt sau QR danh thiếp) | ✓ (11: kiểu khóa "Thẻ ID", mặt sau QR vCard, dọc/ngang) |
+| Bảng tên / biển Đang họp, Đi vắng, Không làm phiền; ngang/dọc; 4 khung | ✓ (11) |
 | Ghi chú ghim (4 khung) | ~ |
 | Cuống vé đọc | ✓ (upstream) |
 | Ghép bìa kệ sách 3 bố cục | ✓ (upstream) |
